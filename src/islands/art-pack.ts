@@ -90,12 +90,23 @@ export function assetByFile(pack: ArtPack, file: string): { img: HTMLImageElemen
   return { img, meta };
 }
 
-/** Integer scale for pixel art targeting a drawable height (px). */
+/** Minimum pixel-art scale — keeps coyote readable without forcing 1x on short stages. */
+const MIN_PIXEL_ART_SCALE = 0.38;
+
+/** Scale for a target drawable height; pixel art may go below 1x (crisp, no smoothing). */
 export function pixelScaleForHeight(img: HTMLImageElement, meta: ArtAssetMeta, targetHeightPx: number) {
+  const raw = targetHeightPx / img.height;
   if (meta.imageRendering === "pixelated") {
-    return Math.max(1, Math.round(targetHeightPx / img.height));
+    return Math.max(MIN_PIXEL_ART_SCALE, raw);
   }
-  return targetHeightPx / img.height;
+  return raw;
+}
+
+function resolveSpriteScale(meta: ArtAssetMeta, scale: number) {
+  if (meta.imageRendering === "pixelated") {
+    return Math.max(MIN_PIXEL_ART_SCALE, scale);
+  }
+  return scale;
 }
 
 export type SpriteBounds = { left: number; top: number; right: number; bottom: number };
@@ -112,7 +123,7 @@ export function spriteBounds(
   const ax = meta.anchor?.x ?? img.width / 2;
   const ay = meta.anchor?.y ?? img.height;
   const pixel = meta.imageRendering === "pixelated";
-  const s = pixel ? Math.max(1, Math.round(scale)) : scale;
+  const s = resolveSpriteScale(meta, scale);
   const sx = (opts?.squashX ?? 1) * s;
   const sy = (opts?.squashY ?? 1) * s;
   const w = img.width * sx;
@@ -164,6 +175,19 @@ export function reportStageCharacterMetrics(
   canvas.dataset.dtStageCharInBounds = inBounds ? "1" : "0";
 }
 
+/** Expose Hitstop spark metrics for `check:visual`. */
+export function reportHitstopSparkMetrics(
+  canvas: HTMLCanvasElement | null,
+  phase: number,
+  sparkOpacity: number,
+  sparkAreaFrac: number
+) {
+  if (!canvas) return;
+  canvas.dataset.dtHitstopPhase = phase.toFixed(4);
+  canvas.dataset.dtHitstopSparkOpacity = sparkOpacity.toFixed(4);
+  canvas.dataset.dtHitstopSparkAreaFrac = sparkAreaFrac.toFixed(4);
+}
+
 /** Draw sprite with foot anchor at world (footX, footY). */
 export function drawSprite(
   ctx: CanvasRenderingContext2D,
@@ -183,7 +207,7 @@ export function drawSprite(
   const ax = meta.anchor?.x ?? img.width / 2;
   const ay = meta.anchor?.y ?? img.height;
   const pixel = meta.imageRendering === "pixelated";
-  const s = pixel ? Math.max(1, Math.round(scale)) : scale;
+  const s = resolveSpriteScale(meta, scale);
   const sy = (opts?.squashY ?? 1) * s;
   const sx = (opts?.squashX ?? 1) * s;
 

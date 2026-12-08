@@ -268,6 +268,18 @@ export default function CoyoteTimeDemo() {
         }
         if (!s.keys.j) s.jumped = false;
 
+        const bodyMeta = pack?.ready ? assetByFile(pack, "coyote-idle.webp") : null;
+        if (bodyMeta && scalesRef.current.char > 0) {
+          const charS = scalesRef.current.char;
+          const ay = bodyMeta.meta.anchor?.y ?? bodyMeta.img.height;
+          const topMargin = h * 0.05;
+          const minAirY = topMargin + ay * charS - floorY;
+          if (s.airY < minAirY) {
+            s.airY = minAirY;
+            if (s.vy < 0) s.vy = 0;
+          }
+        }
+
         s.px = Math.max(s.ledgeStart - 20, Math.min(lip + 80, s.px));
         if (s.airY > 160) {
           s.airY = 0;
@@ -387,6 +399,7 @@ export default function CoyoteTimeDemo() {
 
       ctx.restore();
       reportStageCharacterMetrics(c, charBounds, w, h);
+      c.dataset.dtCoyoteAirY = s.airY.toFixed(2);
       id = requestAnimationFrame(loop);
     };
     id = requestAnimationFrame(loop);

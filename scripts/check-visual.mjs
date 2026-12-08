@@ -30,6 +30,9 @@ const DESKTOP_WIDTHS = [1280, 1440, 1920];
 const CHAR_CHECK_WIDTHS = [390, 1440];
 const CHAR_HEIGHT_MIN = 0.12;
 const CHAR_HEIGHT_MAX = 0.75;
+const SPARK_AREA_MAX = 0.35;
+const SPARK_IDLE_MAX = 0.05;
+const SERIF_RE = /\bserif\b|times new roman|times\b/i;
 
 const errors = [];
 let previewProc = null;
@@ -127,19 +130,55 @@ async function waitForDemoCanvas(page) {
   await page.waitForSelector("#dt-demo canvas", { timeout: CANVAS_TIMEOUT_MS, state: "visible" });
 }
 
-async function primeDemo(page, slug) {
+async function primeCoyoteIdle(page) {
   await waitForDemoCanvas(page);
   await page.waitForTimeout(1200);
+  await page.keyboard.down("ArrowRight");
+  await page.waitForTimeout(400);
+  await page.keyboard.up("ArrowRight");
+}
+
+async function waitCoyoteJumpApex(page) {
+  await page.locator("#dt-demo canvas").click({ position: { x: 80, y: 120 } });
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(120);
+  await page.keyboard.up("Space");
+  await page.waitForFunction(
+    () => {
+      const canvas = document.querySelector("#dt-demo canvas");
+      if (!canvas) return false;
+      return parseFloat(canvas.dataset.dtCoyoteAirY || "0") < -18;
+    },
+    { timeout: 6000 }
+  );
+  await page.waitForTimeout(90);
+}
+
+async function primeDemo(page, slug) {
   if (slug === "coyote-time") {
-    await page.keyboard.down("ArrowRight");
-    await page.waitForTimeout(400);
-    await page.keyboard.up("ArrowRight");
+    await primeCoyoteIdle(page);
   } else if (slug === "hitstop") {
-    await page.waitForTimeout(2800);
+    await waitForDemoCanvas(page);
+    await page.waitForTimeout(1200);
   } else if (slug === "impact-frame") {
+    await waitForDemoCanvas(page);
+    await page.waitForTimeout(1200);
     await page.getByRole("button", { name: /Play strike/i }).click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(1400);
   }
+}
+
+function readCanvasMetrics(page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector("#dt-demo canvas, .term-hero__stage canvas");
+    if (!canvas) return null;
+    const frac = parseFloat(canvas.dataset.dtCharHeightFrac || "0");
+    const inBounds = canvas.dataset.dtStageCharInBounds === "1";
+    const sparkOpacity = parseFloat(canvas.dataset.dtHitstopSparkOpacity || "0");
+    const sparkAreaFrac = parseFloat(canvas.dataset.dtHitstopSparkAreaFrac || "0");
+    const phase = parseFloat(canvas.dataset.dtHitstopPhase || "0");
+    return { frac, inBounds, sparkOpacity, sparkAreaFrac, phase };
+  });
 }
 
 async function checkDemoCharacter(page, slug, width, height) {
@@ -148,13 +187,7 @@ async function checkDemoCharacter(page, slug, width, height) {
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
   await primeDemo(page, slug);
 
-  const metrics = await page.evaluate(() => {
-    const canvas = document.querySelector("#dt-demo canvas, .term-hero__stage canvas");
-    if (!canvas) return null;
-    const frac = parseFloat(canvas.dataset.dtCharHeightFrac || "0");
-    const inBounds = canvas.dataset.dtStageCharInBounds === "1";
-    return { frac, inBounds };
-  });
+  const metrics = await readCanvasMetrics(page);
 
   if (!metrics || !metrics.frac) {
     fail(`${slug} @ ${width}px: demo character metrics missing (art still loading?)`);
@@ -165,6 +198,95 @@ async function checkDemoCharacter(page, slug, width, height) {
     fail(
       `${slug} @ ${width}px: character height ${(metrics.frac * 100).toFixed(1)}% of stage (want ${CHAR_HEIGHT_MIN * 100}-${CHAR_HEIGHT_MAX * 100}%)`
     );
+  }
+}
+
+async function checkCoyoteJumpApex(page, width, height) {
+  const url = new URL("t/coyote-time/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await primeCoyoteIdle(page);
+  await waitCoyoteJumpApex(page);
+
+  const metrics = await readCanvasMetrics(page);
+  if (!metrics?.frac) {
+    fail(`coyote-time jump @ ${width}px: metrics missing`);
+    return;
+  }
+  if (!metrics.inBounds) {
+    fail(`coyote-time jump @ ${width}px: character bbox outside stage at jump apex`);
+  }
+  if (metrics.frac < CHAR_HEIGHT_MIN || metrics.frac > CHAR_HEIGHT_MAX) {
+    fail(
+      `coyote-time jump @ ${width}px: character height ${(metrics.frac * 100).toFixed(1)}% at apex`
+    );
+  }
+}
+
+async function waitHitstopPhase(page, min, max) {
+  await page.waitForFunction(
+    ({ min, max }) => {
+      const canvas = document.querySelector("#dt-demo canvas");
+      if (!canvas) return false;
+      const p = parseFloat(canvas.dataset.dtHitstopPhase || "0");
+      return p >= min && p <= max;
+    },
+    { min, max },
+    { timeout: 12000 }
+  );
+  await page.waitForTimeout(100);
+}
+
+async function checkHitstopSpark(page, width, height) {
+  const url = new URL("t/hitstop/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForTimeout(900);
+
+  await waitHitstopPhase(page, 0.12, 0.34);
+  let metrics = await readCanvasMetrics(page);
+  if (!metrics) {
+    fail(`hitstop @ ${width}px: canvas metrics missing`);
+    return;
+  }
+  if (metrics.sparkOpacity > SPARK_IDLE_MAX) {
+    fail(
+      `hitstop @ ${width}px: spark still visible between hits (opacity ${metrics.sparkOpacity.toFixed(3)} > ${SPARK_IDLE_MAX})`
+    );
+  }
+
+  await waitHitstopPhase(page, 0.43, 0.5);
+  metrics = await readCanvasMetrics(page);
+  if (!metrics) {
+    fail(`hitstop hit @ ${width}px: canvas metrics missing`);
+    return;
+  }
+  if (metrics.sparkOpacity < 0.2) {
+    fail(`hitstop @ ${width}px: spark too faint on hit frame (${metrics.sparkOpacity.toFixed(3)})`);
+  }
+  if (metrics.sparkAreaFrac > SPARK_AREA_MAX) {
+    fail(
+      `hitstop @ ${width}px: spark area ${(metrics.sparkAreaFrac * 100).toFixed(1)}% of lane (max ${SPARK_AREA_MAX * 100}%)`
+    );
+  }
+}
+
+async function checkTermH1Font(page, slug, width) {
+  const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  const family = await page.evaluate(() => {
+    const h1 = document.querySelector(".term-hero__title");
+    if (!h1) return "";
+    return getComputedStyle(h1).fontFamily;
+  });
+  if (!family) {
+    fail(`${slug} @ ${width}px: hero h1 missing`);
+    return;
+  }
+  if (SERIF_RE.test(family) && !/system-ui|segoe|roboto|hiragino|helvetica|arial|sans-serif/i.test(family)) {
+    fail(`${slug} @ ${width}px: hero h1 uses serif fallback (${family})`);
   }
 }
 
@@ -230,6 +352,21 @@ async function main() {
       await checkDemoCharacter(page, entry.slug, w, w === 390 ? 844 : 900);
       await page.close().catch(() => {});
     }
+    for (const w of CHAR_CHECK_WIDTHS) {
+      const page = await context.newPage();
+      await checkTermH1Font(page, entry.slug, w);
+      await page.close().catch(() => {});
+    }
+  }
+
+  for (const w of CHAR_CHECK_WIDTHS) {
+    const page = await context.newPage();
+    await checkCoyoteJumpApex(page, w, w === 390 ? 844 : 900);
+    await page.close().catch(() => {});
+
+    const hs = await context.newPage();
+    await checkHitstopSpark(hs, w, w === 390 ? 844 : 900);
+    await hs.close().catch(() => {});
   }
 
   await browser.close().catch(() => {});

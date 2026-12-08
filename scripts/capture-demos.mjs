@@ -20,10 +20,11 @@ const pages = [
     await page.waitForTimeout(2000);
   }},
   { file: "demo-hitstop.webm", url: "/daily-term/t/hitstop/", actions: async (page) => {
-    await page.getByRole("button", { name: /Strike/i }).click();
-    await page.waitForTimeout(1800);
-    await page.getByRole("button", { name: /Strike/i }).click();
-    await page.waitForTimeout(2000);
+    const slider = page.locator('input[type="range"]');
+    await slider.fill("18");
+    await page.waitForTimeout(6000);
+    await slider.fill("4");
+    await page.waitForTimeout(6000);
   }},
   { file: "demo-impact.webm", url: "/daily-term/t/impact-frame/", actions: async (page) => {
     await page.getByRole("button", { name: /Play strike/i }).click();
@@ -42,6 +43,7 @@ for (const job of pages) {
   const page = await context.newPage();
   await page.goto(base + job.url, { waitUntil: "networkidle" });
   await job.actions(page);
+  await page.waitForTimeout(500);
   await context.close();
   const vids = fs.readdirSync(OUT).filter((f) => f.endsWith(".webm") && !pages.some((p) => p.file === f));
   const latest = vids.sort().pop();

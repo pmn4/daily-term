@@ -2,75 +2,67 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useReducedMotion } from "motion/react";
 
-const FPS = 60;
-
 function drawFighter(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  color: string,
-  accent: string,
+  palette: { body: string; trim: string; skin: string },
   pose: number,
-  facing: number
+  face: number
 ) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(facing, 1);
-  const lean = pose * 0.12;
-  ctx.rotate(lean);
-  // legs
-  ctx.fillStyle = "#1e1e1e";
-  ctx.fillRect(-18, 20, 14, 36);
-  ctx.fillRect(4, 20, 14, 36);
-  // torso
-  const grad = ctx.createLinearGradient(0, -30, 0, 25);
-  grad.addColorStop(0, accent);
-  grad.addColorStop(1, color);
-  ctx.fillStyle = grad;
+  ctx.scale(face, 1);
+  ctx.rotate(pose * 0.15);
+  const punch = pose > 0.35 ? (pose - 0.35) * 120 : 0;
+  ctx.fillStyle = "#111";
+  ctx.fillRect(-16, 28, 12, 34);
+  ctx.fillRect(4, 28, 12, 34);
+  const g = ctx.createLinearGradient(0, -40, 0, 30);
+  g.addColorStop(0, palette.trim);
+  g.addColorStop(1, palette.body);
+  ctx.fillStyle = g;
+  ctx.fillRect(-26, -42, 52, 72);
+  ctx.fillStyle = palette.trim;
+  ctx.fillRect(-26, -42, 52, 12);
+  ctx.fillStyle = palette.skin;
   ctx.beginPath();
-  ctx.moveTo(-12, -35);
-  ctx.lineTo(12, -35);
-  ctx.quadraticCurveTo(22, -35, 22, -25);
-  ctx.lineTo(22, 20);
-  ctx.quadraticCurveTo(22, 30, 10, 30);
-  ctx.lineTo(-10, 30);
-  ctx.quadraticCurveTo(-22, 30, -22, 20);
-  ctx.lineTo(-22, -25);
-  ctx.quadraticCurveTo(-22, -35, -12, -35);
-  ctx.closePath();
+  ctx.arc(0, -54, 18, 0, Math.PI * 2);
   ctx.fill();
-  // head
-  ctx.fillStyle = "#fcd9bd";
-  ctx.beginPath();
-  ctx.arc(0, -48, 16, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#1a1a1a";
-  ctx.fillRect(-8, -52, 6, 4);
-  ctx.fillRect(2, -52, 6, 4);
-  // fist extension
-  ctx.fillStyle = accent;
-  ctx.fillRect(18 + pose * 30, -10, 28 + pose * 20, 18);
+  ctx.fillStyle = "#111";
+  ctx.fillRect(-7, -58, 5, 5);
+  ctx.fillRect(2, -58, 5, 5);
+  ctx.fillStyle = palette.trim;
+  ctx.fillRect(22 + punch * 0.4, -18, 36 + punch, 22);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(50 + punch, -12, 14, 10);
   ctx.restore();
 }
 
-function drawSparks(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, on: boolean) {
-  if (!on) return;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2 + t;
-    const r = 20 + (i % 3) * 12;
-    ctx.fillStyle = i % 2 === 0 ? "#fff" : "#fda4af";
+function drawImpact(ctx: CanvasRenderingContext2D, x: number, y: number, power: number) {
+  if (power <= 0) return;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const r = 18 + power * 40;
+    ctx.strokeStyle = i % 2 ? "rgba(255,255,255,0.9)" : "rgba(251,113,133,0.85)";
+    ctx.lineWidth = 2 + (i % 3);
     ctx.beginPath();
-    ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, 2 + (i % 2), 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.55);
+    ctx.stroke();
   }
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.beginPath();
+  ctx.arc(x, y, 8 + power * 20, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 export default function HitstopDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [frames, setFrames] = useState(10);
-  const [mode, setMode] = useState<"compare" | "solo">("compare");
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [frames, setFrames] = useState(12);
   const reduced = useReducedMotion();
-  const animRef = useRef({ phase: 0, freezeRight: 0, spark: 0, shake: 0 });
+  const state = useRef({ phase: 0, freezeR: 0, shake: 0, spark: 0 });
 
   const paint = useCallback(() => {
     const c = canvasRef.current;
@@ -79,124 +71,106 @@ export default function HitstopDemo() {
     if (!ctx) return;
     const w = c.clientWidth;
     const h = c.clientHeight;
-    const a = animRef.current;
+    const st = state.current;
     ctx.clearRect(0, 0, w, h);
 
-    const drawArena = (ox: number, ww: number, label: string, stopFrames: number) => {
-      const sh = (Math.random() - 0.5) * a.shake;
+    const lane = (ox: number, ww: number, label: string, stopF: number) => {
+      const sh = (Math.random() - 0.5) * (label.includes("0") ? 0 : st.shake);
       ctx.save();
       ctx.translate(ox + sh, sh);
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, "#3b0f1f");
-      bg.addColorStop(1, "#0a0306");
+      const bg = ctx.createRadialGradient(ww / 2, h, 20, ww / 2, 0, h);
+      bg.addColorStop(0, "#4a1020");
+      bg.addColorStop(1, "#0a0206");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, ww, h);
-      ctx.strokeStyle = "rgba(255,255,255,0.08)";
-      ctx.strokeRect(0.5, 0.5, ww - 1, h - 1);
-      ctx.fillStyle = "rgba(255,255,255,0.5)";
-      ctx.font = "bold 11px ui-monospace,monospace";
-      ctx.fillText(label, 12, 22);
-      const floor = h * 0.78;
-      ctx.fillStyle = "rgba(0,0,0,0.35)";
-      ctx.fillRect(0, floor, ww, h - floor);
+      ctx.strokeStyle = "rgba(255,80,120,0.25)";
+      ctx.strokeRect(1, 1, ww - 2, h - 2);
+      ctx.fillStyle = "#fda4af";
+      ctx.font = "bold 12px ui-monospace,monospace";
+      ctx.fillText(label, 10, 24);
 
-      const hit = a.phase > 0.42 && a.phase < 0.52;
-      const frozen = stopFrames > 0 && a.freezeRight > 0 && !label.startsWith("0");
-      const p = frozen ? 0.46 : a.phase;
-      const heroX = ww * (0.22 + p * 0.38);
-      const foeX = ww * 0.72;
-      drawFighter(ctx, heroX, floor - 10, "#be123c", "#fb7185", p < 0.45 ? p * 2 : 1, 1);
-      drawFighter(ctx, foeX, floor - 10, "#334155", "#64748b", hit ? 0.15 : 0, -1);
-      if (hit) drawSparks(ctx, (heroX + foeX) / 2, floor - 40, a.spark, true);
+      const floor = h * 0.8;
+      const hit = st.phase > 0.4 && st.phase < 0.52;
+      const frozen = stopF > 0 && st.freezeR > 0;
+      const p = frozen ? 0.46 : st.phase;
+      const hx = ww * (0.2 + p * 0.38);
+      const ex = ww * 0.72;
+      drawFighter(ctx, hx, floor - 8, { body: "#be123c", trim: "#fb7185", skin: "#fecdd3" }, p, 1);
+      drawFighter(ctx, ex, floor - 8, { body: "#1e293b", trim: "#64748b", skin: "#cbd5e1" }, hit ? 0.08 : 0, -1);
+      if (hit || frozen) drawImpact(ctx, (hx + ex) / 2, floor - 55, hit ? 1 : 0.4);
       ctx.restore();
     };
 
-    if (mode === "compare" && !reduced) {
-      const half = w / 2 - 4;
-      drawArena(0, half, `0 frames`, 0);
-      drawArena(half + 8, half, `${frames} frames`, frames);
-      ctx.fillStyle = "rgba(0,0,0,0.5)";
-      ctx.fillRect(half - 1, 0, 10, h);
-      ctx.fillStyle = "#fda4af";
-      ctx.font = "bold 10px system-ui";
-      ctx.fillText("VS", half - 6, h / 2);
+    if (!reduced) {
+      const half = (w - 12) / 2;
+      lane(0, half, "0 FRAMES", 0);
+      ctx.fillStyle = "#000";
+      ctx.fillRect(half, 0, 12, h);
+      ctx.fillStyle = "#fb7185";
+      ctx.font = "bold 11px system-ui";
+      ctx.fillText("VS", half + 2, h / 2);
+      lane(half + 12, half, `${frames} FRAMES`, frames);
     } else {
-      drawArena(0, w, `${frames} frames hitstop`, frames);
+      lane(0, w, `${frames} FRAMES`, frames);
     }
-  }, [frames, mode, reduced]);
+  }, [frames, reduced]);
 
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const resize = () => {
       const r = c.getBoundingClientRect();
+      if (r.width < 2) return;
       c.width = r.width * dpr;
       c.height = r.height * dpr;
-      const ctx = c.getContext("2d");
-      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       paint();
     };
     resize();
-    addEventListener("resize", resize);
+    const ro = new ResizeObserver(resize);
+    ro.observe(c);
     let raf = 0;
     const tick = () => {
-      const a = animRef.current;
-      const prev = a.phase;
-      a.phase += 0.008;
-      if (a.phase > 1) a.phase = 0;
-      if (prev < 0.43 && a.phase >= 0.43 && frames > 0 && !reduced) {
-        a.freezeRight = frames;
-        a.shake = 14;
+      const st = state.current;
+      const prev = st.phase;
+      st.phase += 0.0075;
+      if (st.phase > 1) st.phase = 0;
+      if (prev < 0.41 && st.phase >= 0.41 && frames > 0 && !reduced) {
+        st.freezeR = frames;
+        st.shake = 16;
+        gsap.fromTo(wrapRef.current, { scale: 1 }, { scale: 1.02, duration: 0.05, yoyo: true, repeat: 1 });
       }
-      if (a.freezeRight > 0) a.freezeRight -= 1;
-      if (a.shake > 0) a.shake *= 0.88;
-      a.spark += 0.2;
+      if (st.freezeR > 0) st.freezeR -= 1;
+      if (st.shake > 0) st.shake *= 0.86;
       paint();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, [frames, paint, reduced]);
 
-  const strike = () => {
-    animRef.current.phase = 0.32;
-    animRef.current.freezeRight = 0;
-    gsap.fromTo(
-      canvasRef.current,
-      { filter: "brightness(1)" },
-      { filter: "brightness(1.35)", duration: 0.06, yoyo: true, repeat: 1 }
-    );
-  };
-
   return (
-    <div className="hs">
-      <div className="hs-bar">
+    <div className="hs" ref={wrapRef}>
+      <div className="hs-controls">
         <label>
-          Hitstop <strong>{frames}</strong>f
-          <input type="range" min={0} max={18} value={frames} onChange={(e) => setFrames(+e.target.value)} />
+          Hitstop frames: <strong>{frames}</strong>
+          <input type="range" min={0} max={20} value={frames} onChange={(e) => setFrames(+e.target.value)} />
         </label>
-        <div className="hs-modes">
-          <button type="button" className={mode === "compare" ? "active" : ""} onClick={() => setMode("compare")}>
-            Compare 0 vs N
-          </button>
-          <button type="button" onClick={strike}>
-            Strike!
-          </button>
-        </div>
+        <p className="hs-tip">Live A/B: left lane never freezes; right holds contact.</p>
       </div>
-      <canvas ref={canvasRef} className="hs-canvas" aria-label="Hitstop fighters comparison" />
-      <p className="hs-hint">{reduced ? "Reduced motion: single lane." : "Left: no freeze · Right: frozen contact — feel the weight."}</p>
+      <canvas ref={canvasRef} className="hs-canvas" aria-label="Hitstop comparison demo" />
       <style>{`
-        .hs { display: flex; flex-direction: column; gap: 0.6rem; }
-        .hs-bar { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; border-radius: 14px; background: rgba(0,0,0,0.45); border: 1px solid rgba(251,113,133,0.3); }
-        .hs-bar input { width: 100%; accent-color: #f43f5e; }
-        .hs-modes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-        .hs-modes button { font: inherit; font-weight: 800; padding: 0.45rem 0.85rem; border-radius: 10px; border: none; cursor: pointer; background: linear-gradient(180deg,#fb7185,#e11d48); color: #fff; }
-        .hs-modes button:first-child { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #fecdd3; }
-        .hs-modes button.active { border-color: #fda4af; box-shadow: 0 0 20px rgba(244,63,94,0.35); }
-        .hs-canvas { width: 100%; height: min(50vw, 360px); border-radius: 18px; border: 3px solid rgba(244,63,94,0.35); box-shadow: 0 20px 60px rgba(190,24,93,0.25); }
-        .hs-hint { margin: 0; font-size: 0.82rem; opacity: 0.75; }
+        .hs { display: flex; flex-direction: column; gap: 0.55rem; }
+        .hs-controls { padding: 0.7rem 1rem; border-radius: 14px; background: rgba(0,0,0,0.5); border: 1px solid rgba(251,113,133,0.35); }
+        .hs-controls input { width: 100%; accent-color: #f43f5e; display: block; margin-top: 0.35rem; }
+        .hs-tip { margin: 0.4rem 0 0; font-size: 0.82rem; opacity: 0.8; }
+        .hs-canvas { width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 20px; border: 3px solid rgba(244,63,94,0.45); box-shadow: 0 28px 80px rgba(190,24,93,0.35); }
       `}</style>
     </div>
   );

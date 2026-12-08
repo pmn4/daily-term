@@ -60,7 +60,8 @@ const { items } = Astro.props;
     flex-wrap: wrap;
     gap: 0.5rem;
   }
-  .dt-related a {
+  .dt-related a,
+  .dt-related__chip {
     display: inline-block;
     padding: 0.45rem 0.85rem;
     border-radius: 999px;
@@ -75,12 +76,6 @@ const { items } = Astro.props;
   .dt-related a:hover {
     border-color: rgba(255, 255, 255, 0.35);
     background: rgba(255, 255, 255, 0.05);
-  }
-  .dt-related__chip {
-    display: inline-block;
-    padding: 0.45rem 0.85rem;
-    border-radius: 999px;
-    font-size: 0.9rem;
   }
   .dt-related__chip--muted {
     border: 1px dashed rgba(255, 255, 255, 0.18);

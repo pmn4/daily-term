@@ -90,6 +90,80 @@ export function assetByFile(pack: ArtPack, file: string): { img: HTMLImageElemen
   return { img, meta };
 }
 
+/** Integer scale for pixel art targeting a drawable height (px). */
+export function pixelScaleForHeight(img: HTMLImageElement, meta: ArtAssetMeta, targetHeightPx: number) {
+  if (meta.imageRendering === "pixelated") {
+    return Math.max(1, Math.round(targetHeightPx / img.height));
+  }
+  return targetHeightPx / img.height;
+}
+
+export type SpriteBounds = { left: number; top: number; right: number; bottom: number };
+
+/** Screen-space AABB for a sprite drawn with `drawSprite` (no rotation). */
+export function spriteBounds(
+  img: HTMLImageElement,
+  meta: ArtAssetMeta,
+  footX: number,
+  footY: number,
+  scale: number,
+  opts?: { flipX?: boolean; squashY?: number; squashX?: number }
+): SpriteBounds {
+  const ax = meta.anchor?.x ?? img.width / 2;
+  const ay = meta.anchor?.y ?? img.height;
+  const pixel = meta.imageRendering === "pixelated";
+  const s = pixel ? Math.max(1, Math.round(scale)) : scale;
+  const sx = (opts?.squashX ?? 1) * s;
+  const sy = (opts?.squashY ?? 1) * s;
+  const w = img.width * sx;
+  const h = img.height * sy;
+  let left: number;
+  let right: number;
+  if (opts?.flipX) {
+    right = footX + ax * sx;
+    left = right - w;
+  } else {
+    left = footX - ax * sx;
+    right = left + w;
+  }
+  const top = footY - ay * sy;
+  const bottom = top + h;
+  return { left, top, right, bottom };
+}
+
+export function unionBounds(a: SpriteBounds, b: SpriteBounds): SpriteBounds {
+  return {
+    left: Math.min(a.left, b.left),
+    top: Math.min(a.top, b.top),
+    right: Math.max(a.right, b.right),
+    bottom: Math.max(a.bottom, b.bottom),
+  };
+}
+
+/** Expose demo metrics for Playwright (`check:visual`). */
+export function reportStageCharacterMetrics(
+  canvas: HTMLCanvasElement | null,
+  bounds: SpriteBounds | null,
+  stageW: number,
+  stageH: number
+) {
+  if (!canvas) return;
+  if (!bounds) {
+    delete canvas.dataset.dtCharHeightFrac;
+    delete canvas.dataset.dtStageCharInBounds;
+    return;
+  }
+  const height = bounds.bottom - bounds.top;
+  const frac = height / stageH;
+  const inBounds =
+    bounds.top >= -4 &&
+    bounds.bottom <= stageH + 4 &&
+    bounds.left >= -4 &&
+    bounds.right <= stageW + 4;
+  canvas.dataset.dtCharHeightFrac = frac.toFixed(3);
+  canvas.dataset.dtStageCharInBounds = inBounds ? "1" : "0";
+}
+
 /** Draw sprite with foot anchor at world (footX, footY). */
 export function drawSprite(
   ctx: CanvasRenderingContext2D,

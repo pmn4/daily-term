@@ -7,13 +7,23 @@ import {
   drawArtSkeleton,
   drawSprite,
   loadArtPack,
+  reportStageCharacterMetrics,
+  spriteBounds,
+  unionBounds,
   type ArtPack,
+  type SpriteBounds,
 } from "./art-pack";
 
 const SLUG = "hitstop";
-const FLOOR_FRAC = 0.58;
 
-function drawArena(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number, shake: number, punch: number) {
+function drawArena(
+  ctx: CanvasRenderingContext2D,
+  pack: ArtPack,
+  ww: number,
+  hh: number,
+  shake: number,
+  punch: number
+) {
   const arena = assetByFile(pack, "bg-1-arena.webp");
   if (!arena) return;
   ctx.save();
@@ -55,6 +65,30 @@ function sparkAt(
   }
 }
 
+/** Shared fighter scale so strike + hit poses fit inside the lane. */
+function laneLayout(pack: ArtPack, ww: number, hh: number) {
+  const att = assetByFile(pack, "attacker-strike.webp");
+  const def = assetByFile(pack, "defender-hit.webp");
+  const marginX = ww * 0.07;
+  const floorY = hh * 0.82;
+  const attFootX = ww * 0.41;
+  const defFootX = ww * 0.59;
+  if (!att || !def) return { scale: 0.42, floorY, attFootX, defFootX };
+
+  let scale = (hh * 0.55) / Math.max(att.img.height, def.img.height);
+  for (let i = 0; i < 6; i++) {
+    const attB = spriteBounds(att.img, att.meta, attFootX, floorY, scale);
+    const defB = spriteBounds(def.img, def.meta, defFootX, floorY, scale);
+    const u = unionBounds(attB, defB);
+    const wNeed = u.right - u.left;
+    const hNeed = u.bottom - u.top;
+    const sW = ((ww - marginX * 2) / wNeed) * scale;
+    const sH = ((hh * 0.72) / hNeed) * scale;
+    scale = Math.min(sW, sH, 0.78);
+  }
+  return { scale, floorY, attFootX, defFootX };
+}
+
 export default function HitstopDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -85,25 +119,31 @@ export default function HitstopDemo() {
 
     if (!pack?.ready) {
       drawArtSkeleton(ctx, w, h, "#fb7185");
+      reportStageCharacterMetrics(c, null, w, h);
       return;
     }
+
+    let stageUnion: SpriteBounds | null = null;
 
     const lane = (ox: number, oy: number, ww: number, hh: number, label: string, stopF: number) => {
       const localShake = label.startsWith("0") ? 0 : st.shake;
       const punch = label.startsWith("0") ? 1 : st.punch;
       ctx.save();
       ctx.translate(ox, oy);
+      ctx.beginPath();
+      ctx.rect(0, 0, ww, hh);
+      ctx.clip();
       drawArena(ctx, pack, ww, hh, localShake, punch);
 
-      const floorY = hh * FLOOR_FRAC;
       const hit = st.phase > 0.4 && st.phase < 0.52;
       const frozen = stopF > 0 && st.freezeR > 0;
       const p = frozen ? 0.46 : reduced ? 0.46 : st.phase;
 
-      const attFootX = ww * (0.22 + p * 0.28);
-      const defFootX = ww * 0.72;
-      const attScale = 0.52;
-      const defScale = 0.5;
+      const layout = laneLayout(pack, ww, hh);
+      const attFootX = layout.attFootX;
+      const defFootX = layout.defFootX;
+      const floorY = layout.floorY;
+      const fighterScale = layout.scale;
 
       let attFile = "attacker-idle.webp";
       let attLean = 0;
@@ -112,8 +152,8 @@ export default function HitstopDemo() {
       else if (p < 0.4) {
         attFile = "attacker-windup.webp";
         const t = (p - 0.22) / 0.18;
-        attLean = -0.08 * t;
-        attSquashY = 1 - 0.06 * t;
+        attLean = -0.1 * t;
+        attSquashY = 1 - 0.07 * t;
       } else {
         attFile = "attacker-strike.webp";
       }
@@ -122,19 +162,43 @@ export default function HitstopDemo() {
 
       const att = assetByFile(pack, attFile);
       const def = assetByFile(pack, defFile);
+      let laneReport: SpriteBounds | null = null;
       if (att) {
         ctx.save();
         ctx.translate(attFootX, floorY);
         ctx.rotate(attLean);
-        drawSprite(ctx, att.img, att.meta, 0, 0, attScale, { squashY: attSquashY });
+        drawSprite(ctx, att.img, att.meta, 0, 0, fighterScale, { squashY: attSquashY });
         ctx.restore();
+        laneReport = spriteBounds(att.img, att.meta, attFootX, floorY, fighterScale, { squashY: attSquashY });
       }
       if (def) {
-        drawSprite(ctx, def.img, def.meta, defFootX, floorY, defScale);
+        drawSprite(ctx, def.img, def.meta, defFootX, floorY, fighterScale);
+        const defB = spriteBounds(def.img, def.meta, defFootX, floorY, fighterScale);
+        if (laneReport) {
+          const attH = laneReport.bottom - laneReport.top;
+          const defH = defB.bottom - defB.top;
+          if (defH > attH) laneReport = defB;
+        } else laneReport = defB;
+      }
+
+      if (laneReport) {
+        const global = {
+          ...laneReport,
+          left: laneReport.left + ox,
+          right: laneReport.right + ox,
+          top: laneReport.top + oy,
+          bottom: laneReport.bottom + oy,
+        };
+        if (!stageUnion) stageUnion = global;
+        else {
+          const hA = stageUnion.bottom - stageUnion.top;
+          const hB = global.bottom - global.top;
+          if (hB > hA) stageUnion = global;
+        }
       }
 
       const contactX = (attFootX + defFootX) / 2;
-      const contactY = floorY - hh * 0.22;
+      const contactY = floorY - hh * 0.2;
       if (hit || frozen || st.spark > 0) {
         sparkAt(ctx, pack, contactX, contactY, hit ? 1 : 0.35, st.spark);
       }
@@ -174,6 +238,8 @@ export default function HitstopDemo() {
     } else {
       lane(0, 0, w, h, `${frames} FRAMES (static)`, frames);
     }
+
+    reportStageCharacterMetrics(c, stageUnion, w, h);
   }, [frames, reduced]);
 
   useEffect(() => {
@@ -186,8 +252,8 @@ export default function HitstopDemo() {
       const r = c.getBoundingClientRect();
       if (r.width < 2) return;
       layoutRef.current.stacked = r.width < 560;
-      c.width = r.width * dpr;
-      c.height = r.height * dpr;
+      c.width = Math.round(r.width * dpr);
+      c.height = Math.round(r.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       paint();
     };

@@ -7,12 +7,16 @@ import {
   drawParallaxLayer,
   drawSprite,
   loadArtPack,
+  pixelScaleForHeight,
+  reportStageCharacterMetrics,
+  spriteBounds,
   type ArtPack,
+  type SpriteBounds,
 } from "./art-pack";
 
 const COYOTE_MS = 140;
 const SLUG = "coyote-time";
-const CHAR_SCALE = 2;
+const CHAR_HEIGHT_FRAC = 0.2;
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; hue: number };
 type GhostTrail = { x: number; y: number; pose: string };
@@ -20,14 +24,15 @@ type GhostTrail = { x: number; y: number; pose: string };
 export default function CoyoteTimeDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const packRef = useRef<ArtPack | null>(null);
+  const scalesRef = useRef({ char: 1, ledge: 1 });
   const [artReady, setArtReady] = useState(false);
   const [on, setOn] = useState(true);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const reduced = useReducedMotion();
   const sim = useRef({
     keys: { l: false, r: false, j: false },
-    px: 120,
-    py: 0,
+    px: 96,
+    airY: 0,
     vx: 0,
     vy: 0,
     onGround: true,
@@ -35,8 +40,9 @@ export default function CoyoteTimeDemo() {
     shake: 0,
     zoom: 1,
     jumped: false,
-    floor: 220,
-    ledgeR: 320,
+    floorY: 220,
+    lipWorld: 400,
+    ledgeStart: 0,
     particles: [] as Particle[],
     ghosts: [] as GhostTrail[],
     landSquash: 0,
@@ -75,7 +81,7 @@ export default function CoyoteTimeDemo() {
 
   const poseKeys = (s: typeof sim.current): { body: string; ghost?: string } => {
     if (s.landSquash > 0) return { body: "coyote-land.webp" };
-    if (!s.onGround) {
+    if (!s.onGround || s.airY < -2) {
       if (s.vy < -0.35) return { body: "coyote-jump.webp" };
       return { body: "coyote-fall.webp", ghost: "coyote-fall-ghost.webp" };
     }
@@ -84,18 +90,47 @@ export default function CoyoteTimeDemo() {
     return { body: `coyote-run-${run}.webp`, ghost: `coyote-run-${run}-ghost.webp` };
   };
 
-  const drawLedgeTiles = (
+  const recomputeScales = (pack: ArtPack, h: number) => {
+    const body = assetByFile(pack, "coyote-idle.webp");
+    const ledge = assetByFile(pack, "ledge.webp");
+    if (body) {
+      scalesRef.current.char = pixelScaleForHeight(body.img, body.meta, h * CHAR_HEIGHT_FRAC);
+    }
+    if (ledge) {
+      scalesRef.current.ledge = pixelScaleForHeight(ledge.img, ledge.meta, h * 0.34);
+    }
+  };
+
+  const drawLedgeAndGap = (
     ctx: CanvasRenderingContext2D,
     pack: ArtPack,
-    lipWorldX: number,
-    floorY: number
+    lipWorld: number,
+    floorY: number,
+    viewW: number,
+    camX: number
   ) => {
     const ledge = assetByFile(pack, "ledge.webp");
     if (!ledge) return;
-    const step = ledge.img.width * CHAR_SCALE * 0.72;
-    for (let lip = lipWorldX; lip > lipWorldX - 4000; lip -= step) {
-      drawSprite(ctx, ledge.img, ledge.meta, lip, floorY, CHAR_SCALE);
+    const ls = scalesRef.current.ledge;
+    const step = ledge.img.width * ls * 0.72;
+    for (let lip = lipWorld; lip > lipWorld - viewW * 3; lip -= step) {
+      drawSprite(ctx, ledge.img, ledge.meta, lip, floorY, ls);
     }
+    const lipScreen = lipWorld - camX;
+    const g = ctx.createLinearGradient(lipScreen, floorY, lipScreen, floorY + 220);
+    g.addColorStop(0, "rgba(15,30,50,0)");
+    g.addColorStop(0.08, "#1e3a5f");
+    g.addColorStop(1, "#02060c");
+    ctx.fillStyle = g;
+    ctx.fillRect(lipScreen, floorY + 2, viewW - lipScreen + 80, 400);
+    ctx.fillStyle = "#0a1628";
+    ctx.fillRect(lipScreen + 4, floorY + 8, viewW, 300);
+    ctx.strokeStyle = "rgba(56,189,248,0.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(lipScreen, floorY);
+    ctx.lineTo(lipScreen, floorY + 50);
+    ctx.stroke();
   };
 
   useEffect(() => {
@@ -107,13 +142,15 @@ export default function CoyoteTimeDemo() {
     const resize = () => {
       const r = c.getBoundingClientRect();
       if (r.width < 2) return;
-      c.width = r.width * dpr;
-      c.height = r.height * dpr;
+      c.width = Math.round(r.width * dpr);
+      c.height = Math.round(r.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const s = sim.current;
-      s.floor = r.height * 0.74;
-      s.ledgeR = r.width * 0.52;
-      s.px = Math.min(s.px, s.ledgeR - 20);
+      s.floorY = r.height * 0.72;
+      s.lipWorld = r.width * 0.58;
+      s.ledgeStart = s.lipWorld - r.width * 0.48;
+      if (packRef.current?.ready) recomputeScales(packRef.current, r.height);
+      s.px = Math.min(s.px, s.lipWorld - 8);
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -152,9 +189,8 @@ export default function CoyoteTimeDemo() {
       }
 
       const coyoteMs = on ? COYOTE_MS : 0;
-      const floor = s.floor;
-      const ledgeL = w * 0.04;
-      const ledgeR = s.ledgeR;
+      const floorY = s.floorY;
+      const lip = s.lipWorld;
 
       if (!reduced) {
         if (s.keys.l) s.vx = -2.6;
@@ -164,18 +200,18 @@ export default function CoyoteTimeDemo() {
         const was = s.onGround;
         s.px += s.vx;
         s.vy += 0.34;
-        s.py += s.vy;
-        const feet = s.py + 18;
-        const onLedge = feet >= floor - 2 && s.px >= ledgeL && s.px <= ledgeR + 6;
+        s.airY += s.vy;
+        const onLedge = s.px >= s.ledgeStart && s.px <= lip + 2 && s.airY >= -1.5;
         if (onLedge) {
-          s.py = floor - 36;
+          s.airY = 0;
           s.vy = 0;
-          if (!s.onGround && was === false) s.landSquash = 14;
+          if (!s.onGround && !was) s.landSquash = 14;
           s.onGround = true;
           s.jumped = false;
           if (coyoteMs) s.grace = coyoteMs;
-          if (was === false && s.vy > 2) burst(s.px, floor - 10, true);
-        } else s.onGround = false;
+        } else {
+          s.onGround = false;
+        }
         if (was && !s.onGround && coyoteMs) s.grace = coyoteMs;
         s.grace = Math.max(0, s.grace - 16);
 
@@ -186,25 +222,25 @@ export default function CoyoteTimeDemo() {
           const coyote = !was && on && s.grace > 0;
           if (!on && !was) {
             setToast({ text: "Fail — coyote time off", ok: false });
-            burst(s.px, s.py + 20, false);
+            burst(s.px - (s.px - w * 0.35), floorY - 20, false);
           } else if (coyote) {
             setToast({ text: "Coyote save!", ok: true });
             s.shake = reduced ? 0 : 10;
             s.zoom = reduced ? 1 : 1.06;
-            burst(s.px, s.py + 24, true);
+            burst(s.px - (s.px - w * 0.35), floorY - 20, true);
           } else {
             setToast({ text: "Jump", ok: true });
-            burst(s.px, s.py + 24, true);
+            burst(s.px - (s.px - w * 0.35), floorY - 20, true);
           }
           window.setTimeout(() => setToast(null), 1000);
           s.grace = 0;
         }
         if (!s.keys.j) s.jumped = false;
 
-        s.px = Math.max(ledgeL, Math.min(w + 40, s.px));
-        if (s.py > h + 40) {
-          s.py = floor - 36;
-          s.px = ledgeL + 50;
+        s.px = Math.max(s.ledgeStart - 20, Math.min(lip + 80, s.px));
+        if (s.airY > 160) {
+          s.airY = 0;
+          s.px = s.ledgeStart + 40;
           s.vy = 0;
         }
         if (Math.abs(s.vx) > 0.4) s.runPhase += 0.12 + Math.abs(s.vx) * 0.04;
@@ -218,7 +254,7 @@ export default function CoyoteTimeDemo() {
       if (s.shake > 0) s.shake *= 0.86;
       if (s.zoom > 1) s.zoom += (1 - s.zoom) * 0.08;
 
-      const camX = s.px - w * 0.38;
+      const camX = Math.max(0, s.px - w * 0.34);
       const sx = (Math.random() - 0.5) * s.shake;
       const sy = (Math.random() - 0.5) * s.shake;
 
@@ -228,45 +264,51 @@ export default function CoyoteTimeDemo() {
       ctx.translate(-w / 2 + sx, -h / 2 + sy);
       ctx.clearRect(-20, -20, w + 40, h + 40);
 
+      let charBounds: SpriteBounds | null = null;
+
       if (!pack?.ready) {
         drawArtSkeleton(ctx, w, h, "#38bdf8");
         ctx.restore();
+        reportStageCharacterMetrics(c, null, w, h);
         id = requestAnimationFrame(loop);
         return;
       }
 
+      if (scalesRef.current.char <= 1) recomputeScales(pack, h);
+
       const sky = assetByFile(pack, "bg-1-sky.webp");
       const mesas = assetByFile(pack, "bg-2-mesas.webp");
       const foliage = assetByFile(pack, "bg-3-foliage.webp");
-
       if (sky) drawParallaxLayer(ctx, sky.img, sky.meta, camX, w, h, "cover-sky");
       if (mesas) drawParallaxLayer(ctx, mesas.img, mesas.meta, camX, w, h, "bottom");
       if (foliage) drawParallaxLayer(ctx, foliage.img, foliage.meta, camX, w, h, "bottom");
 
       ctx.save();
       ctx.translate(-camX, 0);
-      drawLedgeTiles(ctx, pack, ledgeR, floor);
+      drawLedgeAndGap(ctx, pack, lip, floorY, w, camX);
       ctx.restore();
 
       const poses = poseKeys(s);
+      const footY = floorY + s.airY;
+      const footScreenX = s.px - camX;
+
       if (on && s.grace > 0 && !s.onGround && !reduced) {
-        s.ghosts.push({ x: s.px, y: floor, pose: poses.ghost ?? poses.body.replace(".webp", "-ghost.webp") });
+        s.ghosts.push({ x: s.px, y: floorY, pose: poses.ghost ?? poses.body.replace(".webp", "-ghost.webp") });
         if (s.ghosts.length > 10) s.ghosts.shift();
         ctx.strokeStyle = `rgba(56,189,248,${0.35 + (s.grace / coyoteMs) * 0.45})`;
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(s.px - camX, floor - 8, 42, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.arc(footScreenX, floorY - 8, 36, Math.PI * 1.05, Math.PI * 1.95);
         ctx.stroke();
-      } else if (s.ghosts.length) {
-        s.ghosts.length = 0;
-      }
+      } else if (s.ghosts.length) s.ghosts.length = 0;
 
+      const charScale = scalesRef.current.char;
       ctx.save();
       ctx.translate(-camX, 0);
       for (const g of s.ghosts) {
-        const ghost = assetByFile(pack, g.pose.endsWith(".webp") ? g.pose : `${g.pose}`);
+        const ghost = assetByFile(pack, g.pose);
         if (!ghost) continue;
-        drawSprite(ctx, ghost.img, ghost.meta, g.x, g.y, CHAR_SCALE, { alpha: 0.38 });
+        drawSprite(ctx, ghost.img, ghost.meta, g.x, g.y, charScale, { alpha: 0.38 });
       }
 
       const body = assetByFile(pack, poses.body);
@@ -274,7 +316,12 @@ export default function CoyoteTimeDemo() {
         const squashY = s.landSquash > 0 ? 0.82 : s.vy < -1.2 ? 1.06 : s.vy > 1.2 ? 0.92 : 1;
         const squashX = s.landSquash > 0 ? 1.08 : 1;
         const flip = s.vx < -0.2;
-        drawSprite(ctx, body.img, body.meta, s.px, floor, CHAR_SCALE, {
+        drawSprite(ctx, body.img, body.meta, s.px, floorY + s.airY, charScale, {
+          flipX: flip,
+          squashY,
+          squashX,
+        });
+        charBounds = spriteBounds(body.img, body.meta, footScreenX, footY, charScale, {
           flipX: flip,
           squashY,
           squashX,
@@ -299,6 +346,7 @@ export default function CoyoteTimeDemo() {
       ctx.fillText("← → · Space", w / 2 - 36, h - 14);
 
       ctx.restore();
+      reportStageCharacterMetrics(c, charBounds, w, h);
       id = requestAnimationFrame(loop);
     };
     id = requestAnimationFrame(loop);

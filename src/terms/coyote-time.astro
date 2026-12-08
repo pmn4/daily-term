@@ -22,7 +22,7 @@ const { entry, prev, next } = Astro.props;
         <p class="lede">Jump a beat after the ledge ends — the game still believes you're grounded.</p>
       </div>
       <div class="term-hero__stage" id="dt-demo">
-        <CoyoteTimeDemo client:visible />
+        <CoyoteTimeDemo client:only="react" />
       </div>
     </header>
 

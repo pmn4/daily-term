@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview --base /daily-term/",
+    "preview": "astro preview --host 127.0.0.1 --port 4321 --base /daily-term/",
     "check": "node scripts/check.mjs",
     "check:visual": "node scripts/check-visual.mjs",
     "terms:generate": "node scripts/generate-terms-json.mjs",

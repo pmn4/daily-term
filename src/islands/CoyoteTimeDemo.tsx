@@ -101,35 +101,72 @@ export default function CoyoteTimeDemo() {
     }
   };
 
-  const drawLedgeAndGap = (
-    ctx: CanvasRenderingContext2D,
-    pack: ArtPack,
-    lipWorld: number,
-    floorY: number,
-    viewW: number,
-    camX: number
-  ) => {
+  const drawLedgeTiles = (ctx: CanvasRenderingContext2D, pack: ArtPack, lipWorld: number, floorY: number) => {
     const ledge = assetByFile(pack, "ledge.webp");
     if (!ledge) return;
     const ls = scalesRef.current.ledge;
     const step = ledge.img.width * ls * 0.72;
-    for (let lip = lipWorld; lip > lipWorld - viewW * 3; lip -= step) {
+    for (let lip = lipWorld; lip > lipWorld - 4000; lip -= step) {
       drawSprite(ctx, ledge.img, ledge.meta, lip, floorY, ls);
     }
-    const lipScreen = lipWorld - camX;
-    const g = ctx.createLinearGradient(lipScreen, floorY, lipScreen, floorY + 220);
-    g.addColorStop(0, "rgba(15,30,50,0)");
-    g.addColorStop(0.08, "#1e3a5f");
-    g.addColorStop(1, "#02060c");
-    ctx.fillStyle = g;
-    ctx.fillRect(lipScreen, floorY + 2, viewW - lipScreen + 80, 400);
-    ctx.fillStyle = "#0a1628";
-    ctx.fillRect(lipScreen + 4, floorY + 8, viewW, 300);
-    ctx.strokeStyle = "rgba(56,189,248,0.5)";
+  };
+
+  /** Canyon reads as depth, not an empty navy slab — parallax continues past the lip. */
+  const drawCanyonDrop = (
+    ctx: CanvasRenderingContext2D,
+    pack: ArtPack,
+    lipScreen: number,
+    floorY: number,
+    viewW: number,
+    h: number,
+    camX: number
+  ) => {
+    const mesas = assetByFile(pack, "bg-2-mesas.webp");
+    if (mesas) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(lipScreen, 0, viewW - lipScreen + 40, h);
+      ctx.clip();
+      ctx.globalAlpha = 0.65;
+      drawParallaxLayer(ctx, mesas.img, mesas.meta, camX + 140, viewW, h, "bottom");
+      drawParallaxLayer(ctx, mesas.img, mesas.meta, camX + 320, viewW, h * 0.7, "bottom");
+      ctx.restore();
+    }
+
+    const abyss = ctx.createLinearGradient(lipScreen, floorY, lipScreen, h);
+    abyss.addColorStop(0, "rgba(6,10,22,0.1)");
+    abyss.addColorStop(0.25, "rgba(4,8,20,0.45)");
+    abyss.addColorStop(0.75, "rgba(2,4,12,0.72)");
+    abyss.addColorStop(1, "rgba(1,2,8,0.88)");
+    ctx.fillStyle = abyss;
+    ctx.fillRect(lipScreen, floorY + 1, viewW - lipScreen + 60, h - floorY);
+
+    const cliffW = Math.max(22, viewW * 0.02);
+    const cliff = ctx.createLinearGradient(lipScreen - 6, floorY - 40, lipScreen + cliffW, h);
+    cliff.addColorStop(0, "#d97745");
+    cliff.addColorStop(0.25, "#9a4e2e");
+    cliff.addColorStop(0.6, "#4a2518");
+    cliff.addColorStop(1, "#120805");
+    ctx.fillStyle = cliff;
+    ctx.beginPath();
+    ctx.moveTo(lipScreen, floorY - 36);
+    ctx.lineTo(lipScreen + cliffW, floorY - 8);
+    ctx.lineTo(lipScreen + cliffW * 0.7, h);
+    ctx.lineTo(lipScreen - 4, h);
+    ctx.closePath();
+    ctx.fill();
+
+    const distantY = h * 0.9;
+    ctx.fillStyle = "rgba(48,62,92,0.55)";
+    ctx.fillRect(lipScreen + 12, distantY, viewW, 6);
+    ctx.fillStyle = "rgba(22,32,52,0.75)";
+    ctx.fillRect(lipScreen + 8, distantY + 6, viewW, h - distantY);
+
+    ctx.strokeStyle = "rgba(253,211,77,0.75)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(lipScreen, floorY);
-    ctx.lineTo(lipScreen, floorY + 50);
+    ctx.lineTo(lipScreen, floorY + 44);
     ctx.stroke();
   };
 
@@ -281,12 +318,21 @@ export default function CoyoteTimeDemo() {
       const foliage = assetByFile(pack, "bg-3-foliage.webp");
       if (sky) drawParallaxLayer(ctx, sky.img, sky.meta, camX, w, h, "cover-sky");
       if (mesas) drawParallaxLayer(ctx, mesas.img, mesas.meta, camX, w, h, "bottom");
+
+      const lipScreen = lip - camX;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, lipScreen + 4, h);
+      ctx.clip();
       if (foliage) drawParallaxLayer(ctx, foliage.img, foliage.meta, camX, w, h, "bottom");
+      ctx.restore();
 
       ctx.save();
       ctx.translate(-camX, 0);
-      drawLedgeAndGap(ctx, pack, lip, floorY, w, camX);
+      drawLedgeTiles(ctx, pack, lip, floorY);
       ctx.restore();
+
+      drawCanyonDrop(ctx, pack, lipScreen, floorY, w, h, camX);
 
       const poses = poseKeys(s);
       const footY = floorY + s.airY;

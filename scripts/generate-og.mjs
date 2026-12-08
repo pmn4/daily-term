@@ -18,13 +18,16 @@ const cards = {
     c1: "#142a4a",
     c2: "#0a1520",
     accent: "#fbbf24",
-    art: `<g transform="translate(620,80)">
-      <rect x="0" y="180" width="520" height="90" rx="8" fill="#1e3a5f"/>
-      <rect x="0" y="168" width="360" height="14" rx="4" fill="#4ade80"/>
-      <ellipse cx="120" cy="168" rx="70" ry="24" fill="none" stroke="#fbbf24" stroke-width="5" opacity="0.7"/>
-      <rect x="95" y="120" width="50" height="50" rx="6" fill="#22d3ee"/>
-      <rect x="103" y="108" width="34" height="18" rx="4" fill="#fde68a"/>
-      <text x="20" y="320" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="28">140ms grace</text>
+    art: `<g transform="translate(560,55)">
+      <rect x="0" y="200" width="500" height="100" rx="10" fill="#1e3a5f"/>
+      <path d="M0 200 L420 200 L500 240 L80 240 Z" fill="#166534"/>
+      <ellipse cx="110" cy="200" rx="85" ry="28" fill="none" stroke="#fbbf24" stroke-width="6" opacity="0.75"/>
+      <rect x="82" y="138" width="56" height="58" rx="8" fill="#22d3ee"/>
+      <rect x="92" y="122" width="36" height="22" rx="6" fill="#fde68a"/>
+      <rect x="96" y="188" width="18" height="14" rx="4" fill="#0c4a6e"/>
+      <rect x="118" y="188" width="18" height="14" rx="4" fill="#0c4a6e"/>
+      <circle cx="220" cy="120" r="36" fill="rgba(56,189,248,0.2)" stroke="#38bdf8" stroke-width="2"/>
+      <text x="12" y="340" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="26">140ms grace</text>
     </g>`,
   },
   hitstop: {
@@ -33,14 +36,22 @@ const cards = {
     c1: "#3b0f1f",
     c2: "#0a0306",
     accent: "#fb7185",
-    art: `<g transform="translate(600,70)">
-      <rect x="0" y="0" width="260" height="360" rx="16" fill="#1a0810" stroke="#fb7185" stroke-width="3"/>
-      <rect x="300" y="0" width="260" height="360" rx="16" fill="#1a0810" stroke="#f43f5e" stroke-width="3"/>
-      <text x="90" y="40" fill="#fda4af" font-family="ui-monospace" font-size="22">0f</text>
-      <text x="380" y="40" fill="#fda4af" font-family="ui-monospace" font-size="22">12f</text>
-      <circle cx="430" cy="180" r="55" fill="url(#spark)"/>
-      <rect x="60" y="200" width="70" height="120" rx="18" fill="#be123c"/>
-      <rect x="380" y="210" width="60" height="110" rx="14" fill="#475569"/>
+    art: `<g transform="translate(540,50)">
+      <rect x="0" y="0" width="280" height="380" rx="18" fill="#1a0810" stroke="#fb7185" stroke-width="3"/>
+      <rect x="320" y="0" width="280" height="380" rx="18" fill="#1a0810" stroke="#f43f5e" stroke-width="3"/>
+      <text x="100" y="42" fill="#fda4af" font-family="ui-monospace" font-size="22">0f</text>
+      <text x="410" y="42" fill="#fda4af" font-family="ui-monospace" font-size="22">12f</text>
+      <circle cx="610" cy="200" r="62" fill="url(#spark)"/>
+      <path d="M80 280 L65 340 L85 340 L95 285 Z" fill="#111"/>
+      <path d="M110 280 L125 340 L105 340 L95 285 Z" fill="#111"/>
+      <path d="M70 220 Q120 200 150 230 L145 290 L75 290 Z" fill="#be123c"/>
+      <ellipse cx="108" cy="205" rx="22" ry="24" fill="#ffe4e6"/>
+      <path d="M400 290 L385 350 L405 350 L415 295 Z" fill="#111"/>
+      <path d="M430 290 L445 350 L425 350 L415 295 Z" fill="#111"/>
+      <path d="M390 230 Q440 210 470 240 L465 300 L395 300 Z" fill="#475569"/>
+      <ellipse cx="428" cy="215" rx="22" ry="24" fill="#e2e8f0"/>
+      <rect x="155" y="248" width="70" height="18" rx="8" fill="#fda4af"/>
+      <text x="278" y="200" fill="#fb7185" font-family="system-ui" font-size="28" font-weight="800">VS</text>
     </g>`,
   },
   "impact-frame": {
@@ -49,11 +60,21 @@ const cards = {
     c1: "#12161f",
     c2: "#030305",
     accent: "#f8fafc",
-    art: `<g transform="translate(580,60)">
-      <path d="M40 340 L420 80 L440 110 L80 360Z" fill="#e2e8f0" stroke="#fff" stroke-width="4"/>
-      <rect x="20" y="380" width="520" height="70" rx="8" fill="#111" stroke="#555" stroke-width="2"/>
+    art: `<g transform="translate(520,40)">
+      <rect x="0" y="0" width="560" height="320" rx="16" fill="#0a0c12" stroke="#334155" stroke-width="2"/>
+      ${Array.from({ length: 10 })
+        .map(
+          (_, i) =>
+            `<path d="M0 ${40 + i * 28} Q200 ${20 + i * 30} 560 ${50 + i * 26}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.5"/>`
+        )
+        .join("")}
+      <path d="M120 300 L130 220 L150 218 L165 295 Z" fill="#111827"/>
+      <path d="M155 300 L145 220 L165 218 L180 295 Z" fill="#111827"/>
+      <path d="M125 215 L175 205 L178 250 L128 258 Z" fill="#1e293b"/>
+      <circle cx="150" cy="192" r="16" fill="#e2e8f0"/>
+      <path d="M175 210 L320 80 L332 100 L190 225 Z" fill="#f8fafc" stroke="#fff" stroke-width="3"/>
       ${Array.from({ length: 12 })
-        .map((_, i) => `<rect x="${36 + i * 42}" y="392" width="32" height="46" rx="3" fill="${i === 7 ? "#fff" : "#333"}"/>`)
+        .map((_, i) => `<rect x="${20 + i * 44}" y="340" width="34" height="50" rx="4" fill="${i === 7 ? "#fff" : "#222"}" stroke="#555" stroke-width="1"/>`)
         .join("")}
     </g>`,
   },

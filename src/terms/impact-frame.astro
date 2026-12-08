@@ -18,7 +18,7 @@ const { entry, prev, next } = Astro.props;
     <header class="term-hero">
       <div class="term-hero__copy">
         <p class="kicker ink">Sakuga · diff 1</p>
-        <h1 class="title">Impact<br />Frame</h1>
+        <h1 class="term-hero__title impact-title">Impact<br />Frame</h1>
         <p class="lede">One held frame — inverted, blown-out white — so the strike tattoos itself on your retina.</p>
       </div>
       <div class="term-hero__stage" id="dt-demo">
@@ -73,12 +73,7 @@ const { entry, prev, next } = Astro.props;
     letter-spacing: 0.28em;
     color: #94a3b8;
   }
-  .title {
-    margin: 0.1rem 0 0.55rem;
-    font-size: clamp(3rem, 8vw, 5.8rem);
-    font-weight: 900;
-    line-height: 0.95;
-    letter-spacing: -0.03em;
+  .impact-title {
     color: #fafafa;
     font-family: "Hiragino Sans", "Segoe UI", system-ui, sans-serif;
     text-shadow: 0 0 40px rgba(255, 255, 255, 0.15);

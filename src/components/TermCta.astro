@@ -39,7 +39,8 @@ const xIntent = buildXIntentUrl(entry.term, canonical);
 
 <style>
   .dt-cta {
-    width: min(40rem, 92vw);
+    width: 100%;
+    max-width: 40rem;
     margin: 2.5rem auto 3rem;
     padding: 1.1rem 1.15rem 1.2rem;
     border-radius: 16px;
@@ -88,7 +89,8 @@ const xIntent = buildXIntentUrl(entry.term, canonical);
     font: inherit;
     font-size: 0.82rem;
     font-weight: 600;
-    padding: 0.45rem 0.85rem;
+    min-height: 44px;
+    padding: 0.55rem 1rem;
     border-radius: 999px;
     border: 1px solid var(--dt-cta-border, rgba(255, 255, 255, 0.12));
     background: var(--dt-cta-accent-dim, rgba(94, 234, 212, 0.1));

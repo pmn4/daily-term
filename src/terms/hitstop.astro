@@ -18,7 +18,7 @@ const { entry, prev, next } = Astro.props;
     <header class="term-hero">
       <div class="term-hero__copy">
         <p class="kicker arcade">Arcade combat · diff 1</p>
-        <h1 class="title">Hit<br /><span>stop</span></h1>
+        <h1 class="term-hero__title hitstop-title">Hit<br /><span>stop</span></h1>
         <p class="lede">Freeze the world for a few frames when fist meets face — weight you feel in your chest.</p>
       </div>
       <div class="term-hero__stage" id="dt-demo">
@@ -75,19 +75,15 @@ const { entry, prev, next } = Astro.props;
     color: #fb7185;
     text-shadow: 0 0 16px rgba(244, 63, 94, 0.5);
   }
-  .title {
-    margin: 0.15rem 0 0.55rem;
-    font-size: clamp(3.4rem, 8.5vw, 6.2rem);
-    font-weight: 900;
+  .hitstop-title {
     font-style: italic;
-    line-height: 0.9;
     color: #fff1f2;
     text-shadow:
       4px 4px 0 #9f1239,
       -2px 0 40px rgba(244, 63, 94, 0.65);
     text-transform: uppercase;
   }
-  .title span {
+  .hitstop-title span {
     color: #fda4af;
     -webkit-text-stroke: 1px rgba(255, 255, 255, 0.2);
   }

@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - run: npx playwright install chromium
+      - run: npm run check:visual
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

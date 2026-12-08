@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { demoChromeCss } from "./demo-chrome";
 
 const COYOTE_MS = 140;
 
@@ -253,7 +254,7 @@ export default function CoyoteTimeDemo() {
   }, [on, reduced]);
 
   return (
-    <div className="coyote">
+    <div className="dt-demo-root coyote">
       <div className="coyote-stage">
         <canvas ref={canvasRef} className="coyote-canvas" aria-label="Coyote time platformer demo" />
         <button
@@ -282,16 +283,16 @@ export default function CoyoteTimeDemo() {
         <button type="button" className="jmp" onPointerDown={() => (sim.current.keys.j = true)} onPointerUp={() => (sim.current.keys.j = false)}>Jump</button>
         <button type="button" onPointerDown={() => (sim.current.keys.r = true)} onPointerUp={() => (sim.current.keys.r = false)}>▶</button>
       </div>
-      <style>{`
-        .coyote { display: flex; flex-direction: column; gap: 0.5rem; }
+      <style>{demoChromeCss}{`
+        .coyote { display: flex; flex-direction: column; gap: 0.5rem; --demo-accent: #fbbf24; }
         .coyote-stage { position: relative; width: 100%; }
         .coyote-canvas { display: block; width: 100%; height: min(52vw, 440px); min-height: 280px; border-radius: 22px; border: 3px solid rgba(56,189,248,0.35); box-shadow: 0 30px 90px rgba(0,0,0,0.5), 0 0 0 1px rgba(251,191,36,0.12) inset; touch-action: none; background: #0c1830; }
         .coyote-hud-toggle { position: absolute; left: 8px; bottom: 8px; width: 110px; height: 28px; opacity: 0; cursor: pointer; }
-        .coyote-toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 0.5rem 1rem; border-radius: 12px; font-weight: 800; font-size: 0.88rem; pointer-events: none; z-index: 2; }
+        .coyote-toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 0.5rem 1rem; border-radius: 12px; font-weight: 800; font-size: 0.88rem; font-family: inherit; pointer-events: none; z-index: 2; }
         .coyote-toast.ok { background: rgba(6,78,59,0.92); border: 1px solid #34d399; color: #a7f3d0; }
         .coyote-toast.bad { background: rgba(69,10,10,0.92); border: 1px solid #f87171; color: #fecaca; }
         .coyote-touch { display: none; gap: 0.5rem; }
-        .coyote-touch button { flex: 1; padding: 0.7rem; font-weight: 800; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.4); color: #e2e8f0; }
+        .coyote-touch button { flex: 1; padding: 0.7rem; min-height: 44px; font-weight: 800; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.4); color: #e2e8f0; }
         .coyote-touch .jmp { background: rgba(251,191,36,0.28); border-color: rgba(251,191,36,0.45); }
         @media (max-width: 768px) { .coyote-touch { display: flex; } }
       `}</style>

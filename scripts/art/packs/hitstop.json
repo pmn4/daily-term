@@ -1,0 +1,14 @@
+{
+  "slug": "hitstop",
+  "style": "bold cel-shaded arcade fighter, thick ink outlines, neon rooftop at night",
+  "items": [
+    {"kind": "bg", "src": "arena.jpg", "name": "bg-1-arena", "role": "bg-layer-1", "parallax": 0.0, "scale": 0.9, "notes": "opaque; floor line ~ y=0.58 of height. Shake/scale this layer on impact"},
+    {"kind": "sheet", "src": "sheet-attacker.jpg", "key": "green", "range": [40, 110], "erode": 1, "gap": 10, "minIsland": 60, "scale": 0.8,
+     "set": "attacker", "prefix": "attacker-", "poses": ["idle", "windup", "strike"]},
+    {"kind": "sheet", "src": "sheet-defender.jpg", "key": "magenta", "range": [50, 120], "erode": 1, "gap": 10, "minIsland": 60, "scale": 0.8,
+     "set": "defender", "prefix": "defender-", "poses": ["idle", "hit"]},
+    {"kind": "fx-sheet", "src": "sparks.jpg", "key": "green", "range": [40, 110], "erode": 0, "gap": 40, "scale": 0.8,
+     "names": ["spark-sm", "spark-md", "spark-lg"]},
+    {"kind": "og", "src": "og.jpg", "name": "og-hero", "focusX": 0.5, "focusY": 0.4}
+  ]
+}

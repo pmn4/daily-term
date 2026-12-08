@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Compose a mock demo scene from a pack (sanity check that layers + anchors line up).
+Usage: python3 scripts/art/preview-scene.py  -> docs/art-contact/<slug>-scene.jpg"""
+import json, os
+from PIL import Image
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+W, H = 1280, 640
+
+def load(slug, f): return Image.open(os.path.join(ROOT, "public/art", slug, f)).convert("RGBA")
+def meta(slug): return {a["file"]: a for a in json.load(open(os.path.join(ROOT, "public/art", slug, "art.json")))["assets"]}
+def put(c, slug, f, x, y, s=1.0, m=None):
+    im = load(slug, f); a = (m or meta(slug))[f].get("anchor", {"x": 0, "y": 0})
+    if s != 1: im = im.resize((round(im.width * s), round(im.height * s)), Image.NEAREST if "coyote" in f else Image.LANCZOS)
+    c.alpha_composite(im, (int(x - a["x"] * s), int(y - a["y"] * s)))
+def cover(im, w, h, anchor_bottom=True):
+    s = max(w / im.width, h / im.height); im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    y = im.height - h if anchor_bottom else 0
+    return im.crop((0, y, w, y + h))
+def band(im, w, bottom, c, s=1.0):
+    s = w / im.width * s; im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    c.alpha_composite(im, (0, bottom - im.height))
+
+out = os.path.join(ROOT, "docs/art-contact")
+# coyote-time: layered parallax, ledge, run frames + ghost trail past the lip
+c = cover(load("coyote-time", "bg-1-sky.webp"), W, H)
+band(load("coyote-time", "bg-2-mesas.webp"), W, 520, c)
+band(load("coyote-time", "bg-3-foliage.webp"), W, H, c, 1.0)
+floor = 430; lip = 700
+put(c, "coyote-time", "ledge.webp", lip, floor, 0.8)
+for i, f in enumerate(["coyote-run-2-ghost.webp", "coyote-run-3-ghost.webp"]):
+    g = load("coyote-time", f); g.putalpha(g.getchannel("A").point(lambda v: int(v * (0.25 + 0.15 * i))))
+    a = meta("coyote-time")[f]["anchor"]; c.alpha_composite(g, (int(560 + 90 * i - a["x"]), int(floor - a["y"])))
+put(c, "coyote-time", "coyote-run-4.webp", 790, floor + 10)
+c.convert("RGB").save(os.path.join(out, "coyote-time-scene.jpg"), quality=85)
+
+# hitstop: contact moment
+c = cover(load("hitstop", "bg-1-arena.webp"), W, H)
+floor = 600
+put(c, "hitstop", "attacker-strike.webp", 470, floor, 1.0)
+put(c, "hitstop", "defender-hit.webp", 860, floor, 1.0)
+put(c, "hitstop", "spark-lg.webp", 720, 300, 0.9)
+c.convert("RGB").save(os.path.join(out, "hitstop-scene.jpg"), quality=85)
+
+# impact-frame: normal strike and the impact frame side by side
+for name, bg, spr, lines in [("impact-frame-scene", "bg-1-inkwash.webp", "ronin-strike.webp", (0, 0, 0)),
+                             ("impact-frame-scene-flash", "bg-1-inkwash-flash.webp", "ronin-strike-impact.webp", (255, 255, 255))]:
+    c = cover(load("impact-frame", bg), W, H)
+    sl = load("impact-frame", "fx-speedlines.webp").resize((W, H), Image.LANCZOS)
+    if lines != (0, 0, 0):
+        r = Image.new("RGBA", sl.size, lines + (0,)); r.putalpha(sl.getchannel("A")); sl = r
+    c.alpha_composite(sl)
+    put(c, "impact-frame", spr, 560, 610, 1.3)
+    c.convert("RGB").save(os.path.join(out, name + ".jpg"), quality=85)
+print("ok")

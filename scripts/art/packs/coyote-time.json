@@ -1,0 +1,110 @@
+{
+  "slug": "coyote-time",
+  "style": "32-bit pixel-art desert canyon at dusk; sandy coyote adventurer with teal scarf",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "sky.jpg",
+      "name": "bg-1-sky",
+      "role": "bg-layer-1",
+      "parallax": 0.05,
+      "tileX": true,
+      "notes": "opaque; cover-fit, anchor bottom"
+    },
+    {
+      "kind": "bg-key",
+      "src": "far.jpg",
+      "name": "bg-2-mesas",
+      "role": "bg-layer-2",
+      "key": "green",
+      "range": [
+        40,
+        110
+      ],
+      "parallax": 0.25,
+      "tileX": true,
+      "notes": "transparent top; align bottom to horizon"
+    },
+    {
+      "kind": "bg-key",
+      "src": "near.jpg",
+      "name": "bg-3-foliage",
+      "role": "bg-layer-3",
+      "key": "green",
+      "range": [
+        40,
+        110
+      ],
+      "parallax": 0.6,
+      "tileX": true,
+      "notes": "transparent top; align bottom to canvas bottom"
+    },
+    {
+      "kind": "sprite",
+      "src": "ledge.jpg",
+      "name": "ledge",
+      "role": "tile:ledge",
+      "key": "green",
+      "range": [
+        40,
+        110
+      ],
+      "minIsland": 400,
+      "notes": "anchor = right end of the flat walkable top edge (the ledge lip). Left edge is cut straight; tile leftward by repeating the left ~70%.",
+      "anchor": "topRight"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-coyote.jpg",
+      "key": "magenta",
+      "range": [
+        20,
+        60
+      ],
+      "hard": true,
+      "erode": 1,
+      "pixel": true,
+      "gap": 4,
+      "minIsland": 30,
+      "set": "coyote",
+      "prefix": "coyote-",
+      "poses": [
+        "idle",
+        "run-1",
+        "run-2",
+        "run-3",
+        "run-4",
+        "jump",
+        "fall",
+        "land"
+      ],
+      "derive": {
+        "idle": [
+          "ghost"
+        ],
+        "run-1": [
+          "ghost"
+        ],
+        "run-2": [
+          "ghost"
+        ],
+        "run-3": [
+          "ghost"
+        ],
+        "run-4": [
+          "ghost"
+        ],
+        "fall": [
+          "ghost"
+        ]
+      }
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.5,
+      "focusY": 0.5
+    }
+  ]
+}

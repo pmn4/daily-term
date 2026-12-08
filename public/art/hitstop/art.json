@@ -1,0 +1,128 @@
+{
+  "slug": "hitstop",
+  "style": "bold cel-shaded arcade fighter, thick ink outlines, neon rooftop at night",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 604958,
+  "assets": [
+    {
+      "file": "bg-1-arena.webp",
+      "role": "bg-layer-1",
+      "width": 1152,
+      "height": 648,
+      "bytes": 158760,
+      "parallax": 0.0,
+      "notes": "opaque; floor line ~ y=0.58 of height. Shake/scale this layer on impact"
+    },
+    {
+      "file": "attacker-idle.webp",
+      "role": "sprite:idle",
+      "width": 386,
+      "height": 389,
+      "bytes": 26446,
+      "anchor": {
+        "x": 212,
+        "y": 382
+      },
+      "set": "attacker"
+    },
+    {
+      "file": "attacker-windup.webp",
+      "role": "sprite:windup",
+      "width": 386,
+      "height": 389,
+      "bytes": 27374,
+      "anchor": {
+        "x": 212,
+        "y": 382
+      },
+      "set": "attacker"
+    },
+    {
+      "file": "attacker-strike.webp",
+      "role": "sprite:strike",
+      "width": 386,
+      "height": 389,
+      "bytes": 28726,
+      "anchor": {
+        "x": 212,
+        "y": 382
+      },
+      "set": "attacker"
+    },
+    {
+      "file": "defender-idle.webp",
+      "role": "sprite:idle",
+      "width": 390,
+      "height": 476,
+      "bytes": 28142,
+      "anchor": {
+        "x": 95,
+        "y": 469
+      },
+      "set": "defender"
+    },
+    {
+      "file": "defender-hit.webp",
+      "role": "sprite:hit",
+      "width": 390,
+      "height": 476,
+      "bytes": 34256,
+      "anchor": {
+        "x": 95,
+        "y": 469
+      },
+      "set": "defender"
+    },
+    {
+      "file": "spark-sm.webp",
+      "role": "fx",
+      "width": 135,
+      "height": 144,
+      "bytes": 9994,
+      "anchor": {
+        "x": 67,
+        "y": 72
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "spark-md.webp",
+      "role": "fx",
+      "width": 208,
+      "height": 206,
+      "bytes": 17844,
+      "anchor": {
+        "x": 104,
+        "y": 103
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "spark-lg.webp",
+      "role": "fx",
+      "width": 306,
+      "height": 319,
+      "bytes": 31066,
+      "anchor": {
+        "x": 153,
+        "y": 159
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 108528,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 133822
+    }
+  ]
+}

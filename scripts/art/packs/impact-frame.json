@@ -1,0 +1,13 @@
+{
+  "slug": "impact-frame",
+  "style": "Japanese manga brush-ink, sumi-e wash backdrop, single crimson accent",
+  "items": [
+    {"kind": "bg", "src": "backdrop.jpg", "name": "bg-1-inkwash", "role": "bg-layer-1", "parallax": 0.1, "scale": 0.8, "flash": 140, "notes": "opaque paper backdrop; -flash variant is the hard inverted B/W for the impact frame"},
+    {"kind": "sheet", "src": "sheet-swordsman.jpg", "key": "green", "range": [40, 110], "erode": 1, "split": "components", "minIsland": 60, "scale": 0.8,
+     "set": "swordsman", "prefix": "ronin-", "poses": ["idle", "windup", "strike", "follow"], "derive": {"strike": ["impact"]}},
+    {"kind": "sprite", "src": "smear.jpg", "name": "ronin-smear", "role": "sprite:smear", "key": "green", "range": [40, 110], "minIsland": 40, "scale": 0.5,
+     "notes": "smear frame between windup and strike; drawn larger than the pose sheet, scale ~0.75x to match. Anchor = front foot"},
+    {"kind": "overlay-luma", "src": "speedlines.jpg", "name": "fx-speedlines", "role": "fx:speedlines", "scale": 0.75, "notes": "radial focus lines, centre clear; black ink on transparent"},
+    {"kind": "og", "src": "og.jpg", "name": "og-hero", "focusX": 0.5, "focusY": 0.5}
+  ]
+}

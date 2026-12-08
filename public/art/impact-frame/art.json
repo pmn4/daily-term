@@ -1,0 +1,134 @@
+{
+  "slug": "impact-frame",
+  "style": "Japanese manga brush-ink, sumi-e wash backdrop, single crimson accent",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 816662,
+  "assets": [
+    {
+      "file": "bg-1-inkwash.webp",
+      "role": "bg-layer-1",
+      "width": 1024,
+      "height": 576,
+      "bytes": 120134,
+      "parallax": 0.1,
+      "notes": "opaque paper backdrop; -flash variant is the hard inverted B/W for the impact frame"
+    },
+    {
+      "file": "bg-1-inkwash-flash.webp",
+      "role": "bg-layer-1-flash",
+      "width": 1024,
+      "height": 576,
+      "bytes": 73520,
+      "notes": "hard B/W inverted backdrop for the impact frame"
+    },
+    {
+      "file": "ronin-idle.webp",
+      "role": "sprite:idle",
+      "width": 428,
+      "height": 417,
+      "bytes": 26502,
+      "anchor": {
+        "x": 204,
+        "y": 410
+      },
+      "set": "swordsman"
+    },
+    {
+      "file": "ronin-windup.webp",
+      "role": "sprite:windup",
+      "width": 428,
+      "height": 417,
+      "bytes": 26906,
+      "anchor": {
+        "x": 204,
+        "y": 410
+      },
+      "set": "swordsman"
+    },
+    {
+      "file": "ronin-strike.webp",
+      "role": "sprite:strike",
+      "width": 428,
+      "height": 417,
+      "bytes": 37092,
+      "anchor": {
+        "x": 204,
+        "y": 410
+      },
+      "set": "swordsman"
+    },
+    {
+      "file": "ronin-strike-impact.webp",
+      "role": "sprite:strike:impact-frame",
+      "width": 428,
+      "height": 417,
+      "bytes": 20230,
+      "anchor": {
+        "x": 204,
+        "y": 410
+      },
+      "set": "swordsman",
+      "notes": "stark hard B/W contact pose with white rim; pair with bg -flash (black). Same canvas + anchor"
+    },
+    {
+      "file": "ronin-strike-impact-neg.webp",
+      "role": "sprite:strike:impact-frame-negative",
+      "width": 428,
+      "height": 417,
+      "bytes": 20552,
+      "anchor": {
+        "x": 204,
+        "y": 410
+      },
+      "set": "swordsman",
+      "notes": "photographic-negative B/W contact pose with black rim; pair with a white/paper flash"
+    },
+    {
+      "file": "ronin-follow.webp",
+      "role": "sprite:follow",
+      "width": 428,
+      "height": 417,
+      "bytes": 26572,
+      "anchor": {
+        "x": 204,
+        "y": 410
+      },
+      "set": "swordsman"
+    },
+    {
+      "file": "ronin-smear.webp",
+      "role": "sprite:smear",
+      "width": 614,
+      "height": 326,
+      "bytes": 64252,
+      "anchor": {
+        "x": 307,
+        "y": 326
+      },
+      "notes": "smear frame between windup and strike; drawn larger than the pose sheet, scale ~0.75x to match. Anchor = front foot"
+    },
+    {
+      "file": "fx-speedlines.webp",
+      "role": "fx:speedlines",
+      "width": 960,
+      "height": 540,
+      "bytes": 137312,
+      "notes": "radial focus lines, centre clear; black ink on transparent"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 120838,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 142752
+    }
+  ]
+}

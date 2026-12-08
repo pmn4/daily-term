@@ -7,6 +7,7 @@ import {
   drawArtSkeleton,
   drawSprite,
   loadArtPack,
+  reportHitstopSparkMetrics,
   reportStageCharacterMetrics,
   spriteBounds,
   unionBounds,
@@ -36,33 +37,46 @@ function drawArena(
   ctx.restore();
 }
 
+/** Brief impact spark at contact — fighter-scaled, no full-lane washout. */
 function sparkAt(
   ctx: CanvasRenderingContext2D,
   pack: ArtPack,
   x: number,
   y: number,
-  power: number,
-  flash: number
-) {
+  fighterScale: number,
+  intensity: number,
+  reduced: boolean
+): number {
+  if (intensity <= 0.04) return 0;
+
   const lg = assetByFile(pack, "spark-lg.webp");
   const md = assetByFile(pack, "spark-md.webp");
   const sm = assetByFile(pack, "spark-sm.webp");
   const layers = [sm, md, lg].filter(Boolean) as { img: HTMLImageElement; meta: import("./art-pack").ArtAssetMeta }[];
+  const base = fighterScale * 0.38 * (0.55 + intensity * 0.45);
+  let maxArea = 0;
+
   layers.forEach((layer, i) => {
-    const s = (0.55 + power * 0.65 + flash * 0.25) * (0.75 + i * 0.18);
+    const s = base * (0.72 + i * 0.16);
+    const w = layer.img.width * s;
+    const h = layer.img.height * s;
+    maxArea = Math.max(maxArea, w * h);
     ctx.save();
-    ctx.globalAlpha = 0.55 + flash * 0.4;
+    ctx.globalAlpha = Math.min(0.92, (0.42 + intensity * 0.38) * (0.85 + i * 0.08));
     drawSprite(ctx, layer.img, layer.meta, x, y, s);
     ctx.restore();
   });
-  if (flash > 0.2) {
+
+  if (!reduced && intensity > 0.25) {
     ctx.save();
-    ctx.fillStyle = `rgba(255,255,255,${flash * 0.35})`;
+    ctx.fillStyle = `rgba(255,255,255,${Math.min(0.14, intensity * 0.1)})`;
     ctx.beginPath();
-    ctx.arc(x, y, 30 + flash * 60, 0, Math.PI * 2);
+    ctx.arc(x, y, 10 + intensity * 14, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
+
+  return maxArea;
 }
 
 /** Shared fighter scale so strike + hit poses fit inside the lane. */
@@ -124,6 +138,8 @@ export default function HitstopDemo() {
     }
 
     let stageUnion: SpriteBounds | null = null;
+    let sparkOpacity = 0;
+    let sparkAreaFrac = 0;
 
     const lane = (ox: number, oy: number, ww: number, hh: number, label: string, stopF: number) => {
       const localShake = label.startsWith("0") ? 0 : st.shake;
@@ -198,9 +214,19 @@ export default function HitstopDemo() {
       }
 
       const contactX = (attFootX + defFootX) / 2;
-      const contactY = floorY - hh * 0.2;
-      if (hit || frozen || st.spark > 0) {
-        sparkAt(ctx, pack, contactX, contactY, hit ? 1 : 0.35, st.spark);
+      const contactY = floorY - hh * 0.22;
+      const inContact = hit || (frozen && stopF > 0);
+      const sparkIntensity = st.spark;
+      const showSpark =
+        !label.startsWith("0") &&
+        sparkIntensity > 0.05 &&
+        (inContact || sparkIntensity > 0.14);
+      if (showSpark) {
+        const area = sparkAt(ctx, pack, contactX, contactY, fighterScale, sparkIntensity, reduced);
+        if (!label.startsWith("0")) {
+          sparkOpacity = Math.max(sparkOpacity, sparkIntensity);
+          sparkAreaFrac = Math.max(sparkAreaFrac, area / (ww * hh));
+        }
       }
 
       ctx.fillStyle = "rgba(0,0,0,0.45)";
@@ -240,6 +266,7 @@ export default function HitstopDemo() {
     }
 
     reportStageCharacterMetrics(c, stageUnion, w, h);
+    reportHitstopSparkMetrics(c, st.phase, sparkOpacity, sparkAreaFrac);
   }, [frames, reduced]);
 
   useEffect(() => {
@@ -266,7 +293,11 @@ export default function HitstopDemo() {
       const prev = st.phase;
       if (!reduced) {
         st.phase += 0.0075;
-        if (st.phase > 1) st.phase = 0;
+        if (st.phase > 1) {
+          st.phase = 0;
+          st.spark = 0;
+        }
+        const inHitWindow = st.phase > 0.4 && st.phase < 0.56;
         if (prev < 0.41 && st.phase >= 0.41 && frames > 0) {
           st.freezeR = frames;
           st.shake = 16;
@@ -276,7 +307,12 @@ export default function HitstopDemo() {
         }
         if (st.freezeR > 0) st.freezeR -= 1;
         if (st.shake > 0) st.shake *= 0.86;
-        if (st.spark > 0) st.spark *= 0.9;
+        if (inHitWindow || st.freezeR > 0) {
+          st.spark = Math.max(st.spark, 1);
+        } else if (st.spark > 0) {
+          st.spark *= 0.72;
+          if (st.spark < 0.04) st.spark = 0;
+        }
         if (st.punch > 1) st.punch += (1 - st.punch) * 0.08;
       }
       paint();

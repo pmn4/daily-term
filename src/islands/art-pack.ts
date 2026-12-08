@@ -8,6 +8,8 @@ export type ArtAssetMeta = {
   width?: number;
   height?: number;
   anchor?: ArtAnchor;
+  /** Strike contact / fist tip in sprite pixel space (e.g. punch pose). */
+  fistTip?: ArtAnchor;
   parallax?: number;
   tileX?: boolean;
   imageRendering?: "pixelated" | "auto";
@@ -151,6 +153,55 @@ export function unionBounds(a: SpriteBounds, b: SpriteBounds): SpriteBounds {
   };
 }
 
+export function boundsOverlap(a: SpriteBounds, b: SpriteBounds): boolean {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+
+/** Map a sprite-local point (image px) to lane space, matching foot-anchor + lean draw. */
+export function spritePointAt(
+  img: HTMLImageElement,
+  meta: ArtAssetMeta,
+  footX: number,
+  footY: number,
+  scale: number,
+  point: ArtAnchor,
+  opts?: { flipX?: boolean; squashY?: number; squashX?: number; rotation?: number }
+): { x: number; y: number } {
+  const ax = meta.anchor?.x ?? img.width / 2;
+  const ay = meta.anchor?.y ?? img.height;
+  const s = resolveSpriteScale(meta, scale);
+  const sx = (opts?.squashX ?? 1) * s;
+  const sy = (opts?.squashY ?? 1) * s;
+  let lx = (point.x - ax) * (opts?.flipX ? -sx : sx);
+  let ly = (point.y - ay) * sy;
+  const rot = opts?.rotation ?? 0;
+  if (rot) {
+    const cos = Math.cos(rot);
+    const sin = Math.sin(rot);
+    const rx = lx * cos - ly * sin;
+    const ry = lx * sin + ly * cos;
+    lx = rx;
+    ly = ry;
+  }
+  return { x: footX + lx, y: footY + ly };
+}
+
+/** Chest/torso hit box inside a defender sprite AABB (for spark overlap QA). */
+export function defenderTorsoBounds(sprite: SpriteBounds): SpriteBounds {
+  const w = sprite.right - sprite.left;
+  const h = sprite.bottom - sprite.top;
+  const cx = (sprite.left + sprite.right) / 2;
+  const chestY = sprite.top + h * 0.36;
+  const tw = w * 0.55;
+  const th = h * 0.4;
+  return {
+    left: cx - tw / 2,
+    right: cx + tw / 2,
+    top: chestY - th / 2,
+    bottom: chestY + th / 2,
+  };
+}
+
 /** Expose demo metrics for Playwright (`check:visual`). */
 export function reportStageCharacterMetrics(
   canvas: HTMLCanvasElement | null,
@@ -175,17 +226,37 @@ export function reportStageCharacterMetrics(
   canvas.dataset.dtStageCharInBounds = inBounds ? "1" : "0";
 }
 
+export type HitstopSparkMetrics = {
+  phase: number;
+  sparkOpacity: number;
+  sparkAreaFrac: number;
+  fistX?: number;
+  fistY?: number;
+  sparkCx?: number;
+  sparkCy?: number;
+  sparkHalf?: number;
+  torso?: SpriteBounds;
+  laneW?: number;
+};
+
 /** Expose Hitstop spark metrics for `check:visual`. */
-export function reportHitstopSparkMetrics(
-  canvas: HTMLCanvasElement | null,
-  phase: number,
-  sparkOpacity: number,
-  sparkAreaFrac: number
-) {
+export function reportHitstopSparkMetrics(canvas: HTMLCanvasElement | null, metrics: HitstopSparkMetrics) {
   if (!canvas) return;
-  canvas.dataset.dtHitstopPhase = phase.toFixed(4);
-  canvas.dataset.dtHitstopSparkOpacity = sparkOpacity.toFixed(4);
-  canvas.dataset.dtHitstopSparkAreaFrac = sparkAreaFrac.toFixed(4);
+  canvas.dataset.dtHitstopPhase = metrics.phase.toFixed(4);
+  canvas.dataset.dtHitstopSparkOpacity = metrics.sparkOpacity.toFixed(4);
+  canvas.dataset.dtHitstopSparkAreaFrac = metrics.sparkAreaFrac.toFixed(4);
+  if (metrics.fistX !== undefined) canvas.dataset.dtHitstopFistX = metrics.fistX.toFixed(2);
+  if (metrics.fistY !== undefined) canvas.dataset.dtHitstopFistY = metrics.fistY.toFixed(2);
+  if (metrics.sparkCx !== undefined) canvas.dataset.dtHitstopSparkCx = metrics.sparkCx.toFixed(2);
+  if (metrics.sparkCy !== undefined) canvas.dataset.dtHitstopSparkCy = metrics.sparkCy.toFixed(2);
+  if (metrics.sparkHalf !== undefined) canvas.dataset.dtHitstopSparkHalf = metrics.sparkHalf.toFixed(2);
+  if (metrics.torso) {
+    canvas.dataset.dtHitstopTorsoL = metrics.torso.left.toFixed(2);
+    canvas.dataset.dtHitstopTorsoR = metrics.torso.right.toFixed(2);
+    canvas.dataset.dtHitstopTorsoT = metrics.torso.top.toFixed(2);
+    canvas.dataset.dtHitstopTorsoB = metrics.torso.bottom.toFixed(2);
+  }
+  if (metrics.laneW !== undefined) canvas.dataset.dtHitstopLaneW = metrics.laneW.toFixed(2);
 }
 
 /** Draw sprite with foot anchor at world (footX, footY). */

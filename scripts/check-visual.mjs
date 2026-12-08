@@ -30,8 +30,10 @@ const DESKTOP_WIDTHS = [1280, 1440, 1920];
 const CHAR_CHECK_WIDTHS = [390, 1440];
 const CHAR_HEIGHT_MIN = 0.12;
 const CHAR_HEIGHT_MAX = 0.75;
+const COYOTE_IDLE_HEIGHT_MAX = 0.48;
 const SPARK_AREA_MAX = 0.35;
 const SPARK_IDLE_MAX = 0.05;
+const SPARK_FIST_TOLERANCE_FRAC = 0.06;
 const SERIF_RE = /\bserif\b|times new roman|times\b/i;
 
 const errors = [];
@@ -177,8 +179,39 @@ function readCanvasMetrics(page) {
     const sparkOpacity = parseFloat(canvas.dataset.dtHitstopSparkOpacity || "0");
     const sparkAreaFrac = parseFloat(canvas.dataset.dtHitstopSparkAreaFrac || "0");
     const phase = parseFloat(canvas.dataset.dtHitstopPhase || "0");
-    return { frac, inBounds, sparkOpacity, sparkAreaFrac, phase };
+    const fistX = parseFloat(canvas.dataset.dtHitstopFistX || "0");
+    const fistY = parseFloat(canvas.dataset.dtHitstopFistY || "0");
+    const sparkCx = parseFloat(canvas.dataset.dtHitstopSparkCx || "0");
+    const sparkCy = parseFloat(canvas.dataset.dtHitstopSparkCy || "0");
+    const sparkHalf = parseFloat(canvas.dataset.dtHitstopSparkHalf || "0");
+    const laneW = parseFloat(canvas.dataset.dtHitstopLaneW || "0");
+    const torso = {
+      left: parseFloat(canvas.dataset.dtHitstopTorsoL || "0"),
+      right: parseFloat(canvas.dataset.dtHitstopTorsoR || "0"),
+      top: parseFloat(canvas.dataset.dtHitstopTorsoT || "0"),
+      bottom: parseFloat(canvas.dataset.dtHitstopTorsoB || "0"),
+    };
+    return { frac, inBounds, sparkOpacity, sparkAreaFrac, phase, fistX, fistY, sparkCx, sparkCy, sparkHalf, laneW, torso };
   });
+}
+
+async function checkCoyoteIdleHeight(page, width, height) {
+  const url = new URL("t/coyote-time/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForTimeout(1400);
+
+  const metrics = await readCanvasMetrics(page);
+  if (!metrics?.frac) {
+    fail(`coyote-time idle @ ${width}px: metrics missing`);
+    return;
+  }
+  if (metrics.frac > COYOTE_IDLE_HEIGHT_MAX) {
+    fail(
+      `coyote-time idle @ ${width}px: character height ${(metrics.frac * 100).toFixed(1)}% of stage (max ${COYOTE_IDLE_HEIGHT_MAX * 100}%)`
+    );
+  }
 }
 
 async function checkDemoCharacter(page, slug, width, height) {
@@ -269,6 +302,123 @@ async function checkHitstopSpark(page, width, height) {
     fail(
       `hitstop @ ${width}px: spark area ${(metrics.sparkAreaFrac * 100).toFixed(1)}% of lane (max ${SPARK_AREA_MAX * 100}%)`
     );
+  }
+  if (!metrics.laneW || !metrics.sparkHalf) {
+    fail(`hitstop @ ${width}px: spark placement metrics missing on hit frame`);
+    return;
+  }
+  const dx = Math.abs(metrics.sparkCx - metrics.fistX);
+  if (dx > metrics.laneW * SPARK_FIST_TOLERANCE_FRAC) {
+    fail(
+      `hitstop @ ${width}px: spark center ${dx.toFixed(1)}px from fist (max ${(metrics.laneW * SPARK_FIST_TOLERANCE_FRAC).toFixed(1)}px)`
+    );
+  }
+  const sparkBox = {
+    left: metrics.sparkCx - metrics.sparkHalf,
+    right: metrics.sparkCx + metrics.sparkHalf,
+    top: metrics.sparkCy - metrics.sparkHalf,
+    bottom: metrics.sparkCy + metrics.sparkHalf,
+  };
+  const torso = metrics.torso;
+  const overlapsTorso =
+    sparkBox.left < torso.right &&
+    sparkBox.right > torso.left &&
+    sparkBox.top < torso.bottom &&
+    sparkBox.bottom > torso.top;
+  const centerInTorso =
+    metrics.sparkCx >= torso.left &&
+    metrics.sparkCx <= torso.right &&
+    metrics.sparkCy >= torso.top &&
+    metrics.sparkCy <= torso.bottom;
+  if (torso.right > torso.left && !overlapsTorso && !centerInTorso) {
+    fail(`hitstop @ ${width}px: spark bbox does not overlap defender torso on hit frame`);
+  }
+}
+
+const IMPACT_FRAMES = 24;
+const IMPACT_FRAME_MIN_DIFF = 1.15;
+
+async function impactStageFingerprint(page) {
+  return page.evaluate(() => {
+    const c = document.querySelector("#dt-demo .imp-stage, .imp-stage");
+    if (!c) return null;
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    const w = c.width;
+    const h = c.height;
+    const step = 5;
+    const out = [];
+    for (let y = 0; y < h; y += step) {
+      for (let x = 0; x < w; x += step) {
+        const d = ctx.getImageData(x, y, 1, 1).data;
+        out.push(d[0], d[1], d[2]);
+      }
+    }
+    return out;
+  });
+}
+
+function meanAbsDiff(a, b) {
+  if (!a || !b || a.length !== b.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length;
+}
+
+async function checkImpactFrameMotion(page) {
+  const url = new URL("t/impact-frame/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForTimeout(1000);
+
+  let prevFp = null;
+  for (let i = 0; i < IMPACT_FRAMES; i++) {
+    if (i > 0) await page.getByRole("button", { name: /Next frame/i }).click();
+    await page.waitForTimeout(60);
+    const fp = await impactStageFingerprint(page);
+    if (!fp) {
+      fail(`impact-frame @ 390: stage fingerprint missing at frame ${i}`);
+      return;
+    }
+    if (prevFp) {
+      const diff = meanAbsDiff(prevFp, fp);
+      if (diff < IMPACT_FRAME_MIN_DIFF) {
+        fail(`impact-frame @ 390: frames ${i - 1}→${i} look static (mean diff ${diff.toFixed(2)} < ${IMPACT_FRAME_MIN_DIFF})`);
+      }
+    }
+    prevFp = fp;
+  }
+}
+
+async function checkImpactPlayStrike(page, width, height) {
+  const url = new URL("t/impact-frame/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForTimeout(800);
+  await page.getByRole("button", { name: /Play strike/i }).click({ timeout: 5000 });
+  await page.waitForFunction(
+    () => document.querySelector(".imp-stage")?.dataset.dtImpactPlayDone === "1",
+    { timeout: 15_000 }
+  );
+  await page.waitForTimeout(120);
+  const state = await page.evaluate(() => {
+    const c = document.querySelector(".imp-stage");
+    const label = document.querySelector(".imp-frame-label")?.textContent?.trim() ?? "";
+    return {
+      frame: c?.dataset.dtImpactFrame ?? "",
+      max: c?.dataset.dtImpactFrameMax ?? "",
+      label,
+    };
+  });
+  const last = String(IMPACT_FRAMES - 1);
+  if (state.frame !== last || state.max !== last) {
+    fail(`impact-frame @ ${width}px: play ended on frame ${state.frame}/${state.max} (want ${last}/${last})`);
+  }
+  const wantLabel = `Frame ${last} / ${last}`;
+  if (state.label !== wantLabel) {
+    fail(`impact-frame @ ${width}px: label "${state.label}" (want "${wantLabel}")`);
   }
 }
 
@@ -361,12 +511,27 @@ async function main() {
 
   for (const w of CHAR_CHECK_WIDTHS) {
     const page = await context.newPage();
-    await checkCoyoteJumpApex(page, w, w === 390 ? 844 : 900);
+    await checkCoyoteIdleHeight(page, w, w === 390 ? 844 : 900);
     await page.close().catch(() => {});
+
+    const jump = await context.newPage();
+    await checkCoyoteJumpApex(jump, w, w === 390 ? 844 : 900);
+    await jump.close().catch(() => {});
 
     const hs = await context.newPage();
     await checkHitstopSpark(hs, w, w === 390 ? 844 : 900);
     await hs.close().catch(() => {});
+  }
+
+  {
+    const impMotion = await context.newPage();
+    await checkImpactFrameMotion(impMotion);
+    await impMotion.close().catch(() => {});
+  }
+  for (const w of CHAR_CHECK_WIDTHS) {
+    const impPlay = await context.newPage();
+    await checkImpactPlayStrike(impPlay, w, w === 390 ? 844 : 900);
+    await impPlay.close().catch(() => {});
   }
 
   await browser.close().catch(() => {});

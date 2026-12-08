@@ -1,0 +1,102 @@
+---
+import TermLayout from "../layouts/TermLayout.astro";
+import ImpactFrameDemo from "../islands/ImpactFrameDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout entry={entry} prev={prev} next={next} themeClass="theme-impact">
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker ink">Sakuga · diff 1</p>
+        <h1 class="title">Impact<br />Frame</h1>
+        <p class="lede">One held frame — inverted, blown-out white — so the strike tattoos itself on your retina.</p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <ImpactFrameDemo client:visible />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          An <strong>impact frame</strong> exaggerates contact with a 1–3 frame flash, color invert, or smear. It's keyed to
+          the exact pose of the hit, not a generic fullscreen fade.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Manga speed-line grammar and TV anime key animation — formalized in 2D fighters where montage thumbnails need to read
+          in one glance.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          A hero shooter finisher punches the frame to negative color; your Discord clip still screams one-shot without audio.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Social video is the trailer. Impact frames survive compression, GIF dithering, and 9:16 crops better than subtle
+          lighting — so they're storyboarded like logo locks.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "hitstop", label: "Hitstop" },
+            { slug: "screen-shake", label: "Screen shake" },
+            { label: "Hit flash trope", href: "https://tvtropes.org/pmwiki/pmwiki.php/Main/HitFlash" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .ink {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.28em;
+    color: #94a3b8;
+  }
+  .title {
+    margin: 0.1rem 0 0.55rem;
+    font-size: clamp(3rem, 8vw, 5.8rem);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    color: #fafafa;
+    font-family: "Hiragino Sans", "Segoe UI", system-ui, sans-serif;
+    text-shadow: 0 0 40px rgba(255, 255, 255, 0.15);
+  }
+  .lede {
+    margin: 0;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #d1d5db;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e5e7eb;
+  }
+  :global(body.theme-impact) {
+    --dt-cta-accent: #bae6fd;
+    --dt-cta-accent-dim: rgba(186, 230, 253, 0.1);
+    --dt-cta-border: rgba(255, 255, 255, 0.15);
+  }
+</style>

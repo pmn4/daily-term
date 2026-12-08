@@ -1,0 +1,111 @@
+---
+import TermLayout from "../layouts/TermLayout.astro";
+import HitstopDemo from "../islands/HitstopDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout entry={entry} prev={prev} next={next} themeClass="theme-hitstop">
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker arcade">Arcade combat · diff 1</p>
+        <h1 class="title">Hit<br /><span>stop</span></h1>
+        <p class="lede">Freeze the world for a few frames when fist meets face — weight you feel in your chest.</p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <HitstopDemo client:visible />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Hitstop</strong> pauses combatants (not always the HUD) for 2–12 frames at impact. Damage numbers can wait;
+          the silence sells the hit.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Fighting-game locution from the arcade era — imported into action blockbusters so heavies read on a pocket screen from
+          six feet away.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          A gacha RPG syncs haptics with a 6-frame freeze on ults; your brain files it under "devastating" before the DPS chart
+          updates.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Rollback and variable refresh flatten combat spectacles. Designers add local hitstop so TikTok clips still pop at 30fps
+          and on mute.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "impact-frame", label: "Impact frame" },
+            { slug: "coyote-time", label: "Coyote time" },
+            { slug: "screen-shake", label: "Screen shake" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .arcade {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.2em;
+    color: #fb7185;
+    text-shadow: 0 0 16px rgba(244, 63, 94, 0.5);
+  }
+  .title {
+    margin: 0.15rem 0 0.55rem;
+    font-size: clamp(3.4rem, 8.5vw, 6.2rem);
+    font-weight: 900;
+    font-style: italic;
+    line-height: 0.9;
+    color: #fff1f2;
+    text-shadow:
+      4px 4px 0 #9f1239,
+      -2px 0 40px rgba(244, 63, 94, 0.65);
+    text-transform: uppercase;
+  }
+  .title span {
+    color: #fda4af;
+    -webkit-text-stroke: 1px rgba(255, 255, 255, 0.2);
+  }
+  .lede {
+    margin: 0;
+    font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+    line-height: 1.45;
+    color: #fecdd3;
+    max-width: 28rem;
+    font-family: system-ui, sans-serif;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #ffe4e6;
+  }
+  :global(body.theme-hitstop) {
+    --dt-cta-accent: #fb7185;
+    --dt-cta-accent-dim: rgba(244, 63, 94, 0.18);
+    --dt-cta-border: rgba(251, 113, 133, 0.3);
+  }
+</style>

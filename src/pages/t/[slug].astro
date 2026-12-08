@@ -1,0 +1,33 @@
+---
+import { isPublished, neighbors } from "../../lib/manifest";
+import { withBase } from "../../lib/paths";
+
+const termPages = import.meta.glob("../../terms/*.astro", { eager: true });
+
+function slugFromPath(path: string): string {
+  return path.split("/").pop()!.replace(".astro", "");
+}
+
+export function getStaticPaths() {
+  const pages = import.meta.glob("../../terms/*.astro", { eager: true });
+  return Object.keys(pages).flatMap((path) => {
+    const slug = path.split("/").pop().replace(".astro", "");
+    if (!isPublished(slug)) return [];
+    return [{ params: { slug } }];
+  });
+}
+
+const { slug } = Astro.params;
+if (!slug || !isPublished(slug)) {
+  return Astro.redirect(withBase("archive/"));
+}
+
+const mod = Object.entries(termPages).find(([p]) => slugFromPath(p) === slug)?.[1] as
+  | { default: import("astro").AstroComponentFactory }
+  | undefined;
+if (!mod) throw new Error(`Missing term module: ${slug}`);
+
+const { prev, next, entry } = neighbors(slug);
+---
+
+<mod.default entry={entry} prev={prev} next={next} />

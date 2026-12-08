@@ -1,0 +1,104 @@
+---
+import TermLayout from "../layouts/TermLayout.astro";
+import CoyoteTimeDemo from "../islands/CoyoteTimeDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout entry={entry} prev={prev} next={next} themeClass="theme-coyote">
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker pixel">Platform feel · diff 1</p>
+        <h1 class="title">Coyote<br />Time</h1>
+        <p class="lede">Jump a beat after the ledge ends — the game still believes you're grounded.</p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <CoyoteTimeDemo client:visible />
+      </div>
+    </header>
+
+    <div class="term-body coyote-type">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Coyote time</strong> starts when you walk off a ledge. For ~100–150&nbsp;ms the engine keeps "grounded"
+          jump logic alive so slightly late input still registers.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Named for Wile E. Coyote's hang time, codified in tight platformers like <em>Celeste</em> and called out in engine
+          docs as cheap fairness for humans with slow fingers.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          On a phone, you swipe jump milliseconds after leaving a stair — coyote time turns a rage-quit into "I'm cracked."
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Touch latency, 60&nbsp;Hz caps, and Bluetooth controllers mean perfect frame jumps are fantasy. Coyote time plus jump
+          buffering keeps intent aligned with physics on every SKU.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "hitstop", label: "Hitstop" },
+            { label: "Jump buffering", href: "https://en.wikipedia.org/wiki/Input_buffer" },
+            { label: "Game feel GDC", href: "https://www.youtube.com/results?search_query=platformer+game+feel+coyote" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .pixel {
+    font-family: ui-monospace, monospace;
+    color: #7dd3fc;
+    text-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+  }
+  .title {
+    margin: 0.2rem 0 0.6rem;
+    font-size: clamp(3.2rem, 8vw, 6rem);
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #fef9c3 10%, #fbbf24 45%, #f97316 90%);
+    -webkit-background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 8px 32px rgba(251, 191, 36, 0.25));
+  }
+  .lede {
+    font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+    line-height: 1.45;
+    color: #cbd5e1;
+    max-width: 26rem;
+    margin: 0;
+  }
+  .coyote-type {
+    color: #e2e8f0;
+    font-family: system-ui, sans-serif;
+  }
+  :global(body.theme-coyote) {
+    --dt-cta-accent: #fbbf24;
+    --dt-cta-accent-dim: rgba(251, 191, 36, 0.14);
+    --dt-cta-border: rgba(125, 211, 252, 0.25);
+  }
+</style>

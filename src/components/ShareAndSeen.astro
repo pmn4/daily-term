@@ -1,0 +1,70 @@
+---
+import { SEEN_STORAGE_KEY } from "../lib/seen";
+
+const { slug, shareUrl, shareTitle, shareText } = Astro.props;
+---
+
+<script define:vars={{ slug, shareUrl, shareTitle, shareText, SEEN_STORAGE_KEY }}>
+  function readSeen() {
+    try {
+      return JSON.parse(localStorage.getItem(SEEN_STORAGE_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function writeSeen(map) {
+    try {
+      localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(map));
+    } catch {
+      /* quota / private mode */
+    }
+  }
+
+  function updateDots() {
+    const map = readSeen();
+    document.querySelectorAll("[data-dt-seen-dot]").forEach((el) => {
+      const s = el.getAttribute("data-slug");
+      if (s && map[s]) el.setAttribute("data-seen", "true");
+    });
+  }
+
+  if (slug && slug !== "archive") {
+    const map = readSeen();
+    if (!map[slug]) {
+      map[slug] = new Date().toISOString();
+      writeSeen(map);
+    }
+    updateDots();
+  }
+
+  const toast = document.getElementById("dt-toast");
+  function showToast(msg) {
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.dataset.show = "true";
+    window.setTimeout(() => {
+      toast.dataset.show = "false";
+    }, 2400);
+  }
+
+  document.getElementById("dt-share-btn")?.addEventListener("click", async () => {
+    const url = shareUrl || location.href;
+    const title = shareTitle || document.title;
+  const text = shareText || "";
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url });
+        return;
+      } catch (e) {
+        if (e?.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Link copied");
+    } catch {
+      showToast(url);
+    }
+  });
+</script>

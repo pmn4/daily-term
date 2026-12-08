@@ -1,0 +1,154 @@
+/* Full-bleed term pages — demo-forward hero at desktop widths */
+html {
+  margin: 0;
+  padding: 0;
+  background: #06080c;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body.dt-term {
+  color: #e8eaef;
+}
+
+astro-island {
+  display: block;
+  width: 100%;
+}
+
+astro-island::before,
+astro-island::after {
+  display: none !important;
+  content: none !important;
+}
+
+body.theme-coyote {
+  background-color: #0a1628;
+  background-image:
+    radial-gradient(ellipse 140% 90% at 30% -30%, rgba(251, 191, 36, 0.28), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 90% 80%, rgba(34, 211, 238, 0.14), transparent 50%),
+    linear-gradient(175deg, #142a4a 0%, #0a1520 42%, #060c12 100%);
+}
+
+body.theme-hitstop {
+  background-color: #14060c;
+  background-image:
+    radial-gradient(ellipse 100% 60% at 50% -10%, rgba(244, 63, 94, 0.45), transparent 58%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.12) 0,
+      rgba(0, 0, 0, 0.12) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, #3a0a1a 0%, #12040a 48%, #050306 100%);
+}
+
+body.theme-impact {
+  background-color: #050608;
+  background-image:
+    radial-gradient(circle at 80% 10%, rgba(255, 255, 255, 0.06), transparent 40%),
+    url("data:image/svg+xml,%3Csvg width='48' height='48' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 48L48 0' stroke='%23ffffff0a' stroke-width='1'/%3E%3C/svg%3E"),
+    linear-gradient(168deg, #12161f 0%, #030305 100%);
+}
+
+.term-wrap {
+  width: 100%;
+  overflow-x: clip;
+}
+
+.term-hero {
+  width: min(1320px, 96vw);
+  margin: 0 auto;
+  padding: clamp(1rem, 2.5vw, 2rem) 0 clamp(2.5rem, 4vw, 3.5rem);
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.75rem);
+}
+
+.term-hero__copy {
+  order: 2;
+}
+
+.term-hero__stage {
+  order: 1;
+  width: 100%;
+  min-height: 300px;
+}
+
+@media (min-width: 960px) {
+  .term-hero {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.55fr);
+    grid-template-rows: 1fr;
+    align-items: center;
+    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+  .term-hero__copy {
+    order: 1;
+  }
+  .term-hero__stage {
+    order: 2;
+    min-height: min(52vh, 480px);
+  }
+}
+
+@media (min-width: 1280px) {
+  .term-hero {
+    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.75fr);
+  }
+  .term-hero__stage {
+    min-height: 460px;
+  }
+}
+
+.term-body {
+  width: min(42rem, 92vw);
+  margin: 0 auto;
+  padding: 0 0 2rem;
+}
+
+.term-body .panel {
+  margin-top: 1.85rem;
+}
+
+.term-body .panel h2 {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  opacity: 0.65;
+  margin: 0 0 0.55rem;
+}
+
+.term-body .panel p {
+  margin: 0;
+  line-height: 1.68;
+  font-size: 1.04rem;
+}
+
+/* Themed CTA sits on the page chrome */
+body.theme-coyote .dt-cta {
+  --dt-cta-accent: #fbbf24;
+  --dt-cta-accent-dim: rgba(251, 191, 36, 0.14);
+  --dt-cta-border: rgba(56, 189, 248, 0.28);
+  --dt-cta-bg: rgba(8, 20, 38, 0.75);
+  font-family: system-ui, sans-serif;
+}
+
+body.theme-hitstop .dt-cta {
+  --dt-cta-accent: #fda4af;
+  --dt-cta-accent-dim: rgba(244, 63, 94, 0.2);
+  --dt-cta-border: rgba(251, 113, 133, 0.35);
+  --dt-cta-bg: rgba(24, 6, 14, 0.82);
+  font-family: system-ui, sans-serif;
+}
+
+body.theme-impact .dt-cta {
+  --dt-cta-accent: #e2e8f0;
+  --dt-cta-accent-dim: rgba(255, 255, 255, 0.08);
+  --dt-cta-border: rgba(148, 163, 184, 0.35);
+  --dt-cta-bg: rgba(10, 12, 18, 0.88);
+  font-family: system-ui, sans-serif;
+}

@@ -1,0 +1,31 @@
+---
+import { latestTerm } from "../lib/manifest";
+import { withBase } from "../lib/paths";
+
+const latest = latestTerm();
+const target = withBase(`t/${latest.slug}/`);
+const canonical = new URL(target, Astro.site).href;
+const ogImage = new URL(withBase("og/index.png"), Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+    <title>daily-term — {latest.term}</title>
+    <meta name="description" content="One beautiful animated CS term per day." />
+    <meta property="og:title" content="daily-term" />
+    <meta property="og:description" content={`Today's term: ${latest.term}`} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href={canonical} />
+    <script is:inline define:vars={{ target }}>
+      location.replace(target);
+    </script>
+  </head>
+  <body>
+    <p><a href={target}>Continue to {latest.term} →</a></p>
+  </body>
+</html>

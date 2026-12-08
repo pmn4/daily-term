@@ -1,64 +1,143 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useReducedMotion } from "motion/react";
+import { demoChromeCss } from "./demo-chrome";
 
 const TOTAL = 24;
 const IMPACT = 14;
 
-function drawPose(ctx: CanvasRenderingContext2D, w: number, h: number, frame: number, flash: boolean) {
-  ctx.save();
-  if (flash) ctx.filter = "invert(1) contrast(1.25)";
-  const g = ctx.createRadialGradient(w / 2, h * 0.6, 10, w / 2, h * 0.6, w);
-  g.addColorStop(0, "#1a2030");
-  g.addColorStop(1, "#030305");
+function inkBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, intensity: number) {
+  const g = ctx.createRadialGradient(w * 0.45, h * 0.55, 20, w * 0.5, h * 0.5, w * 0.85);
+  g.addColorStop(0, "#222a3a");
+  g.addColorStop(1, "#050508");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
 
-  const t = Math.min(frame, IMPACT) / IMPACT;
-  for (let i = 0; i < 22; i++) {
-    const y = (h / 22) * i;
-    ctx.strokeStyle = `rgba(255,255,255,${0.04 + t * 0.12})`;
+  for (let i = 0; i < 28; i++) {
+    const y = (h / 28) * i + (i % 3) * 2;
+    const swell = 0.25 + intensity * 0.55 + (i % 5) * 0.03;
+    ctx.strokeStyle = `rgba(255,255,255,${0.03 + intensity * 0.08})`;
+    ctx.lineWidth = 1 + (i % 2);
     ctx.beginPath();
     ctx.moveTo(0, y);
-    ctx.lineTo(w * (0.35 + t * 0.5), y + (i % 2 ? 10 : -6));
+    ctx.bezierCurveTo(w * 0.25, y - 12 * swell, w * 0.55, y + 16 * swell, w, y - 4);
     ctx.stroke();
   }
 
-  const cx = w * 0.38 + t * 50;
-  const cy = h * 0.58;
-  const ang = -0.9 + t * 1.5;
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  ctx.fillRect(0, h * 0.72, w, h * 0.28);
+  for (let x = 0; x < w; x += 48) {
+    ctx.fillStyle = `rgba(255,255,255,${0.04 + (x % 96 ? 0 : 0.02)})`;
+    ctx.fillRect(x, h * 0.74, 24, 3);
+  }
+}
+
+/** Samurai strike pose — idle sheath at frame 0, slash at impact. ~Nas (probably) */
+function drawPose(ctx: CanvasRenderingContext2D, w: number, h: number, frame: number, flash: boolean) {
+  ctx.save();
+  if (flash) ctx.filter = "invert(1) contrast(1.25)";
+  const t = Math.min(frame, IMPACT) / IMPACT;
+  inkBackdrop(ctx, w, h, t);
 
   if (frame === IMPACT - 1) {
-    ctx.globalAlpha = 0.45;
-    ctx.translate(28, 0);
+    ctx.globalAlpha = 0.42;
+    ctx.translate(22, 0);
   }
   if (frame === IMPACT && !flash) {
-    ctx.fillStyle = "rgba(255,255,255,0.2)";
+    ctx.fillStyle = "rgba(255,255,255,0.18)";
     ctx.fillRect(0, 0, w, h);
   }
 
-  ctx.translate(cx, cy);
+  const baseX = w * (0.34 + t * 0.08);
+  const baseY = h * 0.62;
+  const ang = -0.55 + t * 1.35;
+
+  ctx.translate(baseX, baseY);
   ctx.rotate(ang);
-  ctx.fillStyle = "#0a0a0a";
-  ctx.strokeStyle = frame === IMPACT ? "#fff" : "#cbd5e1";
-  ctx.lineWidth = frame === IMPACT ? 3 : 2;
-  ctx.fillRect(-18, 20, 36, 70);
-  ctx.strokeRect(-18, 20, 36, 70);
+
+  // Cape / haori
+  ctx.fillStyle = "#0f172a";
   ctx.beginPath();
-  ctx.moveTo(12, 5);
-  ctx.lineTo(120, -55);
-  ctx.lineTo(128, -42);
-  ctx.lineTo(22, 18);
+  ctx.moveTo(-34, -50);
+  ctx.lineTo(30, -44);
+  ctx.lineTo(42, 24);
+  ctx.lineTo(-40, 20);
   ctx.closePath();
-  ctx.fillStyle = frame >= IMPACT - 1 ? "#f8fafc" : "#94a3b8";
   ctx.fill();
-  ctx.stroke();
-  if (frame === IMPACT) {
-    ctx.shadowColor = "#fff";
-    ctx.shadowBlur = 35;
+
+  // Legs
+  ctx.fillStyle = "#111827";
+  ctx.fillRect(-16, 14, 14, 58);
+  ctx.fillRect(4, 14, 14, 58);
+
+  // Torso
+  ctx.fillStyle = "#1e293b";
+  ctx.beginPath();
+  ctx.moveTo(-22, -38);
+  ctx.lineTo(22, -38);
+  ctx.lineTo(18, 18);
+  ctx.lineTo(-18, 18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#cbd5e1";
+  ctx.fillRect(-14, -20, 28, 6);
+
+  // Head
+  ctx.fillStyle = "#e2e8f0";
+  ctx.beginPath();
+  ctx.arc(0, -50, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(-18, -62, 36, 10);
+
+  const bladeOut = frame >= IMPACT - 2;
+  if (!bladeOut) {
+    // Idle — katana on shoulder
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(8, -8);
+    ctx.lineTo(52, -36);
+    ctx.stroke();
+    ctx.fillStyle = "#94a3b8";
+    ctx.beginPath();
+    ctx.moveTo(6, -10);
+    ctx.lineTo(50, -38);
+    ctx.lineTo(54, -32);
+    ctx.lineTo(10, -4);
+    ctx.closePath();
     ctx.fill();
-    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(4, -14, 18, 8);
+  } else {
+    ctx.fillStyle = frame === IMPACT ? "#fff" : "#e2e8f0";
+    ctx.strokeStyle = frame === IMPACT ? "#fff" : "#cbd5e1";
+    ctx.lineWidth = frame === IMPACT ? 3 : 2;
+    ctx.beginPath();
+    ctx.moveTo(14, 2);
+    ctx.lineTo(118, -72);
+    ctx.lineTo(126, -58);
+    ctx.lineTo(26, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (frame === IMPACT) {
+      ctx.shadowColor = "#fff";
+      ctx.shadowBlur = 32;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    // Motion smear
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.moveTo(20 + i * 8, 8 - i * 6);
+      ctx.lineTo(90 + i * 6, -40 - i * 8);
+      ctx.stroke();
+    }
   }
+
   ctx.restore();
 }
 
@@ -142,16 +221,26 @@ export default function ImpactFrameDemo() {
   };
 
   return (
-    <div className="imp">
+    <div className="dt-demo-root imp">
       <div className="imp-controls">
-        <label>
-          <input type="checkbox" checked={flashOn} onChange={(e) => setFlashOn(e.target.checked)} /> Impact flash (invert)
+        <label className="dt-toggle">
+          <input type="checkbox" checked={flashOn} onChange={(e) => setFlashOn(e.target.checked)} />
+          <span className="dt-toggle-ui" aria-hidden="true" />
+          Impact flash (invert)
         </label>
-        <div className="imp-transport">
-          <button type="button" aria-label="Previous" onClick={() => setFrame((f) => Math.max(0, f - 1))}>‹</button>
-          <span>Frame {frame} / {TOTAL - 1}</span>
-          <button type="button" aria-label="Next" onClick={() => setFrame((f) => Math.min(TOTAL - 1, f + 1))}>›</button>
-          <button type="button" className="play" onClick={play}>Play strike</button>
+        <div className="imp-transport dt-transport">
+          <button type="button" aria-label="Previous frame" onClick={() => setFrame((f) => Math.max(0, f - 1))}>
+            ‹
+          </button>
+          <span className="imp-frame-label">
+            Frame {frame} / {TOTAL - 1}
+          </span>
+          <button type="button" aria-label="Next frame" onClick={() => setFrame((f) => Math.min(TOTAL - 1, f + 1))}>
+            ›
+          </button>
+          <button type="button" className="play" onClick={play}>
+            Play strike
+          </button>
         </div>
       </div>
       <canvas ref={canvasRef} className="imp-stage" aria-label="Impact frame animation" />
@@ -161,15 +250,16 @@ export default function ImpactFrameDemo() {
       <p className="imp-caption">
         {frame === IMPACT ? "Impact frame — scrub the strip; frame 14 is the flash." : "Speed lines, smear, then the held flash frame."}
       </p>
-      <style>{`
-        .imp { display: flex; flex-direction: column; gap: 0.55rem; }
-        .imp-controls { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; padding: 0.65rem 0.85rem; background: rgba(0,0,0,0.45); border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); }
+      <style>{demoChromeCss}{`
+        .imp { display: flex; flex-direction: column; gap: 0.55rem; --demo-accent: #38bdf8; }
+        .imp-controls { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; padding: 0.65rem 0.85rem; background: rgba(0,0,0,0.45); border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); font-size: 0.9rem; }
         .imp-transport { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
-        .imp-transport button { font: inherit; padding: 0.35rem 0.65rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: inherit; cursor: pointer; }
-        .imp-transport .play { font-weight: 700; }
-        .imp-stage { width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(255,255,255,0.15); box-shadow: 0 28px 80px rgba(0,0,0,0.55); }
-        .imp-film-wrap { overflow-x: auto; padding: 8px; background: linear-gradient(180deg,#222,#0a0a0a); border-radius: 12px; border: 1px solid #444; }
-        .imp-film { display: block; height: 44px; width: 100%; max-width: 100%; }
+        .imp-transport button { padding: 0.5rem 0.85rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); cursor: pointer; }
+        .imp-transport .play { font-weight: 700; padding: 0.5rem 1rem; }
+        .imp-frame-label { min-width: 7.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+        .imp-stage { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(255,255,255,0.15); box-shadow: 0 28px 80px rgba(0,0,0,0.55); }
+        .imp-film-wrap { overflow-x: auto; max-width: 100%; padding: 8px; background: linear-gradient(180deg,#222,#0a0a0a); border-radius: 12px; border: 1px solid #444; }
+        .imp-film { display: block; height: 44px; max-width: 100%; }
         .imp-caption { margin: 0; font-size: 0.88rem; opacity: 0.85; }
       `}</style>
     </div>

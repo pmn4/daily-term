@@ -3,12 +3,20 @@ html {
   margin: 0;
   padding: 0;
   background: #06080c;
+  box-sizing: border-box;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
 }
 
 body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  overflow-x: hidden;
 }
 
 body.dt-term {
@@ -18,6 +26,7 @@ body.dt-term {
 astro-island {
   display: block;
   width: 100%;
+  max-width: 100%;
 }
 
 astro-island::before,
@@ -58,11 +67,13 @@ body.theme-impact {
 
 .term-wrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: clip;
+  padding-inline: clamp(0.75rem, 3vw, 1.25rem);
 }
 
 .term-hero {
-  width: min(1320px, 96vw);
+  width: min(1320px, 100%);
   margin: 0 auto;
   padding: clamp(1rem, 2.5vw, 2rem) 0 clamp(2.5rem, 4vw, 3.5rem);
   display: grid;
@@ -71,20 +82,40 @@ body.theme-impact {
 
 .term-hero__copy {
   order: 2;
+  position: relative;
+  z-index: 2;
+  min-width: 0;
 }
 
 .term-hero__stage {
   order: 1;
   width: 100%;
+  max-width: 100%;
   min-height: 300px;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+/* Shared hero title — must not overflow copy column or sit under demo */
+.term-hero__title {
+  margin: 0.15rem 0 0.55rem;
+  font-size: clamp(2.35rem, 6.5vw, 3.75rem);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: auto;
+  max-width: 100%;
 }
 
 @media (min-width: 960px) {
   .term-hero {
-    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.55fr);
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.45fr);
     grid-template-rows: 1fr;
     align-items: center;
-    gap: clamp(1.5rem, 3vw, 3rem);
+    gap: clamp(1.25rem, 2.5vw, 2.5rem);
   }
   .term-hero__copy {
     order: 1;
@@ -93,19 +124,28 @@ body.theme-impact {
     order: 2;
     min-height: min(52vh, 480px);
   }
+  .term-hero__title {
+    font-size: clamp(2.5rem, 3.8vw, 4.25rem);
+  }
 }
 
 @media (min-width: 1280px) {
   .term-hero {
-    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.75fr);
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.55fr);
   }
-  .term-hero__stage {
-    min-height: 460px;
+  .term-hero__title {
+    font-size: clamp(2.75rem, 3.2vw, 4.5rem);
+  }
+}
+
+@media (min-width: 1920px) {
+  .term-hero__title {
+    font-size: 4.75rem;
   }
 }
 
 .term-body {
-  width: min(42rem, 92vw);
+  width: min(42rem, 100%);
   margin: 0 auto;
   padding: 0 0 2rem;
 }
@@ -128,7 +168,6 @@ body.theme-impact {
   font-size: 1.04rem;
 }
 
-/* Themed CTA sits on the page chrome */
 body.theme-coyote .dt-cta {
   --dt-cta-accent: #fbbf24;
   --dt-cta-accent-dim: rgba(251, 191, 36, 0.14);

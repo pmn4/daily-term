@@ -7,6 +7,7 @@
     "build": "astro build",
     "preview": "astro preview --base /daily-term/",
     "check": "node scripts/check.mjs",
+    "check:visual": "node scripts/check-visual.mjs",
     "terms:generate": "node scripts/generate-terms-json.mjs",
     "og": "node scripts/generate-og.mjs"
   },

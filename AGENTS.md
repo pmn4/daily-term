@@ -26,7 +26,8 @@ Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No serve
 3. **OG image** — add `public/t/<slug>/og.png` at **1200×630** (or `node scripts/generate-og.mjs <slug> "Title" "#accent"`).
 4. **Manifest** — append one object to `manifest.json` (ascending `date`).
 5. **Publish flag** — set `"published": true` on that slug in `terms.json`.
-6. **Validate** — `npm run check && npm run build`.
+6. **Validate** — `npm run check && npm run build && npm run check:visual`.
+7. **After deploy** — request a **Cringe Bot** UI smoke review of the new page at **1440×900** and **390×844** (full page, CTA visible). Fix any blocking findings the same day before calling the page done.
 
 Nav, archive, root redirect, prev/next, and OG URLs are derived from `manifest.json` — do not edit routing by hand.
 
@@ -63,8 +64,9 @@ Theme the CTA with page tokens on `body.theme-*`: `--dt-cta-accent`, `--dt-cta-b
 
 ```bash
 npm ci
-npm run check    # manifest, terms rules, sections, og dimensions
-npm run build    # output to dist/
+npm run check          # manifest, terms rules, sections, og dimensions
+npm run check:visual   # Playwright: no horizontal overflow, hero title clip, toast peek (spawns preview)
+npm run build          # output to dist/
 npm run preview  # local preview with base /daily-term/
 npm run terms:generate
 node scripts/generate-og.mjs <slug> "Title" "#hex"

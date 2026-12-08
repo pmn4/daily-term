@@ -18,7 +18,7 @@ const { entry, prev, next } = Astro.props;
     <header class="term-hero">
       <div class="term-hero__copy">
         <p class="kicker pixel">Platform feel · diff 1</p>
-        <h1 class="title">Coyote<br />Time</h1>
+        <h1 class="term-hero__title coyote-title">Coyote<br />Time</h1>
         <p class="lede">Jump a beat after the ledge ends — the game still believes you're grounded.</p>
       </div>
       <div class="term-hero__stage" id="dt-demo">
@@ -73,12 +73,7 @@ const { entry, prev, next } = Astro.props;
     color: #7dd3fc;
     text-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
   }
-  .title {
-    margin: 0.2rem 0 0.6rem;
-    font-size: clamp(3.2rem, 8vw, 6rem);
-    font-weight: 900;
-    line-height: 0.92;
-    letter-spacing: -0.04em;
+  .coyote-title {
     text-transform: uppercase;
     background: linear-gradient(135deg, #fef9c3 10%, #fbbf24 45%, #f97316 90%);
     -webkit-background-clip: text;

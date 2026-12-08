@@ -67,23 +67,24 @@ body.theme-impact {
 @media (min-width: 900px) {
   .term-hero {
     grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+    grid-template-rows: auto auto;
     align-items: end;
     gap: 2rem 2.5rem;
+  }
+  .term-hero__copy {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  .term-hero__stage {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: stretch;
   }
 }
 
 .term-hero__copy {
   order: 1;
-}
-
-@media (min-width: 900px) {
-  .term-hero__stage {
-    order: 2;
-    grid-row: 1 / span 2;
-  }
-  .term-hero__copy {
-    grid-column: 1;
-  }
 }
 
 .term-hero__stage {

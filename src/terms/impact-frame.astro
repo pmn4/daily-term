@@ -1,0 +1,145 @@
+---
+import TermLayout from "../layouts/TermLayout.astro";
+import ImpactFrameDemo from "../islands/ImpactFrameDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+
+/**
+ * @termData
+ * slug: impact-frame
+ * term: Impact Frame
+ * field: games
+ * difficulty: 1
+ */
+---
+
+<TermLayout entry={entry} prev={prev} next={next} themeClass="theme-impact">
+  <main class="term impact">
+    <header class="hero">
+      <p class="kicker">Games · difficulty 1</p>
+      <h1>Impact Frame</h1>
+      <p class="lede">One exaggerated frame — often inverted or pure white — at the moment of the strike.</p>
+    </header>
+
+    <section id="dt-definition" class="panel">
+      <h2>Definition</h2>
+      <p>
+        An <strong>impact frame</strong> is a deliberate visual spike (color invert, additive flash, smear) on the
+        exact frame of contact. It lasts 1–3 frames and sells power without hiding the pose.
+      </p>
+    </section>
+
+    <section id="dt-origin" class="panel">
+      <h2>Origin</h2>
+      <p>
+        Anime sakuga and manga hatching inspired it; high-budget 2D fighters and action RPGs formalized the technique so
+        ultras read in montage edits and thumbnail stills.
+      </p>
+    </section>
+
+    <section id="dt-example" class="panel">
+      <h2>Everyday example</h2>
+      <p>
+        A finisher in a hero shooter briefly blows the screen to negative colors — your stream audience knows “that
+        one-shot” without reading damage numbers.
+      </p>
+    </section>
+
+    <section id="dt-demo" class="panel demo-panel">
+      <h2>Step through the strike</h2>
+      <ImpactFrameDemo client:visible />
+    </section>
+
+    <section id="dt-why" class="panel">
+      <h2>Why it matters today</h2>
+      <p>
+        Clips are marketing. Impact frames survive compression, GIFs, and 9:16 crops better than subtle shading.
+        Teams storyboard them like key poses in motion spots.
+      </p>
+    </section>
+
+    <div id="dt-related">
+    <RelatedTerms
+      items={[
+        { slug: "hitstop", label: "Hitstop" },
+        { slug: "easing", label: "Easing" },
+        { label: "TV Tropes — impact flash", href: "https://tvtropes.org/pmwiki/pmwiki.php/Main/HitFlash" },
+      ]}
+    />
+    </div>
+  </main>
+</TermLayout>
+
+<style>
+  .impact {
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1.25rem 1.1rem 4rem;
+    color: #e5e7eb;
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    background:
+      repeating-linear-gradient(
+        -12deg,
+        rgba(255, 255, 255, 0.02) 0 2px,
+        transparent 2px 14px
+      ),
+      radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.12), transparent 40%),
+      #030712;
+    min-height: 100vh;
+  }
+  .hero h1 {
+    font-size: clamp(2.35rem, 8vw, 3.1rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin: 0.12rem 0 0.5rem;
+    color: #f9fafb;
+  }
+  .kicker {
+    margin: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #6b7280;
+  }
+  .lede {
+    font-size: 1.12rem;
+    line-height: 1.55;
+    margin: 0;
+    color: #d1d5db;
+  }
+  .panel {
+    margin-top: 1.7rem;
+  }
+  .panel h2 {
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #9ca3af;
+    margin: 0 0 0.55rem;
+  }
+  .panel p {
+    margin: 0;
+    line-height: 1.65;
+    font-size: 1.03rem;
+  }
+  .demo-panel {
+    padding: 1rem;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(17, 24, 39, 0.7);
+    backdrop-filter: blur(8px);
+  }
+  :global(body.theme-impact) {
+    --dt-cta-accent: #7dd3fc;
+    --dt-cta-accent-dim: rgba(56, 189, 248, 0.12);
+    --dt-cta-border: rgba(148, 163, 184, 0.25);
+  }
+</style>

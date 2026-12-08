@@ -1,0 +1,146 @@
+---
+import TermLayout from "../layouts/TermLayout.astro";
+import CoyoteTimeDemo from "../islands/CoyoteTimeDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+
+/**
+ * @termData
+ * slug: coyote-time
+ * term: Coyote Time
+ * field: games
+ * difficulty: 1
+ * hook: Jump after leaving the ledge — the game gives you a few forgiving frames.
+ */
+---
+
+<TermLayout entry={entry} prev={prev} next={next} themeClass="theme-coyote">
+  <main class="term coyote">
+    <header class="hero">
+      <p class="kicker">Games · difficulty 1</p>
+      <h1>Coyote Time</h1>
+      <p class="lede">A sliver of grace after your feet leave the ledge — jump still counts.</p>
+    </header>
+
+    <section id="dt-definition" class="panel">
+      <h2>Definition</h2>
+      <p>
+        <strong>Coyote time</strong> is a short timer that starts when a player walks off a platform. While it runs,
+        the game still treats them as grounded, so a jump input registers as if they never left.
+      </p>
+    </section>
+
+    <section id="dt-origin" class="panel">
+      <h2>Origin</h2>
+      <p>
+        Named after Wile E. Coyote hanging in mid-air before falling, the trick spread from platformers like
+        <em>Super Meat Boy</em> and <em>Celeste</em> into engine docs as a standard feel tweak — usually 100–150&nbsp;ms.
+      </p>
+    </section>
+
+    <section id="dt-example" class="panel">
+      <h2>Everyday example</h2>
+      <p>
+        You tap jump a split second after stepping off a stair in a mobile runner. Without coyote time it feels broken;
+        with it, your intent matches the outcome and you blame yourself less.
+      </p>
+    </section>
+
+    <section id="dt-demo" class="panel demo-panel">
+      <h2>Try it</h2>
+      <CoyoteTimeDemo client:visible />
+    </section>
+
+    <section id="dt-why" class="panel">
+      <h2>Why it matters today</h2>
+      <p>
+        Input sampling, touch latency, and 60fps caps mean players rarely hit the exact physics frame. Coyote time
+        (with its sibling, jump buffering) trades invisible fairness for retention — especially on touchscreens.
+      </p>
+    </section>
+
+    <div id="dt-related">
+    <RelatedTerms
+      items={[
+        { slug: "hitstop", label: "Hitstop" },
+        { label: "Jump buffering (concept)", href: "https://en.wikipedia.org/wiki/Input_buffer" },
+        { label: "GDC — platformer feel", href: "https://www.youtube.com/results?search_query=platformer+game+feel+coyote" },
+      ]}
+    />
+    </div>
+  </main>
+</TermLayout>
+
+<style>
+  .coyote {
+    --accent: #fbbf24;
+    --glow: rgba(251, 191, 36, 0.35);
+    --bg: #070b14;
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1.25rem 1.1rem 4rem;
+    color: #e2e8f0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, var(--glow), transparent 55%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  .hero h1 {
+    font-size: clamp(2.4rem, 8vw, 3.2rem);
+    font-weight: 850;
+    letter-spacing: -0.03em;
+    margin: 0.15rem 0 0.5rem;
+    background: linear-gradient(120deg, #fef3c7, var(--accent), #fcd34d);
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+  .kicker {
+    margin: 0;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #94a3b8;
+  }
+  .lede {
+    font-size: 1.15rem;
+    line-height: 1.55;
+    color: #cbd5e1;
+    margin: 0;
+  }
+  .panel {
+    margin-top: 1.75rem;
+  }
+  .panel h2 {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #64748b;
+    margin: 0 0 0.55rem;
+  }
+  .panel p {
+    margin: 0;
+    line-height: 1.65;
+    font-size: 1.02rem;
+  }
+  .demo-panel {
+    padding: 1rem;
+    border-radius: 18px;
+    border: 1px solid rgba(251, 191, 36, 0.18);
+    background: rgba(15, 23, 42, 0.55);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  }
+  :global(body.theme-coyote) {
+    --dt-cta-accent: #fbbf24;
+    --dt-cta-accent-dim: rgba(251, 191, 36, 0.12);
+    --dt-cta-border: rgba(251, 191, 36, 0.2);
+  }
+</style>

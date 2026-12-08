@@ -23,6 +23,7 @@ Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No serve
    - Include `@termData` comment block for hygiene.
    - Required section ids: `dt-definition`, `dt-origin`, `dt-example`, `dt-demo`, `dt-why`, `dt-related`.
    - Interactive demo via `client:visible` island; theme inline in `<style>`.
+2b. **Art pack** — build illustrated assets in `public/art/<slug>/` + `art.json` using [`docs/ART.md`](docs/ART.md) (`scripts/art/key-and-export.py`). Wire them into the demo island; **all motion stays in code**. Regenerate `public/t/<slug>/og.png` from `og-hero` via `node scripts/generate-og.mjs <slug>`.
 3. **OG image** — add `public/t/<slug>/og.png` at **1200×630** (or `node scripts/generate-og.mjs <slug> "Title" "#accent"`).
 4. **Manifest** — append one object to `manifest.json` (ascending `date`).
 5. **Publish flag** — set `"published": true` on that slug in `terms.json`.

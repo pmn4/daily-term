@@ -2,123 +2,113 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useReducedMotion } from "motion/react";
 import { demoChromeCss } from "./demo-chrome";
+import {
+  assetByFile,
+  drawArtSkeleton,
+  drawSprite,
+  loadArtPack,
+  reportStageCharacterMetrics,
+  spriteBounds,
+  unionBounds,
+  type ArtPack,
+  type SpriteBounds,
+} from "./art-pack";
 
-type Palette = { gi: string; giDark: string; belt: string; skin: string; glove: string };
+const SLUG = "hitstop";
 
-/** Crafted fighter silhouette — not just stacked rects. ~Nas (probably) */
-function drawFighter(
+function drawArena(
   ctx: CanvasRenderingContext2D,
-  palette: Palette,
-  pose: number,
-  face: number,
-  punchExtend: number
+  pack: ArtPack,
+  ww: number,
+  hh: number,
+  shake: number,
+  punch: number
 ) {
+  const arena = assetByFile(pack, "bg-1-arena.webp");
+  if (!arena) return;
   ctx.save();
-  ctx.scale(face, 1);
-  const lean = pose * 0.22;
-  ctx.rotate(lean);
-
-  // Legs
-  ctx.fillStyle = "#0c0c10";
-  ctx.beginPath();
-  ctx.moveTo(-14, 18);
-  ctx.lineTo(-20, 58);
-  ctx.lineTo(-4, 58);
-  ctx.lineTo(-6, 18);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(8, 18);
-  ctx.lineTo(4, 58);
-  ctx.lineTo(22, 58);
-  ctx.lineTo(16, 18);
-  ctx.closePath();
-  ctx.fill();
-
-  // Gi torso
-  const gi = ctx.createLinearGradient(0, -38, 0, 22);
-  gi.addColorStop(0, palette.gi);
-  gi.addColorStop(1, palette.giDark);
-  ctx.fillStyle = gi;
-  ctx.beginPath();
-  ctx.moveTo(-28, -36);
-  ctx.quadraticCurveTo(0, -28, 28, -36);
-  ctx.lineTo(24, 16);
-  ctx.lineTo(-24, 16);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = palette.belt;
-  ctx.fillRect(-26, 4, 52, 9);
-
-  // Head + band
-  ctx.fillStyle = palette.skin;
-  ctx.beginPath();
-  ctx.ellipse(0, -46, 15, 17, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = palette.giDark;
-  ctx.fillRect(-16, -58, 32, 8);
-
-  // Guard arm
-  ctx.fillStyle = palette.glove;
-  ctx.beginPath();
-  ctx.ellipse(face > 0 ? -22 : 22, -8, 14, 18, lean * 0.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Punch arm
-  const ext = punchExtend;
-  ctx.save();
-  ctx.translate(18, -10);
-  ctx.rotate(-0.35 + pose * 0.9);
-  ctx.fillStyle = palette.glove;
-  ctx.beginPath();
-  ctx.moveTo(0, -10);
-  ctx.lineTo(38 + ext, -10);
-  ctx.quadraticCurveTo(46 + ext, -10, 46 + ext, -2);
-  ctx.lineTo(46 + ext, 12);
-  ctx.quadraticCurveTo(46 + ext, 18, 40 + ext, 18);
-  ctx.lineTo(0, 18);
-  ctx.quadraticCurveTo(-6, 18, -6, 12);
-  ctx.lineTo(-6, -2);
-  ctx.quadraticCurveTo(-6, -10, 0, -10);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#fff";
-  ctx.beginPath();
-  ctx.arc(40 + ext, 1, 11, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
+  const sh = shake;
+  ctx.translate(sh, sh * 0.6);
+  const scale = Math.max(ww / arena.img.width, hh / arena.img.height) * punch;
+  const dw = arena.img.width * scale;
+  const dh = arena.img.height * scale;
+  ctx.drawImage(arena.img, (ww - dw) / 2, hh - dh, dw, dh);
   ctx.restore();
 }
 
-function drawImpact(ctx: CanvasRenderingContext2D, x: number, y: number, power: number) {
-  if (power <= 0) return;
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    const r = 18 + power * 40;
-    ctx.strokeStyle = i % 2 ? "rgba(255,255,255,0.9)" : "rgba(251,113,133,0.85)";
-    ctx.lineWidth = 2 + (i % 3);
+function sparkAt(
+  ctx: CanvasRenderingContext2D,
+  pack: ArtPack,
+  x: number,
+  y: number,
+  power: number,
+  flash: number
+) {
+  const lg = assetByFile(pack, "spark-lg.webp");
+  const md = assetByFile(pack, "spark-md.webp");
+  const sm = assetByFile(pack, "spark-sm.webp");
+  const layers = [sm, md, lg].filter(Boolean) as { img: HTMLImageElement; meta: import("./art-pack").ArtAssetMeta }[];
+  layers.forEach((layer, i) => {
+    const s = (0.55 + power * 0.65 + flash * 0.25) * (0.75 + i * 0.18);
+    ctx.save();
+    ctx.globalAlpha = 0.55 + flash * 0.4;
+    drawSprite(ctx, layer.img, layer.meta, x, y, s);
+    ctx.restore();
+  });
+  if (flash > 0.2) {
+    ctx.save();
+    ctx.fillStyle = `rgba(255,255,255,${flash * 0.35})`;
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.55);
-    ctx.stroke();
+    ctx.arc(x, y, 30 + flash * 60, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
-  ctx.fillStyle = "rgba(255,255,255,0.85)";
-  ctx.beginPath();
-  ctx.arc(x, y, 8 + power * 20, 0, Math.PI * 2);
-  ctx.fill();
+}
+
+/** Shared fighter scale so strike + hit poses fit inside the lane. */
+function laneLayout(pack: ArtPack, ww: number, hh: number) {
+  const att = assetByFile(pack, "attacker-strike.webp");
+  const def = assetByFile(pack, "defender-hit.webp");
+  const marginX = ww * 0.07;
+  const floorY = hh * 0.82;
+  const attFootX = ww * 0.41;
+  const defFootX = ww * 0.59;
+  if (!att || !def) return { scale: 0.42, floorY, attFootX, defFootX };
+
+  let scale = (hh * 0.55) / Math.max(att.img.height, def.img.height);
+  for (let i = 0; i < 6; i++) {
+    const attB = spriteBounds(att.img, att.meta, attFootX, floorY, scale);
+    const defB = spriteBounds(def.img, def.meta, defFootX, floorY, scale);
+    const u = unionBounds(attB, defB);
+    const wNeed = u.right - u.left;
+    const hNeed = u.bottom - u.top;
+    const sW = ((ww - marginX * 2) / wNeed) * scale;
+    const sH = ((hh * 0.72) / hNeed) * scale;
+    scale = Math.min(sW, sH, 0.78);
+  }
+  return { scale, floorY, attFootX, defFootX };
 }
 
 export default function HitstopDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const packRef = useRef<ArtPack | null>(null);
   const layoutRef = useRef({ stacked: false });
+  const [artReady, setArtReady] = useState(false);
   const [frames, setFrames] = useState(12);
   const reduced = useReducedMotion();
-  const state = useRef({ phase: 0, freezeR: 0, shake: 0 });
+  const state = useRef({ phase: 0, freezeR: 0, shake: 0, spark: 0, punch: 1 });
+
+  useEffect(() => {
+    loadArtPack(SLUG).then((p) => {
+      packRef.current = p;
+      setArtReady(true);
+    });
+  }, []);
 
   const paint = useCallback(() => {
     const c = canvasRef.current;
+    const pack = packRef.current;
     if (!c) return;
     const ctx = c.getContext("2d");
     if (!ctx) return;
@@ -127,74 +117,106 @@ export default function HitstopDemo() {
     const st = state.current;
     ctx.clearRect(0, 0, w, h);
 
+    if (!pack?.ready) {
+      drawArtSkeleton(ctx, w, h, "#fb7185");
+      reportStageCharacterMetrics(c, null, w, h);
+      return;
+    }
+
+    let stageUnion: SpriteBounds | null = null;
+
     const lane = (ox: number, oy: number, ww: number, hh: number, label: string, stopF: number) => {
-      const sh = (Math.random() - 0.5) * (label.startsWith("0") ? 0 : st.shake);
+      const localShake = label.startsWith("0") ? 0 : st.shake;
+      const punch = label.startsWith("0") ? 1 : st.punch;
       ctx.save();
-      ctx.translate(ox + sh, oy + sh);
-
-      const bg = ctx.createRadialGradient(ww / 2, hh, 20, ww / 2, 0, hh);
-      bg.addColorStop(0, "#4a1020");
-      bg.addColorStop(1, "#0a0206");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, ww, hh);
-      ctx.strokeStyle = "rgba(255,80,120,0.25)";
-      ctx.strokeRect(1, 1, ww - 2, hh - 2);
-
-      ctx.fillStyle = "#fda4af";
-      ctx.font = "bold 12px ui-monospace, monospace";
-      ctx.fillText(label, 10, 22);
-
-      const pad = 12;
-      const innerW = ww - pad * 2;
-      const innerH = hh - pad * 2 - 20;
-      const scale = Math.min(innerW / 260, innerH / 150, 1.15);
-      ctx.save();
-      ctx.translate(pad + innerW / 2, pad + 20 + innerH * 0.78);
-      ctx.scale(scale, scale);
+      ctx.translate(ox, oy);
+      ctx.beginPath();
+      ctx.rect(0, 0, ww, hh);
+      ctx.clip();
+      drawArena(ctx, pack, ww, hh, localShake, punch);
 
       const hit = st.phase > 0.4 && st.phase < 0.52;
       const frozen = stopF > 0 && st.freezeR > 0;
-      const p = frozen ? 0.46 : st.phase;
-      const hx = -70 + p * 75;
-      const ex = 72;
-      const punch = p > 0.35 ? (p - 0.35) * 90 : 0;
+      const p = frozen ? 0.46 : reduced ? 0.46 : st.phase;
 
-      ctx.save();
-      ctx.translate(hx, 0);
-      drawFighter(
-        ctx,
-        { gi: "#e11d48", giDark: "#9f1239", belt: "#fecdd3", skin: "#ffe4e6", glove: "#fb7185" },
-        p,
-        1,
-        punch
-      );
-      ctx.restore();
+      const layout = laneLayout(pack, ww, hh);
+      const attFootX = layout.attFootX;
+      const defFootX = layout.defFootX;
+      const floorY = layout.floorY;
+      const fighterScale = layout.scale;
 
-      ctx.save();
-      ctx.translate(ex, 0);
-      drawFighter(
-        ctx,
-        { gi: "#334155", giDark: "#1e293b", belt: "#64748b", skin: "#e2e8f0", glove: "#94a3b8" },
-        hit ? 0.1 : 0,
-        -1,
-        0
-      );
-      ctx.restore();
+      let attFile = "attacker-idle.webp";
+      let attLean = 0;
+      let attSquashY = 1;
+      if (p < 0.22) attFile = "attacker-idle.webp";
+      else if (p < 0.4) {
+        attFile = "attacker-windup.webp";
+        const t = (p - 0.22) / 0.18;
+        attLean = -0.1 * t;
+        attSquashY = 1 - 0.07 * t;
+      } else {
+        attFile = "attacker-strike.webp";
+      }
 
-      if (hit || frozen) drawImpact(ctx, (hx + ex) / 2, -42, hit ? 1 : 0.4);
-      ctx.restore();
+      const defFile = hit || frozen ? "defender-hit.webp" : "defender-idle.webp";
+
+      const att = assetByFile(pack, attFile);
+      const def = assetByFile(pack, defFile);
+      let laneReport: SpriteBounds | null = null;
+      if (att) {
+        ctx.save();
+        ctx.translate(attFootX, floorY);
+        ctx.rotate(attLean);
+        drawSprite(ctx, att.img, att.meta, 0, 0, fighterScale, { squashY: attSquashY });
+        ctx.restore();
+        laneReport = spriteBounds(att.img, att.meta, attFootX, floorY, fighterScale, { squashY: attSquashY });
+      }
+      if (def) {
+        drawSprite(ctx, def.img, def.meta, defFootX, floorY, fighterScale);
+        const defB = spriteBounds(def.img, def.meta, defFootX, floorY, fighterScale);
+        if (laneReport) {
+          const attH = laneReport.bottom - laneReport.top;
+          const defH = defB.bottom - defB.top;
+          if (defH > attH) laneReport = defB;
+        } else laneReport = defB;
+      }
+
+      if (laneReport) {
+        const global = {
+          ...laneReport,
+          left: laneReport.left + ox,
+          right: laneReport.right + ox,
+          top: laneReport.top + oy,
+          bottom: laneReport.bottom + oy,
+        };
+        if (!stageUnion) stageUnion = global;
+        else {
+          const hA = stageUnion.bottom - stageUnion.top;
+          const hB = global.bottom - global.top;
+          if (hB > hA) stageUnion = global;
+        }
+      }
+
+      const contactX = (attFootX + defFootX) / 2;
+      const contactY = floorY - hh * 0.2;
+      if (hit || frozen || st.spark > 0) {
+        sparkAt(ctx, pack, contactX, contactY, hit ? 1 : 0.35, st.spark);
+      }
+
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.fillRect(8, 8, 110, 28);
+      ctx.fillStyle = "#fda4af";
+      ctx.font = "bold 12px ui-monospace, monospace";
+      ctx.fillText(label, 16, 27);
       ctx.restore();
     };
 
     const stacked = layoutRef.current.stacked;
     const gap = 10;
-
     if (!reduced) {
       if (stacked) {
         const laneH = (h - gap) / 2;
         lane(0, 0, w, laneH, "0 FRAMES", 0);
-        ctx.fillStyle = "rgba(0,0,0,0.65)";
-        ctx.fillRect(w / 2 - 22, laneH + 2, 44, gap - 4);
         ctx.fillStyle = "#fb7185";
         ctx.font = "bold 12px system-ui, sans-serif";
         ctx.textAlign = "center";
@@ -214,8 +236,10 @@ export default function HitstopDemo() {
         lane(half + gap, 0, half, h, `${frames} FRAMES`, frames);
       }
     } else {
-      lane(0, 0, w, h, `${frames} FRAMES`, frames);
+      lane(0, 0, w, h, `${frames} FRAMES (static)`, frames);
     }
+
+    reportStageCharacterMetrics(c, stageUnion, w, h);
   }, [frames, reduced]);
 
   useEffect(() => {
@@ -228,8 +252,8 @@ export default function HitstopDemo() {
       const r = c.getBoundingClientRect();
       if (r.width < 2) return;
       layoutRef.current.stacked = r.width < 560;
-      c.width = r.width * dpr;
-      c.height = r.height * dpr;
+      c.width = Math.round(r.width * dpr);
+      c.height = Math.round(r.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       paint();
     };
@@ -240,15 +264,21 @@ export default function HitstopDemo() {
     const tick = () => {
       const st = state.current;
       const prev = st.phase;
-      st.phase += 0.0075;
-      if (st.phase > 1) st.phase = 0;
-      if (prev < 0.41 && st.phase >= 0.41 && frames > 0 && !reduced) {
-        st.freezeR = frames;
-        st.shake = 16;
-        gsap.fromTo(wrapRef.current, { scale: 1 }, { scale: 1.02, duration: 0.05, yoyo: true, repeat: 1 });
+      if (!reduced) {
+        st.phase += 0.0075;
+        if (st.phase > 1) st.phase = 0;
+        if (prev < 0.41 && st.phase >= 0.41 && frames > 0) {
+          st.freezeR = frames;
+          st.shake = 16;
+          st.spark = 1;
+          st.punch = 1.05;
+          gsap.fromTo(wrapRef.current, { scale: 1 }, { scale: 1.02, duration: 0.05, yoyo: true, repeat: 1 });
+        }
+        if (st.freezeR > 0) st.freezeR -= 1;
+        if (st.shake > 0) st.shake *= 0.86;
+        if (st.spark > 0) st.spark *= 0.9;
+        if (st.punch > 1) st.punch += (1 - st.punch) * 0.08;
       }
-      if (st.freezeR > 0) st.freezeR -= 1;
-      if (st.shake > 0) st.shake *= 0.86;
       paint();
       raf = requestAnimationFrame(tick);
     };
@@ -257,7 +287,7 @@ export default function HitstopDemo() {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [frames, paint, reduced]);
+  }, [frames, paint, reduced, artReady]);
 
   return (
     <div className="dt-demo-root hs" ref={wrapRef}>

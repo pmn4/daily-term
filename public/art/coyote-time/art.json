@@ -1,0 +1,253 @@
+{
+  "slug": "coyote-time",
+  "style": "32-bit pixel-art desert canyon at dusk; sandy coyote adventurer with teal scarf",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 328540,
+  "assets": [
+    {
+      "file": "bg-1-sky.webp",
+      "role": "bg-layer-1",
+      "width": 1280,
+      "height": 720,
+      "bytes": 15698,
+      "parallax": 0.05,
+      "tileX": true,
+      "notes": "opaque; cover-fit, anchor bottom"
+    },
+    {
+      "file": "bg-2-mesas.webp",
+      "role": "bg-layer-2",
+      "width": 1280,
+      "height": 290,
+      "bytes": 40390,
+      "parallax": 0.25,
+      "tileX": true,
+      "notes": "transparent top; align bottom to horizon"
+    },
+    {
+      "file": "bg-3-foliage.webp",
+      "role": "bg-layer-3",
+      "width": 1280,
+      "height": 296,
+      "bytes": 86590,
+      "parallax": 0.6,
+      "tileX": true,
+      "notes": "transparent top; align bottom to canvas bottom"
+    },
+    {
+      "file": "ledge.webp",
+      "role": "tile:ledge",
+      "width": 930,
+      "height": 327,
+      "bytes": 44466,
+      "anchor": {
+        "x": 928,
+        "y": 1
+      },
+      "notes": "anchor = right end of the flat walkable top edge (the ledge lip). Left edge is cut straight; tile leftward by repeating the left ~70%."
+    },
+    {
+      "file": "coyote-idle.webp",
+      "role": "sprite:idle",
+      "width": 218,
+      "height": 203,
+      "bytes": 5358,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote"
+    },
+    {
+      "file": "coyote-idle-ghost.webp",
+      "role": "sprite:idle:ghost",
+      "width": 218,
+      "height": 203,
+      "bytes": 2900,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote",
+      "notes": "cyan grace-trail ghost; draw at globalAlpha 0.25-0.5"
+    },
+    {
+      "file": "coyote-run-1.webp",
+      "role": "sprite:run-1",
+      "width": 218,
+      "height": 203,
+      "bytes": 5992,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote"
+    },
+    {
+      "file": "coyote-run-1-ghost.webp",
+      "role": "sprite:run-1:ghost",
+      "width": 218,
+      "height": 203,
+      "bytes": 3090,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote",
+      "notes": "cyan grace-trail ghost; draw at globalAlpha 0.25-0.5"
+    },
+    {
+      "file": "coyote-run-2.webp",
+      "role": "sprite:run-2",
+      "width": 218,
+      "height": 203,
+      "bytes": 5806,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote"
+    },
+    {
+      "file": "coyote-run-2-ghost.webp",
+      "role": "sprite:run-2:ghost",
+      "width": 218,
+      "height": 203,
+      "bytes": 3050,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote",
+      "notes": "cyan grace-trail ghost; draw at globalAlpha 0.25-0.5"
+    },
+    {
+      "file": "coyote-run-3.webp",
+      "role": "sprite:run-3",
+      "width": 218,
+      "height": 203,
+      "bytes": 5542,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote"
+    },
+    {
+      "file": "coyote-run-3-ghost.webp",
+      "role": "sprite:run-3:ghost",
+      "width": 218,
+      "height": 203,
+      "bytes": 3018,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote",
+      "notes": "cyan grace-trail ghost; draw at globalAlpha 0.25-0.5"
+    },
+    {
+      "file": "coyote-run-4.webp",
+      "role": "sprite:run-4",
+      "width": 218,
+      "height": 203,
+      "bytes": 6058,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote"
+    },
+    {
+      "file": "coyote-run-4-ghost.webp",
+      "role": "sprite:run-4:ghost",
+      "width": 218,
+      "height": 203,
+      "bytes": 3220,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote",
+      "notes": "cyan grace-trail ghost; draw at globalAlpha 0.25-0.5"
+    },
+    {
+      "file": "coyote-jump.webp",
+      "role": "sprite:jump",
+      "width": 218,
+      "height": 203,
+      "bytes": 6448,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote"
+    },
+    {
+      "file": "coyote-fall.webp",
+      "role": "sprite:fall",
+      "width": 218,
+      "height": 203,
+      "bytes": 6740,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote"
+    },
+    {
+      "file": "coyote-fall-ghost.webp",
+      "role": "sprite:fall:ghost",
+      "width": 218,
+      "height": 203,
+      "bytes": 3592,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote",
+      "notes": "cyan grace-trail ghost; draw at globalAlpha 0.25-0.5"
+    },
+    {
+      "file": "coyote-land.webp",
+      "role": "sprite:land",
+      "width": 218,
+      "height": 203,
+      "bytes": 5342,
+      "anchor": {
+        "x": 107,
+        "y": 195
+      },
+      "imageRendering": "pixelated",
+      "set": "coyote"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 28548,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 46692
+    }
+  ]
+}

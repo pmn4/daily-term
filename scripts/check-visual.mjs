@@ -16,6 +16,9 @@ const MANAGE_PREVIEW = process.env.SKIP_PREVIEW !== "1";
 
 const MOBILE_WIDTHS = [360, 390, 430];
 const DESKTOP_WIDTHS = [1280, 1440, 1920];
+const CHAR_CHECK_WIDTHS = [390, 1440];
+const CHAR_HEIGHT_MIN = 0.12;
+const CHAR_HEIGHT_MAX = 0.75;
 
 const errors = [];
 
@@ -48,10 +51,60 @@ function startPreview() {
   return child;
 }
 
+async function waitForDemoCanvas(page) {
+  await page.locator("#dt-demo").scrollIntoViewIfNeeded();
+  await page.waitForSelector("#dt-demo canvas", { timeout: 20000 });
+}
+
+async function primeDemo(page, slug) {
+  await waitForDemoCanvas(page);
+  await page.waitForTimeout(1600);
+  if (slug === "coyote-time") {
+    await page.keyboard.down("ArrowRight");
+    await page.waitForTimeout(500);
+    await page.keyboard.up("ArrowRight");
+  } else if (slug === "hitstop") {
+    await page.waitForTimeout(3500);
+  } else if (slug === "impact-frame") {
+    await page.getByRole("button", { name: /Play strike/i }).click().catch(() => {});
+    await page.waitForTimeout(1800);
+  }
+}
+
+async function checkDemoCharacter(page, slug, width, height) {
+  const url = new URL(`t/${slug}/`, PREVIEW).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "networkidle" });
+  await primeDemo(page, slug);
+  await page.waitForTimeout(400);
+
+  const metrics = await page.evaluate(() => {
+    const canvas = document.querySelector("#dt-demo canvas, .term-hero__stage canvas");
+    if (!canvas) return null;
+    const frac = parseFloat(canvas.dataset.dtCharHeightFrac || "0");
+    const inBounds = canvas.dataset.dtStageCharInBounds === "1";
+  return { frac, inBounds };
+  });
+
+  if (!metrics || !metrics.frac) {
+    fail(`${slug} @ ${width}px: demo character metrics missing (art still loading?)`);
+    return;
+  }
+  if (!metrics.inBounds) {
+    fail(`${slug} @ ${width}px: main character bbox outside stage`);
+  }
+  if (metrics.frac < CHAR_HEIGHT_MIN || metrics.frac > CHAR_HEIGHT_MAX) {
+    fail(
+      `${slug} @ ${width}px: character height ${(metrics.frac * 100).toFixed(1)}% of stage (want ${CHAR_HEIGHT_MIN * 100}-${CHAR_HEIGHT_MAX * 100}%)`
+    );
+  }
+}
+
 async function checkPage(page, slug, width, height) {
   const url = new URL(`t/${slug}/`, PREVIEW).href;
   await page.setViewportSize({ width, height });
   await page.goto(url, { waitUntil: "networkidle" });
+  await waitForDemoCanvas(page).catch(() => {});
 
   const layout = await page.evaluate(() => {
     const doc = document.documentElement;
@@ -106,6 +159,11 @@ for (const entry of manifest) {
   for (const w of DESKTOP_WIDTHS) {
     const page = await context.newPage();
     await checkPage(page, entry.slug, w, 900);
+    await page.close();
+  }
+  for (const w of CHAR_CHECK_WIDTHS) {
+    const page = await context.newPage();
+    await checkDemoCharacter(page, entry.slug, w, w === 390 ? 844 : 900);
     await page.close();
   }
 }

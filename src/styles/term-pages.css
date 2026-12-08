@@ -100,14 +100,19 @@ body.theme-impact {
 /* Shared hero title — must not overflow copy column or sit under demo */
 .term-hero__title {
   margin: 0.15rem 0 0.55rem;
-  font-size: clamp(2.35rem, 6.5vw, 3.75rem);
+  font-size: clamp(2.85rem, 8vw, 4.5rem);
   font-weight: 900;
-  line-height: 0.95;
+  line-height: 0.92;
   letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   word-break: normal;
   hyphens: auto;
+  width: 100%;
   max-width: 100%;
+}
+
+.term-hero__copy .lede {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 @media (min-width: 960px) {
@@ -125,7 +130,7 @@ body.theme-impact {
     min-height: min(52vh, 480px);
   }
   .term-hero__title {
-    font-size: clamp(2.5rem, 3.8vw, 4.25rem);
+    font-size: clamp(3.35rem, 5.4vw, 5.35rem);
   }
 }
 
@@ -134,13 +139,13 @@ body.theme-impact {
     grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.55fr);
   }
   .term-hero__title {
-    font-size: clamp(2.75rem, 3.2vw, 4.5rem);
+    font-size: clamp(3.6rem, 4.8vw, 5.65rem);
   }
 }
 
 @media (min-width: 1920px) {
   .term-hero__title {
-    font-size: 4.75rem;
+    font-size: 5.85rem;
   }
 }
 

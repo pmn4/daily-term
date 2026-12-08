@@ -15,7 +15,7 @@ const { items } = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 
-<section class="dt-related" id="dt-related" aria-labelledby="dt-related-heading">
+<section class="dt-related" aria-labelledby="dt-related-heading">
   <h2 id="dt-related-heading">Related</h2>
   <ul>
     {
@@ -29,7 +29,9 @@ const base = import.meta.env.BASE_URL;
                 {item.label}{item.href ? " ↗" : ""}
               </a>
             ) : (
-              <span>{item.label}</span>
+              <span class="dt-related__chip dt-related__chip--muted" title="Coming soon in the backlog">
+                {item.label}
+              </span>
             )}
           </li>
         );
@@ -72,5 +74,16 @@ const base = import.meta.env.BASE_URL;
   .dt-related a:hover {
     border-color: rgba(255, 255, 255, 0.35);
     background: rgba(255, 255, 255, 0.05);
+  }
+  .dt-related__chip {
+    display: inline-block;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+  }
+  .dt-related__chip--muted {
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.03);
   }
 </style>

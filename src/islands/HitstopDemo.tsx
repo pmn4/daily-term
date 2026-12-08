@@ -4,18 +4,32 @@ import { useReducedMotion } from "motion/react";
 import { demoChromeCss } from "./demo-chrome";
 import {
   assetByFile,
+  boundsOverlap,
+  defenderTorsoBounds,
   drawArtSkeleton,
   drawSprite,
   loadArtPack,
   reportHitstopSparkMetrics,
   reportStageCharacterMetrics,
   spriteBounds,
+  spritePointAt,
   unionBounds,
   type ArtPack,
   type SpriteBounds,
 } from "./art-pack";
 
 const SLUG = "hitstop";
+
+/** Nudge spark onto defender torso while staying at the strike contact read. */
+function snapContactToTorso(fist: { x: number; y: number }, torso: SpriteBounds) {
+  const pad = 3;
+  let x = fist.x;
+  let y = fist.y;
+  if (x < torso.left) x = torso.left + pad;
+  else if (x > torso.right) x = torso.right - pad;
+  y = Math.max(torso.top + pad, Math.min(torso.bottom - pad, y));
+  return { x, y };
+}
 
 function drawArena(
   ctx: CanvasRenderingContext2D,
@@ -46,8 +60,8 @@ function sparkAt(
   fighterScale: number,
   intensity: number,
   reduced: boolean
-): number {
-  if (intensity <= 0.04) return 0;
+): { area: number; half: number } {
+  if (intensity <= 0.04) return { area: 0, half: 0 };
 
   const lg = assetByFile(pack, "spark-lg.webp");
   const md = assetByFile(pack, "spark-md.webp");
@@ -55,11 +69,13 @@ function sparkAt(
   const layers = [sm, md, lg].filter(Boolean) as { img: HTMLImageElement; meta: import("./art-pack").ArtAssetMeta }[];
   const base = fighterScale * 0.38 * (0.55 + intensity * 0.45);
   let maxArea = 0;
+  let maxHalf = 0;
 
   layers.forEach((layer, i) => {
     const s = base * (0.72 + i * 0.16);
     const w = layer.img.width * s;
     const h = layer.img.height * s;
+    maxHalf = Math.max(maxHalf, w / 2, h / 2);
     maxArea = Math.max(maxArea, w * h);
     ctx.save();
     ctx.globalAlpha = Math.min(0.92, (0.42 + intensity * 0.38) * (0.85 + i * 0.08));
@@ -76,7 +92,7 @@ function sparkAt(
     ctx.restore();
   }
 
-  return maxArea;
+  return { area: maxArea, half: maxHalf };
 }
 
 /** Shared fighter scale so strike + hit poses fit inside the lane. */
@@ -138,8 +154,12 @@ export default function HitstopDemo() {
     }
 
     let stageUnion: SpriteBounds | null = null;
-    let sparkOpacity = 0;
-    let sparkAreaFrac = 0;
+    let sparkMetrics = {
+      phase: st.phase,
+      sparkOpacity: 0,
+      sparkAreaFrac: 0,
+      laneW: w,
+    };
 
     const lane = (ox: number, oy: number, ww: number, hh: number, label: string, stopF: number) => {
       const localShake = label.startsWith("0") ? 0 : st.shake;
@@ -213,8 +233,30 @@ export default function HitstopDemo() {
         }
       }
 
-      const contactX = (attFootX + defFootX) / 2;
-      const contactY = floorY - hh * 0.22;
+      const strikeAtt = assetByFile(pack, "attacker-strike.webp");
+      const defHitAsset = assetByFile(pack, "defender-hit.webp");
+      let torsoForContact: SpriteBounds | undefined;
+      if (defHitAsset && (hit || frozen)) {
+        const defB = spriteBounds(defHitAsset.img, defHitAsset.meta, defFootX, floorY, fighterScale);
+        torsoForContact = defenderTorsoBounds(defB);
+      }
+
+      let contactX = (attFootX + defFootX) / 2;
+      let contactY = floorY - hh * 0.22;
+      if (strikeAtt?.meta.fistTip) {
+        const fist = spritePointAt(strikeAtt.img, strikeAtt.meta, attFootX, floorY, fighterScale, strikeAtt.meta.fistTip, {
+          squashY: attSquashY,
+          rotation: attLean,
+        });
+        contactX = fist.x;
+        contactY = fist.y;
+        if (torsoForContact) {
+          const snapped = snapContactToTorso(fist, torsoForContact);
+          contactX = snapped.x;
+          contactY = snapped.y;
+        }
+      }
+
       const inContact = hit || (frozen && stopF > 0);
       const sparkIntensity = st.spark;
       const showSpark =
@@ -222,10 +264,21 @@ export default function HitstopDemo() {
         sparkIntensity > 0.05 &&
         (inContact || sparkIntensity > 0.14);
       if (showSpark) {
-        const area = sparkAt(ctx, pack, contactX, contactY, fighterScale, sparkIntensity, reduced);
+        const sparkFx = sparkAt(ctx, pack, contactX, contactY, fighterScale, sparkIntensity, reduced);
         if (!label.startsWith("0")) {
-          sparkOpacity = Math.max(sparkOpacity, sparkIntensity);
-          sparkAreaFrac = Math.max(sparkAreaFrac, area / (ww * hh));
+          const torso = torsoForContact;
+          sparkMetrics = {
+            phase: st.phase,
+            sparkOpacity: Math.max(sparkMetrics.sparkOpacity, sparkIntensity),
+            sparkAreaFrac: Math.max(sparkMetrics.sparkAreaFrac, sparkFx.area / (ww * hh)),
+            fistX: contactX,
+            fistY: contactY,
+            sparkCx: contactX,
+            sparkCy: contactY,
+            sparkHalf: sparkFx.half,
+            torso,
+            laneW: ww,
+          };
         }
       }
 
@@ -266,7 +319,7 @@ export default function HitstopDemo() {
     }
 
     reportStageCharacterMetrics(c, stageUnion, w, h);
-    reportHitstopSparkMetrics(c, st.phase, sparkOpacity, sparkAreaFrac);
+    reportHitstopSparkMetrics(c, sparkMetrics);
   }, [frames, reduced]);
 
   useEffect(() => {

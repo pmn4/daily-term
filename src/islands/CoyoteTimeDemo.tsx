@@ -16,7 +16,11 @@ import {
 
 const COYOTE_MS = 140;
 const SLUG = "coyote-time";
-const CHAR_HEIGHT_FRAC = 0.2;
+
+/** Idle height vs stage — wider desktop stays small in the canyon; narrow stages match ~42%. */
+function charHeightTargetFrac(stageW: number) {
+  return stageW < 480 ? 0.43 : 0.2;
+}
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; hue: number };
 type GhostTrail = { x: number; y: number; pose: string };
@@ -25,6 +29,7 @@ export default function CoyoteTimeDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const packRef = useRef<ArtPack | null>(null);
   const scalesRef = useRef({ char: 1, ledge: 1 });
+  const stageSizeRef = useRef("");
   const [artReady, setArtReady] = useState(false);
   const [on, setOn] = useState(true);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
@@ -90,11 +95,12 @@ export default function CoyoteTimeDemo() {
     return { body: `coyote-run-${run}.webp`, ghost: `coyote-run-${run}-ghost.webp` };
   };
 
-  const recomputeScales = (pack: ArtPack, h: number) => {
+  const recomputeScales = (pack: ArtPack, stageW: number, h: number) => {
     const body = assetByFile(pack, "coyote-idle.webp");
     const ledge = assetByFile(pack, "ledge.webp");
     if (body) {
-      scalesRef.current.char = pixelScaleForHeight(body.img, body.meta, h * CHAR_HEIGHT_FRAC);
+      const targetH = h * charHeightTargetFrac(stageW);
+      scalesRef.current.char = pixelScaleForHeight(body.img, body.meta, targetH);
     }
     if (ledge) {
       scalesRef.current.ledge = pixelScaleForHeight(ledge.img, ledge.meta, h * 0.34);
@@ -180,7 +186,7 @@ export default function CoyoteTimeDemo() {
       s.floorY = r.height * 0.72;
       s.lipWorld = r.width * 0.58;
       s.ledgeStart = s.lipWorld - r.width * 0.48;
-      if (packRef.current?.ready) recomputeScales(packRef.current, r.height);
+      if (packRef.current?.ready) recomputeScales(packRef.current, r.width, r.height);
       s.px = Math.min(s.px, s.lipWorld - 8);
     };
     resize();
@@ -317,7 +323,11 @@ export default function CoyoteTimeDemo() {
         return;
       }
 
-      if (scalesRef.current.char <= 1) recomputeScales(pack, h);
+      const stageKey = `${w}x${h}`;
+      if (stageSizeRef.current !== stageKey) {
+        recomputeScales(pack, w, h);
+        stageSizeRef.current = stageKey;
+      }
 
       const sky = assetByFile(pack, "bg-1-sky.webp");
       const mesas = assetByFile(pack, "bg-2-mesas.webp");

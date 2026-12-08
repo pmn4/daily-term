@@ -23,12 +23,17 @@ const browser = await chromium.launch();
 for (const [file, url, viewport] of pages) {
   const page = await browser.newPage({ viewport });
   await page.goto(url, { waitUntil: "networkidle" });
-  if (file.includes("desktop") && file.includes("t/")) {
-    await page.evaluate(() => document.getElementById("dt-cta")?.scrollIntoView({ block: "center" }));
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: `${OUT}/${file}`, fullPage: false });
-    await page.evaluate(() => window.scrollTo(0, 0));
+  if (file.includes("desktop") && url.includes("/t/")) {
     await page.screenshot({ path: `${OUT}/${file.replace(".png", "-hero.png")}`, fullPage: false });
+    const cta = await page.$("#dt-cta");
+    if (cta) {
+      await cta.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+    }
+    await page.screenshot({ path: `${OUT}/${file.replace(".png", "-cta.png")}`, fullPage: false });
+    await page.screenshot({ path: `${OUT}/${file}`, fullPage: true });
+  } else if (file.includes("mobile") && url.includes("/t/")) {
+    await page.screenshot({ path: `${OUT}/${file}`, fullPage: true });
   } else {
     await page.screenshot({ path: `${OUT}/${file}` });
   }

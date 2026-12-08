@@ -26,7 +26,7 @@ const pages = [
     await page.waitForTimeout(2000);
   }},
   { file: "demo-impact.webm", url: "/daily-term/t/impact-frame/", actions: async (page) => {
-    await page.getByRole("button", { name: /Play swing/i }).click();
+    await page.getByRole("button", { name: /Play strike/i }).click();
     await page.waitForTimeout(3500);
   }},
 ];

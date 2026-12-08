@@ -111,62 +111,56 @@ export default function CoyoteTimeDemo() {
     }
   };
 
-  /** Canyon reads as depth, not an empty navy slab — parallax continues past the lip. */
+  /**
+   * Canyon depth below the lip only — sky/mesas are already full-width behind this.
+   * No extra mesa tiles (avoids pasted rectangles / mirror artifacts).
+   */
   const drawCanyonDrop = (
     ctx: CanvasRenderingContext2D,
-    pack: ArtPack,
     lipScreen: number,
     floorY: number,
     viewW: number,
-    h: number,
-    camX: number
+    h: number
   ) => {
-    const mesas = assetByFile(pack, "bg-2-mesas.webp");
-    if (mesas) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(lipScreen, 0, viewW - lipScreen + 40, h);
-      ctx.clip();
-      ctx.globalAlpha = 0.65;
-      drawParallaxLayer(ctx, mesas.img, mesas.meta, camX + 140, viewW, h, "bottom");
-      drawParallaxLayer(ctx, mesas.img, mesas.meta, camX + 320, viewW, h * 0.7, "bottom");
-      ctx.restore();
-    }
+    if (lipScreen >= viewW - 2) return;
 
-    const abyss = ctx.createLinearGradient(lipScreen, floorY, lipScreen, h);
-    abyss.addColorStop(0, "rgba(6,10,22,0.1)");
-    abyss.addColorStop(0.25, "rgba(4,8,20,0.45)");
-    abyss.addColorStop(0.75, "rgba(2,4,12,0.72)");
-    abyss.addColorStop(1, "rgba(1,2,8,0.88)");
+    const abyss = ctx.createLinearGradient(0, floorY, 0, h);
+    abyss.addColorStop(0, "rgba(8,10,24,0.12)");
+    abyss.addColorStop(0.05, "rgba(10,14,32,0.52)");
+    abyss.addColorStop(0.38, "rgba(5,8,22,0.72)");
+    abyss.addColorStop(1, "rgba(2,3,12,0.85)");
     ctx.fillStyle = abyss;
-    ctx.fillRect(lipScreen, floorY + 1, viewW - lipScreen + 60, h - floorY);
+    ctx.fillRect(lipScreen, floorY + 1, viewW - lipScreen + 4, h - floorY);
 
-    const cliffW = Math.max(22, viewW * 0.02);
-    const cliff = ctx.createLinearGradient(lipScreen - 6, floorY - 40, lipScreen + cliffW, h);
+    const shelfY = h * 0.87;
+    const shelf = ctx.createLinearGradient(0, shelfY - 16, 0, shelfY + 20);
+    shelf.addColorStop(0, "rgba(0,0,0,0)");
+    shelf.addColorStop(0.45, "rgba(72,58,88,0.22)");
+    shelf.addColorStop(0.55, "rgba(58,48,78,0.32)");
+    shelf.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = shelf;
+    ctx.fillRect(lipScreen, shelfY - 18, viewW - lipScreen + 4, 38);
+
+    const cliffW = Math.max(18, viewW * 0.018);
+    const cliff = ctx.createLinearGradient(lipScreen - 4, floorY - 32, lipScreen + cliffW, h);
     cliff.addColorStop(0, "#d97745");
-    cliff.addColorStop(0.25, "#9a4e2e");
-    cliff.addColorStop(0.6, "#4a2518");
+    cliff.addColorStop(0.3, "#9a4e2e");
+    cliff.addColorStop(0.65, "#4a2518");
     cliff.addColorStop(1, "#120805");
     ctx.fillStyle = cliff;
     ctx.beginPath();
-    ctx.moveTo(lipScreen, floorY - 36);
-    ctx.lineTo(lipScreen + cliffW, floorY - 8);
-    ctx.lineTo(lipScreen + cliffW * 0.7, h);
-    ctx.lineTo(lipScreen - 4, h);
+    ctx.moveTo(lipScreen, floorY - 28);
+    ctx.lineTo(lipScreen + cliffW, floorY - 4);
+    ctx.lineTo(lipScreen + cliffW * 0.65, h);
+    ctx.lineTo(lipScreen - 3, h);
     ctx.closePath();
     ctx.fill();
 
-    const distantY = h * 0.9;
-    ctx.fillStyle = "rgba(48,62,92,0.55)";
-    ctx.fillRect(lipScreen + 12, distantY, viewW, 6);
-    ctx.fillStyle = "rgba(22,32,52,0.75)";
-    ctx.fillRect(lipScreen + 8, distantY + 6, viewW, h - distantY);
-
-    ctx.strokeStyle = "rgba(253,211,77,0.75)";
+    ctx.strokeStyle = "rgba(253,211,77,0.65)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(lipScreen, floorY);
-    ctx.lineTo(lipScreen, floorY + 44);
+    ctx.lineTo(lipScreen, floorY + 32);
     ctx.stroke();
   };
 
@@ -332,7 +326,7 @@ export default function CoyoteTimeDemo() {
       drawLedgeTiles(ctx, pack, lip, floorY);
       ctx.restore();
 
-      drawCanyonDrop(ctx, pack, lipScreen, floorY, w, h, camX);
+      drawCanyonDrop(ctx, lipScreen, floorY, w, h);
 
       const poses = poseKeys(s);
       const footY = floorY + s.airY;

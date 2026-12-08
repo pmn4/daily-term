@@ -11,8 +11,9 @@ interface Props {
   items: Related[];
 }
 
+import { withBase } from "../lib/paths";
+
 const { items } = Astro.props;
-const base = import.meta.env.BASE_URL;
 ---
 
 <section class="dt-related" aria-labelledby="dt-related-heading">
@@ -20,7 +21,7 @@ const base = import.meta.env.BASE_URL;
   <ul>
     {
       items.map((item) => {
-        const internal = item.slug && isPublished(item.slug) ? `${base}t/${item.slug}/` : null;
+        const internal = item.slug && isPublished(item.slug) ? withBase(`t/${item.slug}/`) : null;
         const href = item.href ?? internal;
         return (
           <li>

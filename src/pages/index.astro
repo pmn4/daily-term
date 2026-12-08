@@ -1,11 +1,11 @@
 ---
 import { latestTerm } from "../lib/manifest";
+import { withBase } from "../lib/paths";
 
 const latest = latestTerm();
-const base = import.meta.env.BASE_URL;
-const target = `${base}t/${latest.slug}/`;
+const target = withBase(`t/${latest.slug}/`);
 const canonical = new URL(target, Astro.site).href;
-const ogImage = new URL(`${base}og/index.png`, Astro.site).href;
+const ogImage = new URL(withBase("og/index.png"), Astro.site).href;
 ---
 
 <!doctype html>

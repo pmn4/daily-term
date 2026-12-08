@@ -122,7 +122,7 @@ export default function ImpactFrameDemo() {
   };
 
   return (
-    <div className={`imp ${flash ? "imp-flash" : ""}`}>
+    <div className="imp">
       <div className="imp-controls">
         <label>
           <input type="checkbox" checked={flashOn} onChange={(e) => setFlashOn(e.target.checked)} /> Impact flash
@@ -134,7 +134,7 @@ export default function ImpactFrameDemo() {
           <button type="button" className="play" onClick={play}>Play strike</button>
         </div>
       </div>
-      <canvas ref={canvasRef} className="imp-stage" aria-label="Impact frame animation" />
+      <canvas ref={canvasRef} className={`imp-stage ${flash ? "imp-stage-flash" : ""}`} aria-label="Impact frame animation" />
       <div className="imp-film" role="slider" aria-valuenow={frame} aria-valuemin={0} aria-valuemax={TOTAL - 1}>
         {Array.from({ length: TOTAL }).map((_, i) => (
           <button
@@ -152,13 +152,14 @@ export default function ImpactFrameDemo() {
         .imp-transport { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
         .imp-transport button { font: inherit; padding: 0.35rem 0.6rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); color: inherit; cursor: pointer; }
         .imp-transport .play { font-weight: 700; padding: 0.35rem 0.85rem; }
-        .imp-stage { width: 100%; height: min(48vw, 340px); border-radius: 16px; border: 2px solid rgba(255,255,255,0.12); box-shadow: 0 24px 70px rgba(0,0,0,0.5); }
+        .imp-stage { width: 100%; height: min(48vw, 340px); border-radius: 16px; border: 2px solid rgba(255,255,255,0.12); box-shadow: 0 24px 70px rgba(0,0,0,0.5); transition: filter 0.06s linear; }
+        .imp-stage-flash { filter: invert(1) contrast(1.2); }
         .imp-film { display: flex; gap: 3px; padding: 8px 10px; background: linear-gradient(180deg,#1a1a1a,#0a0a0a); border-radius: 10px; border: 1px solid #333; overflow-x: auto; }
         .imp-film::before, .imp-film::after { content: ''; flex: 0 0 6px; background: repeating-linear-gradient(180deg,#444 0 4px,transparent 4px 8px); border-radius: 2px; }
         .imp-film .cell { flex: 0 0 28px; height: 40px; border: 1px solid #444; border-radius: 3px; background: #111; cursor: pointer; padding: 0; }
         .imp-film .cell.hit { background: linear-gradient(180deg,#fff,#94a3b8); box-shadow: 0 0 12px rgba(255,255,255,0.6); }
         .imp-film .cell.cur { outline: 2px solid #38bdf8; outline-offset: 1px; }
-        @media (prefers-reduced-motion: reduce) { .imp-flash .imp-stage { filter: none; } .imp-film .cell.hit { background: #38bdf8; } }
+        @media (prefers-reduced-motion: reduce) { .imp-stage-flash { filter: none; } .imp-film .cell.hit { background: #38bdf8; } }
       `}</style>
     </div>
   );

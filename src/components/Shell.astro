@@ -8,13 +8,15 @@ interface Props {
   slug?: string;
 }
 
+import { siteBase, withBase } from "../lib/paths";
+
 const { entry, prevHref, nextHref, slug = "" } = Astro.props;
-const base = import.meta.env.BASE_URL;
+const base = siteBase();
 ---
 
 <header class="dt-shell" role="banner">
   <div class="dt-shell__inner">
-    <a class="dt-shell__brand" href={base}>
+    <a class="dt-shell__brand" href={base} aria-label="daily-term home">
       daily<em>-term</em>
     </a>
     <div class="dt-shell__meta">
@@ -34,15 +36,15 @@ const base = import.meta.env.BASE_URL;
         prevHref ? (
           <a href={prevHref}>← Prev</a>
         ) : (
-          <span class="is-disabled" style="padding:0.4rem 0.7rem;font-size:0.82rem;opacity:0.35">← Prev</span>
+          <span class="is-disabled" style="padding:0.4rem 0.7rem;font-size:0.82rem">← Prev</span>
         )
       }
-      <a href={`${base}archive/`}>Archive</a>
+      <a href={withBase("archive/")}>Archive</a>
       {
         nextHref ? (
           <a href={nextHref}>Next →</a>
         ) : (
-          <span class="is-disabled" style="padding:0.4rem 0.7rem;font-size:0.82rem;opacity:0.35">Next →</span>
+          <span class="is-disabled" style="padding:0.4rem 0.7rem;font-size:0.82rem">Next →</span>
         )
       }
       <button type="button" class="dt-shell__btn dt-shell__btn--share" id="dt-share-btn" data-share-title={entry?.title ?? "daily-term"}>

@@ -3,7 +3,7 @@ import react from "@astrojs/react";
 
 export default defineConfig({
   site: "https://pmn4.github.io",
-  base: "/daily-term",
+  base: "/daily-term/",
   output: "static",
   integrations: [react()],
   build: {

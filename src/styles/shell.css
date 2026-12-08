@@ -70,9 +70,11 @@
   cursor: pointer;
 }
 
-.dt-shell__nav a.is-disabled {
-  opacity: 0.35;
+.dt-shell__nav a.is-disabled,
+.dt-shell__nav .is-disabled {
+  opacity: 0.5;
   pointer-events: none;
+  color: var(--dt-shell-muted);
 }
 
 .dt-shell__btn--share {

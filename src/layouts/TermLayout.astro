@@ -5,6 +5,7 @@ import Shell from "../components/Shell.astro";
 import ShareAndSeen from "../components/ShareAndSeen.astro";
 import TermCta from "../components/TermCta.astro";
 import type { ManifestEntry } from "../lib/manifest";
+import { withBase } from "../lib/paths";
 
 interface Props {
   entry: ManifestEntry;
@@ -16,11 +17,10 @@ interface Props {
 }
 
 const { entry, prev, next, themeClass = "", agentPrompt } = Astro.props;
-const base = import.meta.env.BASE_URL;
-const canonical = new URL(`${base}t/${entry.slug}/`, Astro.site).href;
-const ogImage = new URL(`${base}t/${entry.slug}/og.png`, Astro.site).href;
-const prevHref = prev ? `${base}t/${prev.slug}/` : null;
-const nextHref = next ? `${base}t/${next.slug}/` : null;
+const canonical = new URL(withBase(`t/${entry.slug}/`), Astro.site).href;
+const ogImage = new URL(withBase(`t/${entry.slug}/og.png`), Astro.site).href;
+const prevHref = prev ? withBase(`t/${prev.slug}/`) : null;
+const nextHref = next ? withBase(`t/${next.slug}/`) : null;
 ---
 
 <!doctype html>
@@ -40,6 +40,7 @@ const nextHref = next ? `${base}t/${next.slug}/` : null;
     <meta name="twitter:description" content={entry.description} />
     <meta name="twitter:image" content={ogImage} />
     <link rel="canonical" href={canonical} />
+    <link rel="icon" href={withBase("favicon.svg")} type="image/svg+xml" />
   </head>
   <body class={`dt-term ${themeClass}`} data-dt-slug={entry.slug}>
     <Shell entry={entry} prevHref={prevHref} nextHref={nextHref} slug={entry.slug} />

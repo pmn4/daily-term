@@ -197,7 +197,11 @@ export function drawSprite(
   ctx.restore();
 }
 
-/** Tiled parallax layer; `cameraX` is world scroll. */
+function wrapScroll(scroll: number, period: number) {
+  return ((scroll % period) + period) % period;
+}
+
+/** Tiled parallax layer; `cameraX` is world scroll. Full canvas width, seamless when `tileX`. */
 export function drawParallaxLayer(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -208,24 +212,29 @@ export function drawParallaxLayer(
   align: "cover-sky" | "bottom" | "cover"
 ) {
   const parallax = meta.parallax ?? 0;
-  const offsetX = -(cameraX * parallax) % img.width;
+  const pixelated = meta.imageRendering === "pixelated" || meta.tileX === true;
   ctx.save();
-  ctx.imageSmoothingEnabled = meta.imageRendering !== "pixelated";
+  ctx.imageSmoothingEnabled = !pixelated;
 
   if (align === "cover-sky" || align === "cover") {
     const scale = Math.max(canvasW / img.width, canvasH / img.height);
     const dw = img.width * scale;
     const dh = img.height * scale;
-  const ox = offsetX * scale;
-    for (let x = -dw + (ox % dw); x < canvasW + dw; x += dw) {
-      ctx.drawImage(img, x, canvasH - dh, dw, dh);
+    const y = canvasH - dh;
+    const scroll = wrapScroll(cameraX * parallax * scale, dw);
+    for (let x = -scroll - dw; x < canvasW + dw; x += dw) {
+      const drawX = pixelated ? Math.round(x) : x;
+      ctx.drawImage(img, drawX, pixelated ? Math.round(y) : y, dw, dh);
     }
   } else {
     const scale = canvasW / img.width;
-    const dh = img.height * scale;
+    const tileW = meta.tileX ? Math.round(img.width * scale) : img.width * scale;
+    const dh = meta.tileX ? Math.round(img.height * scale) : img.height * scale;
     const oy = canvasH - dh;
-    for (let x = -img.width * scale + (offsetX * scale) % (img.width * scale); x < canvasW + img.width * scale; x += img.width * scale) {
-      ctx.drawImage(img, x, oy, img.width * scale, dh);
+    const scroll = wrapScroll(cameraX * parallax * scale, tileW);
+    for (let x = -scroll - tileW; x < canvasW + tileW; x += tileW) {
+      const drawX = pixelated ? Math.round(x) : x;
+      ctx.drawImage(img, drawX, pixelated ? Math.round(oy) : oy, tileW, dh);
     }
   }
   ctx.restore();

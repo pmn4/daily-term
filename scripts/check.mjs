@@ -109,14 +109,42 @@ async function checkOgPublic(slug) {
   }
 }
 
+function checkArtPacks(manifest) {
+  for (const e of manifest) {
+    const artJson = path.join(ROOT, "public", "art", e.slug, "art.json");
+    if (!fs.existsSync(artJson)) fail(`missing public/art/${e.slug}/art.json`);
+    const ogHero = ["og-hero.webp", "og-hero.jpg"].some((f) =>
+      fs.existsSync(path.join(ROOT, "public", "art", e.slug, f))
+    );
+    if (!ogHero) fail(`missing og-hero asset for ${e.slug}`);
+  }
+  console.log("Art packs OK for published terms");
+}
+
+function checkDistNoArtSrc(distRoot) {
+  const bad = path.join(distRoot, "art-src");
+  if (fs.existsSync(bad)) fail("dist must not contain art-src/");
+  const walk = (dir) => {
+    for (const name of fs.readdirSync(dir)) {
+      if (name === "art-src") fail("dist must not contain art-src/");
+      const p = path.join(dir, name);
+      if (fs.statSync(p).isDirectory()) walk(p);
+    }
+  };
+  walk(distRoot);
+  console.log("dist/ excludes art-src");
+}
+
 async function main() {
   const terms = loadJson("terms.json");
   const manifest = loadJson("manifest.json");
   checkTerms(terms);
   checkManifest(manifest, terms);
+  checkArtPacks(manifest);
 
   const dist = path.join(ROOT, "dist");
   if (fs.existsSync(dist)) {
+    checkDistNoArtSrc(dist);
     for (const e of manifest) {
       const page = path.join(dist, "t", e.slug, "index.html");
       if (!fs.existsSync(page)) fail(`dist missing ${page}`);

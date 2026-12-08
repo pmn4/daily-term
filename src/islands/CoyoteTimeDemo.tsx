@@ -1,19 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { demoChromeCss } from "./demo-chrome";
+import {
+  assetByFile,
+  drawArtSkeleton,
+  drawParallaxLayer,
+  drawSprite,
+  loadArtPack,
+  type ArtPack,
+} from "./art-pack";
 
 const COYOTE_MS = 140;
+const SLUG = "coyote-time";
+const CHAR_SCALE = 2;
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; hue: number };
+type GhostTrail = { x: number; y: number; pose: string };
 
 export default function CoyoteTimeDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const packRef = useRef<ArtPack | null>(null);
+  const [artReady, setArtReady] = useState(false);
   const [on, setOn] = useState(true);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const reduced = useReducedMotion();
   const sim = useRef({
     keys: { l: false, r: false, j: false },
-    px: 100,
+    px: 120,
     py: 0,
     vx: 0,
     vy: 0,
@@ -25,8 +38,25 @@ export default function CoyoteTimeDemo() {
     floor: 220,
     ledgeR: 320,
     particles: [] as Particle[],
-    clouds: [0.1, 0.35, 0.62, 0.85],
+    ghosts: [] as GhostTrail[],
+    landSquash: 0,
+    runPhase: 0,
   });
+
+  useEffect(() => {
+    let cancelled = false;
+    loadArtPack(SLUG)
+      .then((p) => {
+        if (!cancelled) {
+          packRef.current = p;
+          setArtReady(true);
+        }
+      })
+      .catch(() => setArtReady(false));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const burst = (x: number, y: number, ok: boolean) => {
     const parts = sim.current.particles;
@@ -43,6 +73,31 @@ export default function CoyoteTimeDemo() {
     }
   };
 
+  const poseKeys = (s: typeof sim.current): { body: string; ghost?: string } => {
+    if (s.landSquash > 0) return { body: "coyote-land.webp" };
+    if (!s.onGround) {
+      if (s.vy < -0.35) return { body: "coyote-jump.webp" };
+      return { body: "coyote-fall.webp", ghost: "coyote-fall-ghost.webp" };
+    }
+    if (Math.abs(s.vx) < 0.35) return { body: "coyote-idle.webp", ghost: "coyote-idle-ghost.webp" };
+    const run = (Math.floor(s.runPhase) % 4) + 1;
+    return { body: `coyote-run-${run}.webp`, ghost: `coyote-run-${run}-ghost.webp` };
+  };
+
+  const drawLedgeTiles = (
+    ctx: CanvasRenderingContext2D,
+    pack: ArtPack,
+    lipWorldX: number,
+    floorY: number
+  ) => {
+    const ledge = assetByFile(pack, "ledge.webp");
+    if (!ledge) return;
+    const step = ledge.img.width * CHAR_SCALE * 0.72;
+    for (let lip = lipWorldX; lip > lipWorldX - 4000; lip -= step) {
+      drawSprite(ctx, ledge.img, ledge.meta, lip, floorY, CHAR_SCALE);
+    }
+  };
+
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
@@ -56,118 +111,104 @@ export default function CoyoteTimeDemo() {
       c.height = r.height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const s = sim.current;
-      s.floor = r.height * 0.72;
-      s.ledgeR = r.width * 0.58;
-      s.py = s.floor - 42;
+      s.floor = r.height * 0.74;
+      s.ledgeR = r.width * 0.52;
+      s.px = Math.min(s.px, s.ledgeR - 20);
     };
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(c);
     addEventListener("resize", resize);
 
-    const key = (e: KeyboardEvent, d: boolean) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
-      if (k === "a" || k === "arrowleft") sim.current.keys.l = d;
-      if (k === "d" || k === "arrowright") sim.current.keys.r = d;
+      if (k === "a" || k === "arrowleft") sim.current.keys.l = true;
+      if (k === "d" || k === "arrowright") sim.current.keys.r = true;
       if (k === " " || k === "w" || k === "arrowup") {
-        sim.current.keys.j = d;
-        if (d) e.preventDefault();
+        sim.current.keys.j = true;
+        e.preventDefault();
       }
     };
-    addEventListener("keydown", (e) => key(e, true));
-    addEventListener("keyup", (e) => key(e, false));
-
-    const drawRunner = (ctx: CanvasRenderingContext2D, x: number, y: number, squash: number, face: number, run: number) => {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(face, 1);
-      const bob = Math.sin(run * 0.4) * 2;
-      const h = 38 * squash;
-      // scarf trail
-      ctx.fillStyle = "rgba(251,191,36,0.55)";
-      ctx.fillRect(-22 - bob, -h + 8, 8, 4);
-      ctx.fillStyle = "#22d3ee";
-      ctx.fillRect(-12, -h, 24, h * 0.52);
-      ctx.fillStyle = "#0891b2";
-      ctx.fillRect(-10, -h + 6, 20, h * 0.34);
-      ctx.fillStyle = "#fde68a";
-      ctx.fillRect(-10, -h - 12, 20, 12);
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(-6, -h - 9, 4, 4);
-      ctx.fillRect(3, -h - 9, 4, 4);
-      const leg = Math.sin(run) * 6;
-      ctx.fillStyle = "#f97316";
-      ctx.fillRect(-8, -h * 0.28 + leg, 6, 12);
-      ctx.fillRect(2, -h * 0.28 - leg, 6, 12);
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(-9, -h * 0.1, 8, 6);
-      ctx.restore();
+    const onKeyUp = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === "a" || k === "arrowleft") sim.current.keys.l = false;
+      if (k === "d" || k === "arrowright") sim.current.keys.r = false;
+      if (k === " " || k === "w" || k === "arrowup") sim.current.keys.j = false;
     };
+    addEventListener("keydown", onKeyDown);
+    addEventListener("keyup", onKeyUp);
 
     let frame = 0;
     let id = 0;
     const loop = () => {
       frame++;
       const s = sim.current;
+      const pack = packRef.current;
       const w = c.clientWidth;
       const h = c.clientHeight;
       if (w < 2) {
         id = requestAnimationFrame(loop);
         return;
       }
+
       const coyoteMs = on ? COYOTE_MS : 0;
       const floor = s.floor;
-      const ledgeL = w * 0.05;
+      const ledgeL = w * 0.04;
       const ledgeR = s.ledgeR;
 
-      if (s.keys.l) s.vx = -2.6;
-      else if (s.keys.r) s.vx = 2.6;
-      else s.vx *= 0.82;
+      if (!reduced) {
+        if (s.keys.l) s.vx = -2.6;
+        else if (s.keys.r) s.vx = 2.6;
+        else s.vx *= 0.82;
 
-      const was = s.onGround;
-      s.px += s.vx;
-      s.vy += 0.34;
-      s.py += s.vy;
-      const feet = s.py + 8;
-      const onLedge = feet >= floor - 1 && s.px >= ledgeL && s.px <= ledgeR;
-      if (onLedge) {
-        s.py = floor - 42;
-        s.vy = 0;
-        s.onGround = true;
-        s.jumped = false;
-        if (coyoteMs) s.grace = coyoteMs;
-        if (was === false && s.vy > 2) burst(s.px, floor - 10, true);
-      } else s.onGround = false;
-      if (was && !s.onGround && coyoteMs) s.grace = coyoteMs;
-      s.grace = Math.max(0, s.grace - 16);
+        const was = s.onGround;
+        s.px += s.vx;
+        s.vy += 0.34;
+        s.py += s.vy;
+        const feet = s.py + 18;
+        const onLedge = feet >= floor - 2 && s.px >= ledgeL && s.px <= ledgeR + 6;
+        if (onLedge) {
+          s.py = floor - 36;
+          s.vy = 0;
+          if (!s.onGround && was === false) s.landSquash = 14;
+          s.onGround = true;
+          s.jumped = false;
+          if (coyoteMs) s.grace = coyoteMs;
+          if (was === false && s.vy > 2) burst(s.px, floor - 10, true);
+        } else s.onGround = false;
+        if (was && !s.onGround && coyoteMs) s.grace = coyoteMs;
+        s.grace = Math.max(0, s.grace - 16);
 
-      if (s.keys.j && !s.jumped && (s.onGround || s.grace > 0)) {
-        s.vy = -8.2;
-        s.onGround = false;
-        s.jumped = true;
-        const coyote = !was && on && s.grace > 0;
-        if (!on && !was) {
-          setToast({ text: "Fail — coyote time off", ok: false });
-          burst(s.px, s.py + 20, false);
-        } else if (coyote) {
-          setToast({ text: "Coyote save!", ok: true });
-          s.shake = reduced ? 0 : 10;
-          s.zoom = reduced ? 1 : 1.06;
-          burst(s.px, s.py + 24, true);
-        } else {
-          setToast({ text: "Jump", ok: true });
-          burst(s.px, s.py + 24, true);
+        if (s.keys.j && !s.jumped && (s.onGround || s.grace > 0)) {
+          s.vy = -8.2;
+          s.onGround = false;
+          s.jumped = true;
+          const coyote = !was && on && s.grace > 0;
+          if (!on && !was) {
+            setToast({ text: "Fail — coyote time off", ok: false });
+            burst(s.px, s.py + 20, false);
+          } else if (coyote) {
+            setToast({ text: "Coyote save!", ok: true });
+            s.shake = reduced ? 0 : 10;
+            s.zoom = reduced ? 1 : 1.06;
+            burst(s.px, s.py + 24, true);
+          } else {
+            setToast({ text: "Jump", ok: true });
+            burst(s.px, s.py + 24, true);
+          }
+          window.setTimeout(() => setToast(null), 1000);
+          s.grace = 0;
         }
-        window.setTimeout(() => setToast(null), 1000);
-        s.grace = 0;
-      }
-      if (!s.keys.j) s.jumped = false;
+        if (!s.keys.j) s.jumped = false;
 
-      s.px = Math.max(ledgeL, Math.min(w - 24, s.px));
-      if (s.py > h) {
-        s.py = floor - 42;
-        s.px = ledgeL + 40;
-        s.vy = 0;
+        s.px = Math.max(ledgeL, Math.min(w + 40, s.px));
+        if (s.py > h + 40) {
+          s.py = floor - 36;
+          s.px = ledgeL + 50;
+          s.vy = 0;
+        }
+        if (Math.abs(s.vx) > 0.4) s.runPhase += 0.12 + Math.abs(s.vx) * 0.04;
+        if (s.landSquash > 0) s.landSquash -= 1;
       }
 
       s.particles = s.particles
@@ -177,51 +218,69 @@ export default function CoyoteTimeDemo() {
       if (s.shake > 0) s.shake *= 0.86;
       if (s.zoom > 1) s.zoom += (1 - s.zoom) * 0.08;
 
+      const camX = s.px - w * 0.38;
       const sx = (Math.random() - 0.5) * s.shake;
       const sy = (Math.random() - 0.5) * s.shake;
+
       ctx.save();
       ctx.translate(w / 2, h / 2);
       ctx.scale(s.zoom, s.zoom);
       ctx.translate(-w / 2 + sx, -h / 2 + sy);
       ctx.clearRect(-20, -20, w + 40, h + 40);
 
-      const sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, "#1a4a7a");
-      sky.addColorStop(0.55, "#0f2844");
-      sky.addColorStop(1, "#071018");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
-
-      s.clouds.forEach((cx, i) => {
-        const ox = ((cx * w + frame * (0.2 + i * 0.05)) % (w + 120)) - 60;
-        ctx.fillStyle = `rgba(255,255,255,${0.04 + i * 0.01})`;
-        ctx.beginPath();
-        ctx.ellipse(ox, 40 + i * 22, 50 + i * 10, 16, 0, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.fillStyle = "#1a3348";
-      ctx.beginPath();
-      ctx.moveTo(ledgeR + 40, floor);
-      ctx.lineTo(ledgeR + 120, floor - 70);
-      ctx.lineTo(w, floor - 20);
-      ctx.lineTo(w, floor);
-      ctx.fill();
-
-      ctx.fillStyle = "#452f1e";
-      ctx.fillRect(0, floor, ledgeR, h - floor);
-      ctx.fillStyle = "#4ade80";
-      for (let i = 0; i < ledgeR; i += 10) ctx.fillRect(i, floor - 6, 8, 6);
-      ctx.fillStyle = "#86efac";
-      ctx.fillRect(0, floor - 2, ledgeR, 2);
-
-      if (on && s.grace > 0 && !s.onGround && !reduced) {
-        ctx.strokeStyle = `rgba(251,191,36,${0.45 + (s.grace / coyoteMs) * 0.45})`;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(s.px, floor - 10, 38, Math.PI * 1.08, Math.PI * 1.92);
-        ctx.stroke();
+      if (!pack?.ready) {
+        drawArtSkeleton(ctx, w, h, "#38bdf8");
+        ctx.restore();
+        id = requestAnimationFrame(loop);
+        return;
       }
+
+      const sky = assetByFile(pack, "bg-1-sky.webp");
+      const mesas = assetByFile(pack, "bg-2-mesas.webp");
+      const foliage = assetByFile(pack, "bg-3-foliage.webp");
+
+      if (sky) drawParallaxLayer(ctx, sky.img, sky.meta, camX, w, h, "cover-sky");
+      if (mesas) drawParallaxLayer(ctx, mesas.img, mesas.meta, camX, w, h, "bottom");
+      if (foliage) drawParallaxLayer(ctx, foliage.img, foliage.meta, camX, w, h, "bottom");
+
+      ctx.save();
+      ctx.translate(-camX, 0);
+      drawLedgeTiles(ctx, pack, ledgeR, floor);
+      ctx.restore();
+
+      const poses = poseKeys(s);
+      if (on && s.grace > 0 && !s.onGround && !reduced) {
+        s.ghosts.push({ x: s.px, y: floor, pose: poses.ghost ?? poses.body.replace(".webp", "-ghost.webp") });
+        if (s.ghosts.length > 10) s.ghosts.shift();
+        ctx.strokeStyle = `rgba(56,189,248,${0.35 + (s.grace / coyoteMs) * 0.45})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(s.px - camX, floor - 8, 42, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.stroke();
+      } else if (s.ghosts.length) {
+        s.ghosts.length = 0;
+      }
+
+      ctx.save();
+      ctx.translate(-camX, 0);
+      for (const g of s.ghosts) {
+        const ghost = assetByFile(pack, g.pose.endsWith(".webp") ? g.pose : `${g.pose}`);
+        if (!ghost) continue;
+        drawSprite(ctx, ghost.img, ghost.meta, g.x, g.y, CHAR_SCALE, { alpha: 0.38 });
+      }
+
+      const body = assetByFile(pack, poses.body);
+      if (body) {
+        const squashY = s.landSquash > 0 ? 0.82 : s.vy < -1.2 ? 1.06 : s.vy > 1.2 ? 0.92 : 1;
+        const squashX = s.landSquash > 0 ? 1.08 : 1;
+        const flip = s.vx < -0.2;
+        drawSprite(ctx, body.img, body.meta, s.px, floor, CHAR_SCALE, {
+          flipX: flip,
+          squashY,
+          squashX,
+        });
+      }
+      ctx.restore();
 
       for (const p of s.particles) {
         ctx.globalAlpha = p.life;
@@ -230,10 +289,6 @@ export default function CoyoteTimeDemo() {
       }
       ctx.globalAlpha = 1;
 
-      const squash = s.vy < -1.5 ? 1.08 : s.vy > 1.5 ? 0.88 : 1;
-      drawRunner(ctx, s.px, s.py, squash, s.vx < 0 ? -1 : 1, frame);
-
-      // in-canvas HUD bar
       ctx.fillStyle = "rgba(0,0,0,0.55)";
       ctx.fillRect(0, h - 36, w, 36);
       ctx.fillStyle = on ? "#fbbf24" : "#64748b";
@@ -250,8 +305,11 @@ export default function CoyoteTimeDemo() {
     return () => {
       cancelAnimationFrame(id);
       ro.disconnect();
+      removeEventListener("resize", resize);
+      removeEventListener("keydown", onKeyDown);
+      removeEventListener("keyup", onKeyUp);
     };
-  }, [on, reduced]);
+  }, [on, reduced, artReady]);
 
   return (
     <div className="dt-demo-root coyote">
@@ -287,7 +345,7 @@ export default function CoyoteTimeDemo() {
         .coyote { display: flex; flex-direction: column; gap: 0.5rem; --demo-accent: #fbbf24; }
         .coyote-stage { position: relative; width: 100%; }
         .coyote-canvas { display: block; width: 100%; height: min(52vw, 440px); min-height: 280px; border-radius: 22px; border: 3px solid rgba(56,189,248,0.35); box-shadow: 0 30px 90px rgba(0,0,0,0.5), 0 0 0 1px rgba(251,191,36,0.12) inset; touch-action: none; background: #0c1830; }
-        .coyote-hud-toggle { position: absolute; left: 8px; bottom: 8px; width: 110px; height: 28px; opacity: 0; cursor: pointer; }
+        .coyote-hud-toggle { position: absolute; left: 8px; bottom: 44px; width: 140px; height: 44px; opacity: 0; cursor: pointer; }
         .coyote-toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 0.5rem 1rem; border-radius: 12px; font-weight: 800; font-size: 0.88rem; font-family: inherit; pointer-events: none; z-index: 2; }
         .coyote-toast.ok { background: rgba(6,78,59,0.92); border: 1px solid #34d399; color: #a7f3d0; }
         .coyote-toast.bad { background: rgba(69,10,10,0.92); border: 1px solid #f87171; color: #fecaca; }

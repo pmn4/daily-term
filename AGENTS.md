@@ -1,0 +1,75 @@
+# daily-term — agent guide
+
+Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No server, no API routes, no third-party CDNs or analytics.
+
+## Layout
+
+| Path | Purpose |
+|------|---------|
+| `src/terms/<slug>.astro` | **One file per term** — frontmatter props, themed content, required sections, demo island |
+| `src/islands/*.tsx` | Optional React islands imported by a term page (colocated demos) |
+| `public/t/<slug>/og.png` | Open Graph image **1200×630** PNG |
+| `manifest.json` | Published terms only (`slug`, `term`, `date`, `field`, `difficulty`, `title`, `description`) |
+| `terms.json` | Backlog ≥300 terms; set `"published": true` when live |
+| `src/pages/t/[slug].astro` | Routes built terms from manifest + glob of `src/terms/*.astro` |
+| `src/pages/index.astro` | Redirects to latest manifest entry |
+| `src/pages/archive.astro` | Archive list with seen dots |
+
+## Daily-add procedure (only these steps)
+
+1. **Backlog** — ensure the term exists in `terms.json` (run `npm run terms:generate` only if editing the generator).
+2. **Page** — add `src/terms/<slug>.astro`:
+   - Accept `entry`, `prev`, `next` props (copy a seed page).
+   - Include `@termData` comment block for hygiene.
+   - Required section ids: `dt-definition`, `dt-origin`, `dt-example`, `dt-demo`, `dt-why`, `dt-related`.
+   - Interactive demo via `client:visible` island; theme inline in `<style>`.
+3. **OG image** — add `public/t/<slug>/og.png` at **1200×630** (or `node scripts/generate-og.mjs <slug> "Title" "#accent"`).
+4. **Manifest** — append one object to `manifest.json` (ascending `date`).
+5. **Publish flag** — set `"published": true` on that slug in `terms.json`.
+6. **Validate** — `npm run check && npm run build`.
+
+Nav, archive, root redirect, prev/next, and OG URLs are derived from `manifest.json` — do not edit routing by hand.
+
+## Page quality bar
+
+- Motion must **explain the mechanism** (not decoration). Prefer **Motion** (`motion/react`) or **GSAP**; SVG/canvas OK.
+- Smooth easing, crisp typography, mobile-first layout.
+- `prefers-reduced-motion`: static or simplified demo, no disorientation.
+- Keyboard/touch accessible controls; labels on inputs.
+- **No runtime network calls**; bundle dependencies only.
+- Keep pages fast on mobile; demo islands may exceed 150KB if the library earns it.
+
+## Shell hooks
+
+Term pages use `TermLayout.astro` (sticky header, prev/next, archive, share, seen in `localStorage` key `daily-term:seen`). No extra shell edits per term.
+
+### End-of-page CTA (automatic)
+
+`TermLayout` appends `TermCta` after your content. Every published page gets:
+
+- Copyable **agent prompt** (default derived from `entry.term`; override with `agentPrompt` on `TermLayout`)
+- Link to [https://x.com/pnewell4](https://x.com/pnewell4)
+- **Share on X** intent URL with term, page URL, and @pnewell4 (`encodeURIComponent`)
+
+Optional override in `src/terms/<slug>.astro`:
+
+```astro
+<TermLayout entry={entry} prev={prev} next={next} agentPrompt="Your custom Cursor/agent prompt here…">
+```
+
+Theme the CTA with page tokens on `body.theme-*`: `--dt-cta-accent`, `--dt-cta-border`, `--dt-cta-accent-dim`. Keep it subtle — no banner styling.
+
+## Commands
+
+```bash
+npm ci
+npm run check    # manifest, terms rules, sections, og dimensions
+npm run build    # output to dist/
+npm run preview  # local preview with base /daily-term/
+npm run terms:generate
+node scripts/generate-og.mjs <slug> "Title" "#hex"
+```
+
+## GitHub Pages
+
+`.github/workflows/pages.yml` runs on push to `main`: `npm ci`, `npm run check`, `npm run build`, `upload-pages-artifact`, `deploy-pages`.

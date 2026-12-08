@@ -1,0 +1,54 @@
+---
+import "../styles/shell.css";
+import Shell from "../components/Shell.astro";
+import ShareAndSeen from "../components/ShareAndSeen.astro";
+import TermCta from "../components/TermCta.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+  themeClass?: string;
+  /** Optional override for the copyable agent search prompt */
+  agentPrompt?: string;
+}
+
+const { entry, prev, next, themeClass = "", agentPrompt } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const canonical = new URL(`${base}t/${entry.slug}/`, Astro.site).href;
+const ogImage = new URL(`${base}t/${entry.slug}/og.png`, Astro.site).href;
+const prevHref = prev ? `${base}t/${prev.slug}/` : null;
+const nextHref = next ? `${base}t/${next.slug}/` : null;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{entry.title}</title>
+    <meta name="description" content={entry.description} />
+    <meta property="og:title" content={entry.title} />
+    <meta property="og:description" content={entry.description} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="article" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={entry.title} />
+    <meta name="twitter:description" content={entry.description} />
+    <meta name="twitter:image" content={ogImage} />
+    <link rel="canonical" href={canonical} />
+  </head>
+  <body class={`dt-term ${themeClass}`} data-dt-slug={entry.slug}>
+    <Shell entry={entry} prevHref={prevHref} nextHref={nextHref} slug={entry.slug} />
+    <slot />
+    <TermCta entry={entry} canonical={canonical} agentPrompt={agentPrompt} />
+    <ShareAndSeen
+      slug={entry.slug}
+      shareUrl={canonical}
+      shareTitle={entry.title}
+      shareText={entry.description}
+    />
+  </body>
+</html>

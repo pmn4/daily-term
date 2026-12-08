@@ -1,0 +1,151 @@
+---
+import type { ManifestEntry } from "../lib/manifest";
+import { buildXIntentUrl, defaultAgentPrompt, X_PROFILE_URL } from "../lib/agentCta";
+
+interface Props {
+  entry: ManifestEntry;
+  canonical: string;
+  agentPrompt?: string;
+}
+
+const { entry, canonical, agentPrompt } = Astro.props;
+const prompt = agentPrompt?.trim() || defaultAgentPrompt(entry.term);
+const xIntent = buildXIntentUrl(entry.term, canonical);
+---
+
+<aside id="dt-cta" class="dt-cta" aria-labelledby="dt-cta-heading">
+  <h2 id="dt-cta-heading" class="dt-cta__heading">Try it in your repo</h2>
+  <p class="dt-cta__lede">
+    Try prompting your agent to search for instances of <strong>{entry.term}</strong> in your codebase,
+    and let me know what you find! I'm{" "}
+    <a href={X_PROFILE_URL} rel="noopener noreferrer" target="_blank">@pnewell4</a> on X.
+  </p>
+  <div class="dt-cta__prompt-wrap">
+    <pre class="dt-cta__prompt" id="dt-cta-prompt-text">{prompt}</pre>
+    <button type="button" class="dt-cta__copy" id="dt-cta-copy-btn" data-copy-target="dt-cta-prompt-text">
+      Copy agent prompt
+    </button>
+    <span class="dt-cta__copied" id="dt-cta-copied" role="status" aria-live="polite" hidden>Copied</span>
+  </div>
+  <div class="dt-cta__actions">
+    <a class="dt-cta__link" href={X_PROFILE_URL} rel="noopener noreferrer" target="_blank">
+      Follow @pnewell4
+    </a>
+    <a class="dt-cta__link dt-cta__link--post" href={xIntent} rel="noopener noreferrer" target="_blank">
+      Share on X
+    </a>
+  </div>
+</aside>
+
+<style>
+  .dt-cta {
+    max-width: 42rem;
+    margin: 2.5rem auto 3rem;
+    padding: 1.1rem 1.15rem 1.2rem;
+    border-radius: 16px;
+    border: 1px solid var(--dt-cta-border, rgba(255, 255, 255, 0.1));
+    background: var(--dt-cta-bg, rgba(255, 255, 255, 0.03));
+    color: var(--dt-cta-text, inherit);
+    font-family: var(--dt-font, system-ui, sans-serif);
+  }
+  .dt-cta__heading {
+    margin: 0 0 0.45rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  .dt-cta__lede {
+    margin: 0 0 0.85rem;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    opacity: 0.92;
+  }
+  .dt-cta__lede a {
+    color: var(--dt-cta-accent, #5eead4);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .dt-cta__prompt-wrap {
+    display: grid;
+    gap: 0.55rem;
+  }
+  .dt-cta__prompt {
+    margin: 0;
+    padding: 0.75rem 0.85rem;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+  .dt-cta__copy {
+    justify-self: start;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--dt-cta-border, rgba(255, 255, 255, 0.12));
+    background: var(--dt-cta-accent-dim, rgba(94, 234, 212, 0.1));
+    color: inherit;
+    cursor: pointer;
+  }
+  .dt-cta__copy:focus-visible {
+    outline: 2px solid var(--dt-cta-accent, #38bdf8);
+    outline-offset: 2px;
+  }
+  .dt-cta__copied {
+    font-size: 0.8rem;
+    color: var(--dt-cta-accent, #5eead4);
+    font-weight: 600;
+  }
+  .dt-cta__copied[hidden] {
+    display: none;
+  }
+  .dt-cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1rem;
+  }
+  .dt-cta__link {
+    font-size: 0.82rem;
+    text-decoration: none;
+    color: var(--dt-cta-accent, #5eead4);
+    opacity: 0.9;
+  }
+  .dt-cta__link:hover {
+    opacity: 1;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .dt-cta__link--post {
+    opacity: 0.75;
+  }
+</style>
+
+<script define:vars={{ prompt }}>
+  const btn = document.getElementById("dt-cta-copy-btn");
+  const copied = document.getElementById("dt-cta-copied");
+  btn?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      if (copied) {
+        copied.hidden = false;
+        window.setTimeout(() => {
+          copied.hidden = true;
+        }, 2200);
+      }
+    } catch {
+      if (copied) {
+        copied.textContent = "Select and copy manually";
+        copied.hidden = false;
+      }
+    }
+  });
+</script>

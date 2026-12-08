@@ -1,0 +1,29 @@
+[
+  {
+    "slug": "coyote-time",
+    "term": "Coyote Time",
+    "date": "2026-12-04",
+    "field": "games",
+    "difficulty": 1,
+    "title": "Coyote Time — grace after you leave the ledge",
+    "description": "That tiny window where a jump still counts, even though your feet left the platform."
+  },
+  {
+    "slug": "hitstop",
+    "term": "Hitstop",
+    "date": "2026-12-07",
+    "field": "games",
+    "difficulty": 1,
+    "title": "Hitstop — the freeze that sells impact",
+    "description": "A brief pause on contact so your brain registers weight, power, and consequence."
+  },
+  {
+    "slug": "impact-frame",
+    "term": "Impact Frame",
+    "date": "2026-12-08",
+    "field": "games",
+    "difficulty": 1,
+    "title": "Impact Frame — one flash, maximum punch",
+    "description": "A single inverted or white flash at the strike frame to telegraph devastation."
+  }
+]

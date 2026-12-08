@@ -1,0 +1,54 @@
+---
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry?: ManifestEntry | null;
+  prevHref?: string | null;
+  nextHref?: string | null;
+  slug?: string;
+}
+
+const { entry, prevHref, nextHref, slug = "" } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+
+<header class="dt-shell" role="banner">
+  <div class="dt-shell__inner">
+    <a class="dt-shell__brand" href={base}>
+      daily<em>-term</em>
+    </a>
+    <div class="dt-shell__meta">
+      {
+        entry ? (
+          <>
+            {entry.term} · {entry.field} · {entry.date}
+            <span class="dt-seen-dot" data-dt-seen-dot data-slug={slug} aria-label="Seen on this device" />
+          </>
+        ) : (
+          <>Archive · all published terms</>
+        )
+      }
+    </div>
+    <nav class="dt-shell__nav" aria-label="Term navigation">
+      {
+        prevHref ? (
+          <a href={prevHref}>← Prev</a>
+        ) : (
+          <span class="is-disabled" style="padding:0.4rem 0.7rem;font-size:0.82rem;opacity:0.35">← Prev</span>
+        )
+      }
+      <a href={`${base}archive/`}>Archive</a>
+      {
+        nextHref ? (
+          <a href={nextHref}>Next →</a>
+        ) : (
+          <span class="is-disabled" style="padding:0.4rem 0.7rem;font-size:0.82rem;opacity:0.35">Next →</span>
+        )
+      }
+      <button type="button" class="dt-shell__btn dt-shell__btn--share" id="dt-share-btn" data-share-title={entry?.title ?? "daily-term"}>
+        Share
+      </button>
+    </nav>
+  </div>
+</header>
+<div id="dt-toast" class="dt-toast" role="status" aria-live="polite"></div>

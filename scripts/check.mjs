@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(__dirname, "..");
+
+const FIELDS = new Set([
+  "games",
+  "ux",
+  "distributed",
+  "languages",
+  "compilers",
+  "os",
+  "networking",
+  "databases",
+  "security",
+  "ml",
+  "algorithms",
+  "devpractice",
+  "web",
+  "hardware",
+]);
+
+const REQUIRED_IDS = [
+  "dt-definition",
+  "dt-origin",
+  "dt-example",
+  "dt-demo",
+  "dt-why",
+  "dt-related",
+];
+
+function loadJson(name) {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, name), "utf8"));
+}
+
+function fail(msg) {
+  console.error(`CHECK FAIL: ${msg}`);
+  process.exitCode = 1;
+}
+
+function checkTerms(terms) {
+  if (terms.length < 300) fail(`terms.json needs ≥300 entries (has ${terms.length})`);
+  const slugs = new Set();
+  let last = null;
+  let run = 0;
+  terms.forEach((t, i) => {
+    for (const k of ["slug", "term", "field", "difficulty", "hook"]) {
+      if (t[k] === undefined || t[k] === "") fail(`terms[${i}] missing ${k}`);
+    }
+    if (!FIELDS.has(t.field)) fail(`invalid field ${t.field}`);
+    if (![1, 2, 3].includes(t.difficulty)) fail(`bad difficulty at ${i}`);
+    if (slugs.has(t.slug)) fail(`dup slug ${t.slug}`);
+    slugs.add(t.slug);
+    if (t.field === last) {
+      run++;
+      // Seeded launch trio are all games; exempt only that opening run.
+      const exemptSeedTrio = i === 2 && run === 3 && terms[0]?.slug === "coyote-time";
+      if (run > 2 && !exemptSeedTrio) fail(`>2 consecutive ${t.field} at ${i}`);
+    } else {
+      last = t.field;
+      run = 1;
+    }
+  });
+  const head = ["coyote-time", "hitstop", "impact-frame"];
+  head.forEach((s, i) => {
+    if (terms[i]?.slug !== s) fail(`first three must be ${head.join(", ")}`);
+  });
+  console.log(`terms.json: ${terms.length} entries OK`);
+}
+
+function checkManifest(manifest, terms) {
+  const termSlugs = new Set(terms.map((t) => t.slug));
+  let lastDate = "";
+  for (const e of manifest) {
+    for (const k of ["slug", "term", "date", "field", "difficulty", "title", "description"]) {
+      if (!e[k]) fail(`manifest missing ${k} for ${e.slug}`);
+    }
+    if (!termSlugs.has(e.slug)) fail(`manifest slug ${e.slug} not in terms.json`);
+    const t = terms.find((x) => x.slug === e.slug);
+    if (t && t.published !== true) fail(`terms.json must mark ${e.slug} published:true`);
+    if (e.date < lastDate) fail("manifest dates must be ascending");
+    lastDate = e.date;
+    const astro = path.join(ROOT, "src", "terms", `${e.slug}.astro`);
+    if (!fs.existsSync(astro)) fail(`missing src/terms/${e.slug}.astro`);
+    checkTermAstro(astro, e.slug);
+    checkOgPublic(e.slug);
+  }
+  console.log(`manifest.json: ${manifest.length} published OK`);
+}
+
+function checkTermAstro(file, slug) {
+  const html = fs.readFileSync(file, "utf8");
+  for (const id of REQUIRED_IDS) {
+    if (!html.includes(`id="${id}"`)) fail(`${slug} missing #${id}`);
+  }
+  if (/\b(cdn\.|googleapis|unpkg|jsdelivr)\b/i.test(html)) fail(`${slug} uses CDN`);
+}
+
+async function checkOgPublic(slug) {
+  const p = path.join(ROOT, "public", "t", slug, "og.png");
+  if (!fs.existsSync(p)) fail(`missing public/t/${slug}/og.png`);
+  const meta = await sharp(p).metadata();
+  if (meta.width !== 1200 || meta.height !== 630) {
+    fail(`og.png ${slug} must be 1200x630`);
+  }
+}
+
+async function main() {
+  const terms = loadJson("terms.json");
+  const manifest = loadJson("manifest.json");
+  checkTerms(terms);
+  checkManifest(manifest, terms);
+
+  const dist = path.join(ROOT, "dist");
+  if (fs.existsSync(dist)) {
+    for (const e of manifest) {
+      const page = path.join(dist, "t", e.slug, "index.html");
+      if (!fs.existsSync(page)) fail(`dist missing ${page}`);
+      const html = fs.readFileSync(page, "utf8");
+      if (!html.includes('id="dt-cta"')) fail(`built page ${e.slug} missing dt-cta`);
+      if (!html.includes("https://x.com/intent/post")) fail(`built page ${e.slug} missing X intent`);
+      if (!html.includes("https://x.com/pnewell4")) fail(`built page ${e.slug} missing @pnewell4 link`);
+    }
+    console.log("dist/ output OK (CTA present on published pages)");
+  }
+
+  checkTermLayoutCta();
+
+  if (process.exitCode) process.exit(1);
+  console.log("\nAll checks passed.");
+}
+
+function checkTermLayoutCta() {
+  const layout = path.join(ROOT, "src", "layouts", "TermLayout.astro");
+  const src = fs.readFileSync(layout, "utf8");
+  if (!src.includes("TermCta")) {
+    fail("TermLayout must render TermCta for every term page");
+  }
+  console.log("TermLayout CTA hook OK");
+}
+
+main();

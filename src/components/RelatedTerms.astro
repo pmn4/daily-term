@@ -1,0 +1,76 @@
+---
+import { isPublished } from "../lib/manifest";
+
+interface Related {
+  slug?: string;
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  items: Related[];
+}
+
+const { items } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+
+<section class="dt-related" id="dt-related" aria-labelledby="dt-related-heading">
+  <h2 id="dt-related-heading">Related</h2>
+  <ul>
+    {
+      items.map((item) => {
+        const internal = item.slug && isPublished(item.slug) ? `${base}t/${item.slug}/` : null;
+        const href = item.href ?? internal;
+        return (
+          <li>
+            {href ? (
+              <a href={href} target={item.href ? "_blank" : undefined} rel={item.href ? "noopener noreferrer" : undefined}>
+                {item.label}{item.href ? " ↗" : ""}
+              </a>
+            ) : (
+              <span>{item.label}</span>
+            )}
+          </li>
+        );
+      })
+    }
+  </ul>
+</section>
+
+<style>
+  .dt-related {
+    margin-top: 2.5rem;
+  }
+  .dt-related h2 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    opacity: 0.65;
+    margin-bottom: 0.75rem;
+  }
+  .dt-related ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .dt-related a {
+    display: inline-block;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    text-decoration: none;
+    color: inherit;
+    font-size: 0.9rem;
+    transition:
+      border-color 0.2s ease,
+      background 0.2s ease;
+  }
+  .dt-related a:hover {
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.05);
+  }
+</style>

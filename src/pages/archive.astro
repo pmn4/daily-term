@@ -1,0 +1,138 @@
+---
+import "../styles/shell.css";
+import Shell from "../components/Shell.astro";
+import ShareAndSeen from "../components/ShareAndSeen.astro";
+import { published } from "../lib/manifest";
+import terms from "../../terms.json";
+
+const base = import.meta.env.BASE_URL;
+const bySlug = Object.fromEntries(terms.map((t) => [t.slug, t]));
+const rows = [...published].sort((a, b) => b.date.localeCompare(a.date));
+const canonical = new URL(`${base}archive/`, Astro.site).href;
+const ogImage = new URL(`${base}og/archive.png`, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Archive — daily-term</title>
+    <meta name="description" content="Every published daily-term explainer." />
+    <meta property="og:title" content="Archive — daily-term" />
+    <meta property="og:description" content="Animated CS term explainers, newest first." />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href={canonical} />
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #07090f;
+        color: #e2e8f0;
+      }
+      .archive {
+        max-width: 42rem;
+        margin: 0 auto;
+        padding: 1.5rem 1.1rem 4rem;
+      }
+      h1 {
+        font-size: clamp(1.75rem, 4vw, 2.25rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.35rem;
+      }
+      .lead {
+        color: #94a3b8;
+        margin: 0 0 1.5rem;
+        line-height: 1.5;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      li {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      a.row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.5rem;
+        align-items: center;
+        padding: 0.95rem 0;
+        color: inherit;
+        text-decoration: none;
+      }
+      a.row:hover .term {
+        color: #5eead4;
+      }
+      .term {
+        font-weight: 650;
+        transition: color 0.2s ease;
+      }
+      .meta {
+        font-size: 0.8rem;
+        color: #64748b;
+        margin-top: 0.15rem;
+      }
+      .hook {
+        grid-column: 1 / -1;
+        font-size: 0.85rem;
+        color: #94a3b8;
+        margin-top: 0.15rem;
+      }
+      .seen {
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 50%;
+        background: transparent;
+      }
+      .seen[data-seen="true"] {
+        background: #5eead4;
+        box-shadow: 0 0 12px rgba(94, 234, 212, 0.8);
+      }
+    </style>
+  </head>
+  <body data-dt-slug="archive">
+    <Shell entry={null} prevHref={null} nextHref={null} slug="" />
+    <main class="archive">
+      <h1>Archive</h1>
+      <p class="lead">Newest first. Teal dots mean you opened a term on this device.</p>
+      <ul>
+        {
+          rows.map((e) => (
+            <li data-archive-slug={e.slug}>
+              <a class="row" href={`${base}t/${e.slug}/`}>
+                <div>
+                  <div class="term">{e.term}</div>
+                  <div class="meta">
+                    {e.date} · {e.field} · difficulty {e.difficulty}
+                  </div>
+                  <div class="hook">{bySlug[e.slug]?.hook ?? e.description}</div>
+                </div>
+                <span class="seen" data-archive-seen aria-hidden="true" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </main>
+    <ShareAndSeen slug="archive" shareUrl={canonical} shareTitle="daily-term archive" shareText="" />
+    <script>
+      const SEEN_STORAGE_KEY = "daily-term:seen";
+      let map = {};
+      try {
+        map = JSON.parse(localStorage.getItem(SEEN_STORAGE_KEY) || "{}");
+      } catch {
+        /* empty */
+      }
+      document.querySelectorAll("[data-archive-slug]").forEach((li) => {
+        const slug = li.getAttribute("data-archive-slug");
+        if (slug && map[slug]) {
+          li.querySelector("[data-archive-seen]")?.setAttribute("data-seen", "true");
+        }
+      });
+    </script>
+  </body>
+</html>

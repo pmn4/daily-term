@@ -1,4 +1,4 @@
-/** Shared island UI chrome — font inheritance and tap targets. ~Nas (probably) */
+/** Shared island UI chrome — font inheritance and tap targets. */
 export const demoChromeCss = `
   .dt-demo-root {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

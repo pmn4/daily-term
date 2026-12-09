@@ -442,6 +442,12 @@ async function checkCapTheoremInteractions(page, width, height) {
 
   await page.locator("label.dt-toggle").filter({ hasText: "Network partition" }).click();
   await page.waitForTimeout(350);
+  const poseBeforeCpWrite = await page.evaluate(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapPose ?? ""
+  );
+  if (poseBeforeCpWrite === "idle") {
+    fail(`cap-theorem @ ${width}px: idle/checkmark pose must not show while partitioned (got ${poseBeforeCpWrite})`);
+  }
   await writeBtn.click();
   await page.waitForFunction(
     () => {
@@ -472,6 +478,31 @@ async function checkCapTheoremInteractions(page, width, height) {
   status = await page.locator(".cap-status").innerText();
   if (!/disagree|AP/i.test(status)) {
     fail(`cap-theorem @ ${width}px: AP write should diverge (${status})`);
+  }
+  let diverged = await page.evaluate(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapDiverged === "1"
+  );
+  let pose = await page.evaluate(() => document.querySelector("#dt-demo canvas")?.dataset.dtCapPose ?? "");
+  if (!diverged || pose !== "split") {
+    fail(`cap-theorem @ ${width}px: AP first write should show diverged split pose (diverged=${diverged}, pose=${pose})`);
+  }
+
+  await writeBtn.click();
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector("#dt-demo canvas");
+      return c?.dataset.dtCapVerA === "3" && c?.dataset.dtCapVerB === "1";
+    },
+    { timeout: 8000 }
+  );
+  diverged = await page.evaluate(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapDiverged === "1"
+  );
+  pose = await page.evaluate(() => document.querySelector("#dt-demo canvas")?.dataset.dtCapPose ?? "");
+  if (!diverged || pose !== "split") {
+    fail(
+      `cap-theorem @ ${width}px: AP second write must stay diverged with split pose (diverged=${diverged}, pose=${pose})`
+    );
   }
 
   await resetBtn.click();

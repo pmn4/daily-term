@@ -75,4 +75,4 @@ node scripts/generate-og.mjs <slug> "Title" "#hex"
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` runs on push to `main`: `npm ci`, `npm run check`, `npm run build`, `upload-pages-artifact`, `deploy-pages`.
+`.github/workflows/pages.yml` runs on **push to `main` and on pull requests**: `npm ci`, `npm run check`, `npm run build`, `npx playwright install chromium`, `npm run check:visual`. On push to `main` only, it also `upload-pages-artifact` and `deploy-pages`.

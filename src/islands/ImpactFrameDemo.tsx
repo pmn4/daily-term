@@ -38,7 +38,7 @@ type FramePose = {
   shake: number;
 };
 
-/** Per-frame samurai pose — same sprite can move via transforms so every step reads. ~Nas (probably) */
+/** Per-frame samurai pose — same sprite can move via transforms so every step reads. */
 function poseForFrame(frame: number, flashOn: boolean): FramePose {
   const ink = (p: Partial<FramePose> & Pick<FramePose, "sprite">): FramePose => ({
     bg: "inkwash",

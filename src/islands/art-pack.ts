@@ -1,4 +1,4 @@
-/** Illustrated art pack loader + canvas draw helpers. ~Nas (probably) */
+/** Illustrated art pack loader + canvas draw helpers. */
 
 export type ArtAnchor = { x: number; y: number };
 

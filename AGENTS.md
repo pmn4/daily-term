@@ -61,6 +61,14 @@ Optional override in `src/terms/<slug>.astro`:
 
 Theme the CTA with page tokens on `body.theme-*`: `--dt-cta-accent`, `--dt-cta-border`, `--dt-cta-accent-dim`. Keep it subtle — no banner styling.
 
+### Page feedback link (automatic)
+
+`TermLayout` also renders `TermFeedback` below the CTA on every published term page:
+
+- **Suggest a fix** opens a new tab to the `feedback.yml` GitHub issue form with `title=[<slug>] `, plus URL-encoded `term`, live `page` (`https://pmn4.github.io/daily-term/t/<slug>/`), and manifest `date`.
+- Issue bodies should lead with the live **page URL** when filing manually or from merge commits.
+- Requires the repo `feedback` label (create in GitHub if missing).
+
 ## Commands
 
 ```bash

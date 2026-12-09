@@ -137,6 +137,20 @@
     visibility 0s;
 }
 
+@media (max-width: 559px) {
+  .dt-toast {
+    bottom: auto;
+    top: 3.6rem;
+    left: auto;
+    right: 0.65rem;
+    transform: translateY(calc(-100% - 16px));
+    max-width: min(18rem, calc(100vw - 1.3rem));
+  }
+  .dt-toast[data-show="true"] {
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dt-toast {
     transition: none;

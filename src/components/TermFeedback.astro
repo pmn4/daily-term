@@ -1,0 +1,65 @@
+---
+import type { ManifestEntry } from "../lib/manifest";
+import { buildFeedbackIssueUrl, liveTermPageUrl } from "../lib/feedbackIssue";
+
+interface Props {
+  entry: ManifestEntry;
+}
+
+const { entry } = Astro.props;
+const feedbackHref = buildFeedbackIssueUrl(entry);
+const pageUrl = liveTermPageUrl(entry.slug);
+---
+
+<p class="dt-feedback">
+  <a
+    id="dt-feedback-link"
+    class="dt-feedback__link"
+    href={feedbackHref}
+    target="_blank"
+    rel="noopener noreferrer"
+    data-term={entry.slug}
+    data-page={pageUrl}
+  >
+    Suggest a fix
+  </a>
+</p>
+
+<style>
+  .dt-feedback {
+    width: 100%;
+    max-width: 40rem;
+    margin: -1.75rem auto 2.5rem;
+    padding: 0 0.15rem;
+    text-align: center;
+    font-family: var(--dt-font, system-ui, sans-serif);
+  }
+  .dt-feedback__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--dt-cta-accent, #94a3b8);
+    opacity: 0.85;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--dt-cta-border, rgba(148, 163, 184, 0.45));
+  }
+  .dt-feedback__link:hover {
+    opacity: 1;
+  }
+  .dt-feedback__link:focus-visible {
+    outline: 2px solid var(--dt-cta-accent, #38bdf8);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  @media (max-width: 559px) {
+    .dt-feedback {
+      margin: -1.25rem auto 2rem;
+    }
+  }
+</style>

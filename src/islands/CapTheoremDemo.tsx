@@ -223,7 +223,8 @@ function reportCapDemoMetrics(
   nodeB: ReplicaState,
   stageUnion: SpriteBounds | null,
   hudTop: number,
-  poseFile: string
+  poseFile: string,
+  partitionOn: boolean
 ) {
   canvas.dataset.dtCapNodeA = nodeA.label;
   canvas.dataset.dtCapNodeB = nodeB.label;
@@ -231,6 +232,7 @@ function reportCapDemoMetrics(
   canvas.dataset.dtCapVerB = String(nodeB.version);
   canvas.dataset.dtCapDiverged = replicasDiverged(nodeA, nodeB) ? "1" : "0";
   canvas.dataset.dtCapPose = poseFile.replace("replica-", "").replace(".webp", "");
+  canvas.dataset.dtCapPartition = partitionOn ? "1" : "0";
   if (stageUnion) {
     const overlap = stageUnion.bottom > hudTop - 2;
     canvas.dataset.dtCapHudOverlap = overlap ? "1" : "0";
@@ -286,7 +288,7 @@ export default function CapTheoremDemo() {
     });
   }, []);
 
-  const resetCluster = useCallback(() => {
+  const syncSimToManifest = useCallback(() => {
     const s = sim.current;
     s.nodeA = { label: "berry", version: 1 };
     s.nodeB = { label: "berry", version: 1 };
@@ -294,12 +296,20 @@ export default function CapTheoremDemo() {
     s.conflict = 0;
     s.pendingWrite = false;
     s.writeFlash = 0;
-    setStatus(partition ? "Partition up — pick CP or AP, then try a write." : "Replicas agree — reads are consistent.");
-  }, [partition]);
+  }, []);
 
   useEffect(() => {
-    resetCluster();
-  }, [partition, mode, resetCluster]);
+    syncSimToManifest();
+    setStatus(partition ? "Partition up — pick CP or AP, then try a write." : "Replicas agree — reads are consistent.");
+  }, [partition, mode, syncSimToManifest]);
+
+  const resetCluster = useCallback(() => {
+    setPartition(false);
+    setMode("cp");
+    syncSimToManifest();
+    sim.current.partitionPulse = 0;
+    setStatus("Replicas agree — reads are consistent.");
+  }, [syncSimToManifest]);
 
   const attemptWrite = () => {
     const s = sim.current;
@@ -427,7 +437,7 @@ export default function CapTheoremDemo() {
     ctx.restore();
 
     reportStageCharacterMetrics(c, stageUnion, w, h);
-    reportCapDemoMetrics(c, s.nodeA, s.nodeB, stageUnion, layout.hudTop, poses.left);
+    reportCapDemoMetrics(c, s.nodeA, s.nodeB, stageUnion, layout.hudTop, poses.left, partition);
   }, [mode, partition, reduced]);
 
   useEffect(() => {
@@ -533,7 +543,12 @@ export default function CapTheoremDemo() {
         .cap-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
         .cap-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.4); box-shadow: 0 24px 64px rgba(15,118,110,0.28); background: #020617; }
         @media (max-width: 559px) {
-          .cap-canvas { height: min(88vw, 480px); min-height: 320px; }
+          .cap { gap: 0.4rem; }
+          .cap-controls { padding: 0.5rem 0.65rem; gap: 0.45rem; }
+          .cap-legend { font-size: 0.78rem; }
+          .cap-radio { min-height: 40px; font-size: 0.84rem; }
+          .cap-status { min-height: 2em; font-size: 0.82rem; line-height: 1.35; }
+          .cap-canvas { height: min(58vw, 268px); min-height: 220px; }
         }
       `}</style>
     </div>

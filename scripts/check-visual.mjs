@@ -464,7 +464,6 @@ async function checkCapTheoremInteractions(page, width, height) {
   await resetBtn.click();
   await page.locator("label.dt-toggle").filter({ hasText: "Network partition" }).click();
   await page.waitForTimeout(300);
-  await page.locator("label.dt-toggle").filter({ hasText: "Network partition" }).click();
   await page.getByText("AP — accept writes", { exact: false }).click();
   await page.waitForTimeout(350);
   await writeBtn.click();
@@ -510,11 +509,74 @@ async function checkCapTheoremInteractions(page, width, height) {
     () => document.querySelector("#dt-demo canvas")?.dataset.dtCapNodeA === "berry",
     { timeout: 8000 }
   );
+
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapNodeA === "berry",
+    { timeout: CANVAS_TIMEOUT_MS }
+  );
+  await writeBtn.click();
+  await page.locator("label.dt-toggle").filter({ hasText: "Network partition" }).click();
+  await page.waitForTimeout(350);
+  await writeBtn.click();
+  await page.getByText("AP — accept writes", { exact: false }).click();
+  await page.waitForTimeout(300);
+  await writeBtn.click();
+  await resetBtn.click();
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector("#dt-demo canvas");
+      return (
+        c?.dataset.dtCapPartition === "0" &&
+        c?.dataset.dtCapPose === "idle" &&
+        c?.dataset.dtCapVerA === "1" &&
+        c?.dataset.dtCapVerB === "1" &&
+        c?.dataset.dtCapDiverged === "0"
+      );
+    },
+    { timeout: 8000 }
+  );
+  const partitionOn = await page.locator('input[aria-label="Simulate network partition"]').isChecked();
+  if (partitionOn) {
+    fail(`cap-theorem @ ${width}px: Reset must turn partition off`);
+  }
   status = await page.locator(".cap-status").innerText();
-  if (!/agree|consistent|Partition/i.test(status)) {
-    fail(`cap-theorem @ ${width}px: reset did not restore replicas (${status})`);
+  if (!/Replicas agree|reads are consistent/i.test(status)) {
+    fail(`cap-theorem @ ${width}px: Reset must restore full idle status (${status})`);
   }
 }
+
+async function checkTermFeedbackLink(page, entry) {
+  const link = page.locator("#dt-feedback-link");
+  if ((await link.count()) === 0) {
+    fail(`${entry.slug}: missing #dt-feedback-link`);
+    return;
+  }
+  const term = await link.getAttribute("data-term");
+  const pageUrl = await link.getAttribute("data-page");
+  const expectedPage = `https://pmn4.github.io/daily-term/t/${entry.slug}/`;
+  if (term !== entry.slug) {
+    fail(`${entry.slug}: feedback data-term want ${entry.slug}, got ${term}`);
+  }
+  if (pageUrl !== expectedPage) {
+    fail(`${entry.slug}: feedback data-page want ${expectedPage}, got ${pageUrl}`);
+  }
+  const href = (await link.getAttribute("href")) ?? "";
+  if (!href.includes("template=feedback.yml") && !href.includes("template%3Dfeedback.yml")) {
+    fail(`${entry.slug}: feedback href missing feedback.yml template`);
+  }
+  const termEnc = encodeURIComponent(entry.term);
+  const termPlus = entry.term.replace(/ /g, "+");
+  if (!href.includes(termEnc) && !href.includes(termPlus) && !href.includes(entry.term)) {
+    fail(`${entry.slug}: feedback href missing term query`);
+  }
+  if (!href.includes(encodeURIComponent(expectedPage)) && !href.includes(expectedPage)) {
+    fail(`${entry.slug}: feedback href missing page query`);
+  }
+}
+
+const H1_TOP_MAX_390 = 780;
 
 async function checkImpactPlayStrike(page, width, height) {
   const url = new URL("t/impact-frame/", PREVIEW_BASE).href;
@@ -589,7 +651,15 @@ async function checkPage(page, slug, width, height) {
       const tr = toast.getBoundingClientRect();
       toastPeek = tr.top < window.innerHeight && tr.bottom > window.innerHeight - 2;
     }
-    return { horizontalOverflow, titleOverflow, toastPeek, scrollWidth: doc.scrollWidth, innerWidth: window.innerWidth };
+    const h1Top = h1 ? h1.getBoundingClientRect().top : null;
+    return {
+      horizontalOverflow,
+      titleOverflow,
+      toastPeek,
+      scrollWidth: doc.scrollWidth,
+      innerWidth: window.innerWidth,
+      h1Top,
+    };
   });
 
   if (layout.horizontalOverflow) {
@@ -597,6 +667,9 @@ async function checkPage(page, slug, width, height) {
   }
   if (layout.titleOverflow) fail(`${slug} @ ${width}px: hero h1 overflows .term-hero__copy column`);
   if (layout.toastPeek) fail(`${slug} @ ${width}px: hidden #dt-toast visible in viewport`);
+  if (width === 390 && height >= 844 && layout.h1Top != null && layout.h1Top > H1_TOP_MAX_390) {
+    fail(`${slug} @ 390x844: h1 top ${layout.h1Top.toFixed(1)}px exceeds ${H1_TOP_MAX_390}px`);
+  }
 }
 
 async function main() {
@@ -630,6 +703,16 @@ async function main() {
     for (const w of CHAR_CHECK_WIDTHS) {
       const page = await context.newPage();
       await checkTermH1Font(page, entry.slug, w);
+      await page.close().catch(() => {});
+    }
+    {
+      const page = await context.newPage();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(new URL(`t/${entry.slug}/`, PREVIEW_BASE).href, {
+        waitUntil: "domcontentloaded",
+        timeout: PAGE_TIMEOUT_MS,
+      });
+      await checkTermFeedbackLink(page, entry);
       await page.close().catch(() => {});
     }
   }

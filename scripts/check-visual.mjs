@@ -394,6 +394,97 @@ async function checkImpactFrameMotion(page) {
   }
 }
 
+async function checkCapTheoremInteractions(page, width, height) {
+  const url = new URL("t/cap-theorem/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapNodeA === "berry",
+    { timeout: CANVAS_TIMEOUT_MS }
+  );
+
+  const writeBtn = page.getByRole("button", { name: /Write update/i });
+  const resetBtn = page.getByRole("button", { name: /Reset replicas/i });
+  try {
+    await writeBtn.waitFor({ state: "visible", timeout: 8000 });
+    await resetBtn.waitFor({ state: "visible", timeout: 3000 });
+  } catch {
+    fail(`cap-theorem @ ${width}px: Write/Reset buttons not visible (React component name bug?)`);
+    return;
+  }
+
+  const hudOverlap = await page.evaluate(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapHudOverlap ?? ""
+  );
+  if (hudOverlap === "1") {
+    fail(`cap-theorem @ ${width}px: on-canvas status HUD overlaps replica feet`);
+  }
+
+  await writeBtn.click();
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector("#dt-demo canvas");
+      return c?.dataset.dtCapNodeA === "citrus" && c?.dataset.dtCapNodeB === "citrus";
+    },
+    { timeout: 8000 }
+  );
+  let status = await page.locator(".cap-status").innerText();
+  if (!/citrus|replicated/i.test(status)) {
+    fail(`cap-theorem @ ${width}px: no-partition write did not update status (${status})`);
+  }
+
+  await resetBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapNodeA === "berry",
+    { timeout: 8000 }
+  );
+
+  await page.locator("label.dt-toggle").filter({ hasText: "Network partition" }).click();
+  await page.waitForTimeout(350);
+  await writeBtn.click();
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector("#dt-demo canvas");
+      return c?.dataset.dtCapNodeA === "berry" && c?.dataset.dtCapNodeB === "berry";
+    },
+    { timeout: 8000 }
+  );
+  status = await page.locator(".cap-status").innerText();
+  if (!/blocked|CP/i.test(status)) {
+    fail(`cap-theorem @ ${width}px: CP write should stay on berry (${status})`);
+  }
+
+  await resetBtn.click();
+  await page.locator("label.dt-toggle").filter({ hasText: "Network partition" }).click();
+  await page.waitForTimeout(300);
+  await page.locator("label.dt-toggle").filter({ hasText: "Network partition" }).click();
+  await page.getByText("AP — accept writes", { exact: false }).click();
+  await page.waitForTimeout(350);
+  await writeBtn.click();
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector("#dt-demo canvas");
+      return c?.dataset.dtCapNodeA === "citrus" && c?.dataset.dtCapNodeB === "berry";
+    },
+    { timeout: 8000 }
+  );
+  status = await page.locator(".cap-status").innerText();
+  if (!/disagree|AP/i.test(status)) {
+    fail(`cap-theorem @ ${width}px: AP write should diverge (${status})`);
+  }
+
+  await resetBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapNodeA === "berry",
+    { timeout: 8000 }
+  );
+  status = await page.locator(".cap-status").innerText();
+  if (!/agree|consistent|Partition/i.test(status)) {
+    fail(`cap-theorem @ ${width}px: reset did not restore replicas (${status})`);
+  }
+}
+
 async function checkImpactPlayStrike(page, width, height) {
   const url = new URL("t/impact-frame/", PREVIEW_BASE).href;
   await page.setViewportSize({ width, height });
@@ -535,6 +626,12 @@ async function main() {
     const impPlay = await context.newPage();
     await checkImpactPlayStrike(impPlay, w, w === 390 ? 844 : 900);
     await impPlay.close().catch(() => {});
+  }
+
+  for (const w of CHAR_CHECK_WIDTHS) {
+    const capPage = await context.newPage();
+    await checkCapTheoremInteractions(capPage, w, w === 390 ? 844 : 900);
+    await capPage.close().catch(() => {});
   }
 
   await browser.close().catch(() => {});

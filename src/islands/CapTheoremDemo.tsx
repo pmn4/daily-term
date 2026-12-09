@@ -15,6 +15,8 @@ import {
 } from "./art-pack";
 
 const SLUG = "cap-theorem";
+const HUD_HEIGHT = 54;
+const HUD_MARGIN = 10;
 
 type CapMode = "cp" | "ap";
 
@@ -29,7 +31,6 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, 
   ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
 }
 
-/** Sync beam + conflict markers — motion in code, not baked into art. ~Nas (probably) */
 function drawSyncBeam(
   ctx: CanvasRenderingContext2D,
   x1: number,
@@ -70,17 +71,19 @@ function drawConflictGlyphs(
   leftX: number,
   rightX: number,
   y: number,
-  strength: number
+  strength: number,
+  nodeA: ReplicaState,
+  nodeB: ReplicaState
 ) {
   if (strength <= 0.05) return;
   ctx.save();
   ctx.globalAlpha = Math.min(1, strength);
-  ctx.font = "bold 14px ui-monospace, monospace";
+  ctx.font = "bold 13px ui-monospace, monospace";
   ctx.textAlign = "center";
   ctx.fillStyle = "#fda4af";
-  ctx.fillText("v2 · apple", leftX, y - 48);
+  ctx.fillText(`v${nodeA.version} · ${nodeA.label}`, leftX, y - 48);
   ctx.fillStyle = "#7dd3fc";
-  ctx.fillText("v2 · mango", rightX, y - 48);
+  ctx.fillText(`v${nodeB.version} · ${nodeB.label}`, rightX, y - 48);
   ctx.strokeStyle = "#fb923c";
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -89,6 +92,49 @@ function drawConflictGlyphs(
   ctx.lineTo((leftX + rightX) / 2 - 14, y - 42);
   ctx.closePath();
   ctx.stroke();
+  ctx.restore();
+}
+
+/** Narrow center-only partition — keeps robot sprites visible on both sides. */
+function drawPartitionWall(
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  topY: number,
+  bottomY: number,
+  pulse: number,
+  phase: number,
+  reduced: boolean
+) {
+  const gapW = 14 + pulse * 6;
+  ctx.save();
+  const grad = ctx.createLinearGradient(centerX - gapW, 0, centerX + gapW, 0);
+  grad.addColorStop(0, "rgba(251,146,60,0)");
+  grad.addColorStop(0.35, "rgba(251,191,36,0.85)");
+  grad.addColorStop(0.5, "rgba(254,243,199,0.95)");
+  grad.addColorStop(0.65, "rgba(251,191,36,0.85)");
+  grad.addColorStop(1, "rgba(251,146,60,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(centerX - gapW, topY, gapW * 2, bottomY - topY);
+
+  ctx.strokeStyle = `rgba(45,212,191,${0.45 + pulse * 0.35})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(centerX, topY);
+  ctx.lineTo(centerX, bottomY);
+  ctx.stroke();
+
+  if (!reduced) {
+    for (let i = 0; i < 5; i++) {
+      const t = topY + ((bottomY - topY) * (i + 1)) / 6;
+      const j = Math.sin(phase * 3 + i) * 5;
+      ctx.strokeStyle = "rgba(253,224,71,0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(centerX - 4 + j, t - 8);
+      ctx.lineTo(centerX + 4 + j, t + 8);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 
@@ -119,22 +165,26 @@ function drawClient(
 function layoutNodes(pack: ArtPack, ww: number, hh: number) {
   const idle = assetByFile(pack, "replica-idle.webp");
   const marginX = ww * 0.08;
-  const floorY = hh * 0.84;
+  const floorY = hh - HUD_HEIGHT - HUD_MARGIN;
   const leftX = ww * 0.28;
   const rightX = ww * 0.72;
   const centerX = ww * 0.5;
-  if (!idle) return { scale: 0.45, floorY, leftX, rightX, centerX };
+  if (!idle) return { scale: 0.45, floorY, leftX, rightX, centerX, hudTop: hh - HUD_HEIGHT };
 
-  let scale = (hh * 0.42) / idle.img.height;
-  for (let i = 0; i < 5; i++) {
+  let scale = ((hh - HUD_HEIGHT - HUD_MARGIN - hh * 0.12) * 0.55) / idle.img.height;
+  for (let i = 0; i < 6; i++) {
     const l = spriteBounds(idle.img, idle.meta, leftX, floorY, scale);
     const r = spriteBounds(idle.img, idle.meta, rightX, floorY, scale, { flipX: true });
     const u = unionBounds(l, r);
     const wNeed = u.right - u.left;
     const hNeed = u.bottom - u.top;
-    scale = Math.min(((ww - marginX * 2) / wNeed) * scale, ((hh * 0.7) / hNeed) * scale, 0.72);
+    scale = Math.min(
+      ((ww - marginX * 2) / wNeed) * scale,
+      ((hh - HUD_HEIGHT - HUD_MARGIN - hh * 0.08) / hNeed) * scale,
+      0.72
+    );
   }
-  return { scale, floorY, leftX, rightX, centerX };
+  return { scale, floorY, leftX, rightX, centerX, hudTop: hh - HUD_HEIGHT };
 }
 
 function poseFor(
@@ -146,12 +196,50 @@ function poseFor(
   if (!partition) return { left: "replica-idle.webp", right: "replica-idle.webp" };
   if (mode === "cp") {
     return {
-      left: pending ? "replica-wait.webp" : "replica-wait.webp",
-      right: pending ? "replica-wait.webp" : "replica-wait.webp",
+      left: pending ? "replica-wait.webp" : "replica-idle.webp",
+      right: pending ? "replica-wait.webp" : "replica-idle.webp",
     };
   }
   if (diverged) return { left: "replica-split.webp", right: "replica-split.webp" };
   return { left: "replica-write.webp", right: "replica-write.webp" };
+}
+
+function reportCapDemoMetrics(
+  canvas: HTMLCanvasElement,
+  nodeA: ReplicaState,
+  nodeB: ReplicaState,
+  stageUnion: SpriteBounds | null,
+  hudTop: number
+) {
+  canvas.dataset.dtCapNodeA = nodeA.label;
+  canvas.dataset.dtCapNodeB = nodeB.label;
+  canvas.dataset.dtCapVerA = String(nodeA.version);
+  canvas.dataset.dtCapVerB = String(nodeB.version);
+  if (stageUnion) {
+    const overlap = stageUnion.bottom > hudTop - 2;
+    canvas.dataset.dtCapHudOverlap = overlap ? "1" : "0";
+  } else {
+    delete canvas.dataset.dtCapHudOverlap;
+  }
+}
+
+function MotionButtons({
+  attemptWrite,
+  resetCluster,
+}: {
+  attemptWrite: () => void;
+  resetCluster: () => void;
+}) {
+  return (
+    <div className="cap-actions">
+      <button type="button" onClick={attemptWrite}>
+        Write update
+      </button>
+      <button type="button" className="secondary" onClick={resetCluster}>
+        Reset replicas
+      </button>
+    </div>
+  );
 }
 
 export default function CapTheoremDemo() {
@@ -221,7 +309,6 @@ export default function CapTheoremDemo() {
       return;
     }
 
-    // AP: local writes succeed on each side, but replication cannot cross the partition.
     s.nodeA = { label: next, version: s.nodeA.version + 1 };
     s.nodeB = { label: s.nodeB.label, version: s.nodeB.version };
     s.syncBeam = 0;
@@ -267,9 +354,8 @@ export default function CapTheoremDemo() {
       });
       stageUnion = stageUnion ? unionBounds(stageUnion, rb) : rb;
     }
-    // Status HUD is outside character bounds — metrics use replica sprites only.
 
-    const beamY = layout.floorY - h * 0.28;
+    const beamY = layout.floorY - (h - layout.hudTop) * 0.55;
     if (!partition) {
       drawSyncBeam(ctx, layout.leftX + 40, layout.rightX - 40, beamY, s.syncBeam, !!reduced);
     } else if (mode === "cp" && !s.pendingWrite && !diverged) {
@@ -277,42 +363,44 @@ export default function CapTheoremDemo() {
     }
 
     if (partition && s.partitionPulse > 0.05) {
-      const part = assetByFile(pack, "fx-partition.webp");
-      if (part) {
-        const targetH = h * 0.55;
-        const ps = targetH / part.img.height;
-        const alpha = Math.min(0.92, 0.55 + s.partitionPulse * 0.4);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        drawSprite(ctx, part.img, part.meta, layout.centerX, layout.floorY - h * 0.12, ps);
-        ctx.restore();
-      }
+      const topY = layout.floorY - (layout.floorY - h * 0.1) * 0.85;
+      drawPartitionWall(
+        ctx,
+        layout.centerX,
+        topY,
+        layout.floorY - 6,
+        s.partitionPulse,
+        s.phase,
+        !!reduced
+      );
     }
 
     if (diverged && partition && mode === "ap") {
-      drawConflictGlyphs(ctx, layout.leftX, layout.rightX, layout.floorY, s.conflict);
+      drawConflictGlyphs(ctx, layout.leftX, layout.rightX, layout.floorY, s.conflict, s.nodeA, s.nodeB);
     }
 
-    drawClient(ctx, w * 0.08, layout.floorY - h * 0.05, s.writeFlash);
+    drawClient(ctx, w * 0.08, layout.floorY - (h - layout.hudTop) * 0.35, s.writeFlash);
 
+    const hudY = layout.hudTop;
     ctx.save();
     ctx.fillStyle = "rgba(6,12,20,0.72)";
-    ctx.fillRect(12, h - 62, w - 24, 50);
+    ctx.fillRect(12, hudY, w - 24, HUD_HEIGHT);
     ctx.strokeStyle = "rgba(45,212,191,0.35)";
-    ctx.strokeRect(12, h - 62, w - 24, 50);
+    ctx.strokeRect(12, hudY, w - 24, HUD_HEIGHT);
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "600 12px ui-monospace, monospace";
-    ctx.fillText(`Node A: ${s.nodeA.label} @v${s.nodeA.version}`, 22, h - 38);
-    ctx.fillText(`Node B: ${s.nodeB.label} @v${s.nodeB.version}`, 22, h - 20);
+    ctx.fillText(`Node A: ${s.nodeA.label} @v${s.nodeA.version}`, 22, hudY + 22);
+    ctx.fillText(`Node B: ${s.nodeB.label} @v${s.nodeB.version}`, 22, hudY + 40);
     if (partition) {
       ctx.fillStyle = mode === "cp" ? "#6ee7b7" : "#fcd34d";
       ctx.textAlign = "right";
-      ctx.fillText(mode === "cp" ? "CP · consistency" : "AP · availability", w - 22, h - 28);
+      ctx.fillText(mode === "cp" ? "CP · consistency" : "AP · availability", w - 22, hudY + 32);
       ctx.textAlign = "left";
     }
     ctx.restore();
 
     reportStageCharacterMetrics(c, stageUnion, w, h);
+    reportCapDemoMetrics(c, s.nodeA, s.nodeB, stageUnion, layout.hudTop);
   }, [mode, partition, reduced]);
 
   useEffect(() => {
@@ -392,7 +480,7 @@ export default function CapTheoremDemo() {
             AP — accept writes (stay available)
           </label>
         </fieldset>
-        <motionButtons attemptWrite={attemptWrite} resetCluster={resetCluster} />
+        <MotionButtons attemptWrite={attemptWrite} resetCluster={resetCluster} />
       </div>
       <p className="cap-status" aria-live="polite">
         {status}
@@ -414,25 +502,6 @@ export default function CapTheoremDemo() {
           .cap-canvas { height: min(88vw, 480px); min-height: 320px; }
         }
       `}</style>
-    </div>
-  );
-}
-
-function motionButtons({
-  attemptWrite,
-  resetCluster,
-}: {
-  attemptWrite: () => void;
-  resetCluster: () => void;
-}) {
-  return (
-    <div className="cap-actions">
-      <button type="button" onClick={attemptWrite}>
-        Write update
-      </button>
-      <button type="button" className="secondary" onClick={resetCluster}>
-        Reset replicas
-      </button>
     </div>
   );
 }

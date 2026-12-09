@@ -3,6 +3,7 @@
     "slug": "coyote-time",
     "term": "Coyote Time",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "Jump after leaving the ledge — the game gives you a few forgiving frames.",
     "published": true
@@ -11,6 +12,7 @@
     "slug": "hitstop",
     "term": "Hitstop",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "Combat freezes for a beat so impacts feel heavy.",
     "published": true
@@ -19,6 +21,7 @@
     "slug": "impact-frame",
     "term": "Impact Frame",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "One inverted flash frame sells the moment of contact.",
     "published": true
@@ -27,6 +30,7 @@
     "slug": "cap-theorem",
     "term": "CAP Theorem",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 2,
     "hook": "Pick two of consistency, availability, partition tolerance.",
     "published": true
@@ -35,6 +39,7 @@
     "slug": "lexer",
     "term": "Lexer",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 2,
     "hook": "Characters become tokens.",
     "published": false
@@ -43,6 +48,7 @@
     "slug": "parser",
     "term": "Parser",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 2,
     "hook": "Tokens become a tree that means something.",
     "published": false
@@ -51,6 +57,7 @@
     "slug": "eventual-consistency",
     "term": "Eventual Consistency",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 2,
     "hook": "Replicas agree later if you can wait.",
     "published": false
@@ -59,6 +66,7 @@
     "slug": "fitts-law",
     "term": "Fitts's Law",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Bigger, closer targets are faster to hit.",
     "published": false
@@ -67,6 +75,7 @@
     "slug": "hicks-law",
     "term": "Hick's Law",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "More choices slow the decision.",
     "published": false
@@ -75,6 +84,7 @@
     "slug": "raft",
     "term": "Raft",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 3,
     "hook": "Leader election with a log everyone replays.",
     "published": false
@@ -83,6 +93,7 @@
     "slug": "ast",
     "term": "Abstract Syntax Tree",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 2,
     "hook": "Syntax stripped to structure.",
     "published": false
@@ -91,6 +102,7 @@
     "slug": "ssa",
     "term": "Static Single Assignment",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Each variable written once — optimizer paradise.",
     "published": false
@@ -99,6 +111,7 @@
     "slug": "paxos",
     "term": "Paxos",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 3,
     "hook": "Classic consensus for choosy acceptors.",
     "published": false
@@ -107,6 +120,7 @@
     "slug": "affordance",
     "term": "Affordance",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "The button looks pushable because it is.",
     "published": false
@@ -115,6 +129,7 @@
     "slug": "garbage-collection",
     "term": "Garbage Collection",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 2,
     "hook": "Runtime reclaims memory you forgot about.",
     "published": false
@@ -123,6 +138,7 @@
     "slug": "reference-counting",
     "term": "Reference Counting",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 2,
     "hook": "Free when nothing points anymore.",
     "published": false
@@ -131,6 +147,7 @@
     "slug": "mental-model",
     "term": "Mental Model",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "What users think your system does.",
     "published": false
@@ -139,6 +156,7 @@
     "slug": "gossip-protocol",
     "term": "Gossip Protocol",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 2,
     "hook": "Spread rumors until the cluster knows.",
     "published": false
@@ -147,6 +165,7 @@
     "slug": "register-allocation",
     "term": "Register Allocation",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Fit infinite variables into finite registers.",
     "published": false
@@ -155,6 +174,7 @@
     "slug": "semantic-html",
     "term": "Semantic HTML",
     "field": "web",
+    "category": "web",
     "difficulty": 1,
     "hook": "Tags that mean something, not just `<div>` soup.",
     "published": false
@@ -163,6 +183,7 @@
     "slug": "least-privilege",
     "term": "Least Privilege",
     "field": "security",
+    "category": "security",
     "difficulty": 1,
     "hook": "Give keys to one door, not the building.",
     "published": false
@@ -171,6 +192,7 @@
     "slug": "big-o",
     "term": "Big-O Notation",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 1,
     "hook": "How cost grows when input grows.",
     "published": false
@@ -179,6 +201,7 @@
     "slug": "cpu-cache",
     "term": "CPU Cache",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 2,
     "hook": "SRAM tiers hiding DRAM latency.",
     "published": false
@@ -187,6 +210,7 @@
     "slug": "cache-line",
     "term": "Cache Line",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 2,
     "hook": "64-byte block that coherence tracks.",
     "published": false
@@ -195,6 +219,7 @@
     "slug": "binary-search",
     "term": "Binary Search",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 1,
     "hook": "Halve the sorted space each step.",
     "published": false
@@ -203,6 +228,7 @@
     "slug": "defense-in-depth",
     "term": "Defense in Depth",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Layers so one breach isn't game over.",
     "published": false
@@ -211,6 +237,7 @@
     "slug": "csp",
     "term": "Content Security Policy",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Allow-list that blocks injected scripts.",
     "published": false
@@ -219,6 +246,7 @@
     "slug": "instruction-scheduling",
     "term": "Instruction Scheduling",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Reorder for pipelines and stalls.",
     "published": false
@@ -227,6 +255,7 @@
     "slug": "vector-clock",
     "term": "Vector Clock",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 3,
     "hook": "Track causality without a single global clock.",
     "published": false
@@ -235,6 +264,7 @@
     "slug": "error-budget",
     "term": "Error Budget (UX)",
     "field": "ux",
+    "category": "devops-cloud",
     "difficulty": 2,
     "hook": "How much friction users tolerate before they leave.",
     "published": false
@@ -243,6 +273,7 @@
     "slug": "tail-call-optimization",
     "term": "Tail Call Optimization",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 3,
     "hook": "Reuse stack frames on tail recursion.",
     "published": false
@@ -251,6 +282,7 @@
     "slug": "input-buffering",
     "term": "Input Buffering",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Your button press waits in line for the next frame.",
     "published": false
@@ -259,6 +291,7 @@
     "slug": "acid",
     "term": "ACID",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Transactions that don't half-commit in public.",
     "published": false
@@ -267,6 +300,7 @@
     "slug": "gradient-descent",
     "term": "Gradient Descent",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Walk downhill on the loss landscape.",
     "published": false
@@ -275,6 +309,7 @@
     "slug": "context-switch",
     "term": "Context Switch",
     "field": "os",
+    "category": "concurrency",
     "difficulty": 2,
     "hook": "Swap CPU state between threads.",
     "published": false
@@ -283,6 +318,7 @@
     "slug": "tcp-handshake",
     "term": "TCP Three-Way Handshake",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "SYN, SYN-ACK, ACK — session begins.",
     "published": false
@@ -291,6 +327,7 @@
     "slug": "ci-cd",
     "term": "CI/CD",
     "field": "devpractice",
+    "category": "devops-cloud",
     "difficulty": 1,
     "hook": "Automate build, test, ship on every change.",
     "published": false
@@ -299,6 +336,7 @@
     "slug": "git-rebase",
     "term": "Git Rebase",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Replay commits on a fresher base.",
     "published": false
@@ -307,6 +345,7 @@
     "slug": "tcp-congestion",
     "term": "TCP Congestion Control",
     "field": "networking",
+    "category": "networking",
     "difficulty": 3,
     "hook": "Back off when the network says whoa.",
     "published": false
@@ -315,6 +354,7 @@
     "slug": "preemption",
     "term": "Preemption",
     "field": "os",
+    "category": "concurrency",
     "difficulty": 2,
     "hook": "Kernel pulls the clock on a hogging thread.",
     "published": false
@@ -323,6 +363,7 @@
     "slug": "backpropagation",
     "term": "Backpropagation",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 3,
     "hook": "Chain rule distributes blame to every weight.",
     "published": false
@@ -331,6 +372,7 @@
     "slug": "base",
     "term": "BASE",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Basically available, soft state, eventual consistency.",
     "published": false
@@ -339,6 +381,7 @@
     "slug": "frame-data",
     "term": "Frame Data",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Every move is a spreadsheet of start-up and recovery.",
     "published": false
@@ -347,6 +390,7 @@
     "slug": "closure",
     "term": "Closure",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 2,
     "hook": "Function plus the variables it captured.",
     "published": false
@@ -355,6 +399,7 @@
     "slug": "skeuomorphism",
     "term": "Skeuomorphism",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Digital knobs that mimic leather and chrome.",
     "published": false
@@ -363,6 +408,7 @@
     "slug": "two-phase-commit",
     "term": "Two-Phase Commit",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 3,
     "hook": "Prepare everyone, then commit — or abort.",
     "published": false
@@ -371,6 +417,7 @@
     "slug": "peephole-optimization",
     "term": "Peephole Optimization",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Tiny local rewrite windows.",
     "published": false
@@ -379,6 +426,7 @@
     "slug": "cors",
     "term": "CORS",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Browsers gate cross-origin fetches for your safety.",
     "published": false
@@ -387,6 +435,7 @@
     "slug": "zero-trust",
     "term": "Zero Trust",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Verify every request like it's from the internet.",
     "published": false
@@ -395,6 +444,7 @@
     "slug": "hash-table",
     "term": "Hash Table",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 1,
     "hook": "Key to bucket in expected O(1).",
     "published": false
@@ -403,6 +453,7 @@
     "slug": "false-sharing",
     "term": "False Sharing",
     "field": "hardware",
+    "category": "concurrency",
     "difficulty": 3,
     "hook": "Two threads ping different vars in one line.",
     "published": false
@@ -411,6 +462,7 @@
     "slug": "branch-prediction",
     "term": "Branch Prediction",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 2,
     "hook": "Guess the jump before you know.",
     "published": false
@@ -419,6 +471,7 @@
     "slug": "bloom-filter",
     "term": "Bloom Filter",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Maybe in the set, definitely not — tiny memory.",
     "published": false
@@ -427,6 +480,7 @@
     "slug": "salting",
     "term": "Password Salting",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Unique spice so rainbow tables starve.",
     "published": false
@@ -435,6 +489,7 @@
     "slug": "service-worker",
     "term": "Service Worker",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "A proxy script that can cache offline.",
     "published": false
@@ -443,6 +498,7 @@
     "slug": "dead-code-elimination",
     "term": "Dead Code Elimination",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 2,
     "hook": "Erase what can never run.",
     "published": false
@@ -451,6 +507,7 @@
     "slug": "saga",
     "term": "Saga Pattern",
     "field": "distributed",
+    "category": "architecture-design",
     "difficulty": 2,
     "hook": "Long workflows built from compensating steps.",
     "published": false
@@ -459,6 +516,7 @@
     "slug": "dark-pattern",
     "term": "Dark Pattern",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "UI that tricks more than it helps.",
     "published": false
@@ -467,6 +525,7 @@
     "slug": "monad",
     "term": "Monad",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 3,
     "hook": "Structure for sequencing effectful steps.",
     "published": false
@@ -475,6 +534,7 @@
     "slug": "i-frames",
     "term": "Invincibility Frames",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "Brief blink after damage — learn the rhythm.",
     "published": false
@@ -483,6 +543,7 @@
     "slug": "btree-index",
     "term": "B-Tree Index",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Balanced tree for range scans on disk.",
     "published": false
@@ -491,6 +552,7 @@
     "slug": "overfitting",
     "term": "Overfitting",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 1,
     "hook": "Memorize the homework, fail the exam.",
     "published": false
@@ -499,6 +561,7 @@
     "slug": "syscall",
     "term": "System Call",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 2,
     "hook": "User mode politely asks the kernel.",
     "published": false
@@ -507,6 +570,7 @@
     "slug": "udp",
     "term": "UDP",
     "field": "networking",
+    "category": "networking",
     "difficulty": 1,
     "hook": "Fire-and-forget datagrams.",
     "published": false
@@ -515,6 +579,7 @@
     "slug": "feature-flag",
     "term": "Feature Flag",
     "field": "devpractice",
+    "category": "devops-cloud",
     "difficulty": 2,
     "hook": "Ship code dark, light it up remotely.",
     "published": false
@@ -523,6 +588,7 @@
     "slug": "trunk-based-dev",
     "term": "Trunk-Based Development",
     "field": "devpractice",
+    "category": "devops-cloud",
     "difficulty": 2,
     "hook": "Small diffs straight to main.",
     "published": false
@@ -531,6 +597,7 @@
     "slug": "dns",
     "term": "DNS",
     "field": "networking",
+    "category": "networking",
     "difficulty": 1,
     "hook": "Names to IPs via distributed caches.",
     "published": false
@@ -539,6 +606,7 @@
     "slug": "virtual-memory",
     "term": "Virtual Memory",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 2,
     "hook": "Every process dreams it owns the RAM.",
     "published": false
@@ -547,6 +615,7 @@
     "slug": "regularization",
     "term": "Regularization",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Penalties that keep weights humble.",
     "published": false
@@ -555,6 +624,7 @@
     "slug": "lsm-tree",
     "term": "LSM Tree",
     "field": "databases",
+    "category": "databases",
     "difficulty": 3,
     "hook": "Batch writes, sort later — write-optimized storage.",
     "published": false
@@ -563,6 +633,7 @@
     "slug": "easing",
     "term": "Easing",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "Motion that accelerates and settles like physics wishes it did.",
     "published": false
@@ -571,6 +642,7 @@
     "slug": "functor",
     "term": "Functor",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 3,
     "hook": "Map inside a context without escaping it.",
     "published": false
@@ -579,6 +651,7 @@
     "slug": "accessibility-tree",
     "term": "Accessibility Tree",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "The semantic layer screen readers traverse.",
     "published": false
@@ -587,6 +660,7 @@
     "slug": "circuit-breaker",
     "term": "Circuit Breaker",
     "field": "distributed",
+    "category": "architecture-design",
     "difficulty": 2,
     "hook": "Stop calling a sick dependency before you are.",
     "published": false
@@ -595,6 +669,7 @@
     "slug": "constant-folding",
     "term": "Constant Folding",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 1,
     "hook": "Compute `2+2` at compile time.",
     "published": false
@@ -603,6 +678,7 @@
     "slug": "hydration",
     "term": "Hydration",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Static HTML wakes up into a live app.",
     "published": false
@@ -611,6 +687,7 @@
     "slug": "bcrypt",
     "term": "bcrypt",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Slow hash on purpose — brute force pays rent.",
     "published": false
@@ -619,6 +696,7 @@
     "slug": "consistent-hashing-algo",
     "term": "Consistent Hashing (Algorithm)",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Ring hash for minimal remapping.",
     "published": false
@@ -627,6 +705,7 @@
     "slug": "simd",
     "term": "SIMD",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 3,
     "hook": "One instruction, many numbers at once.",
     "published": false
@@ -635,6 +714,7 @@
     "slug": "pipeline-stall",
     "term": "Pipeline Stall",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 3,
     "hook": "Bubble when dependency or miss stops the line.",
     "published": false
@@ -643,6 +723,7 @@
     "slug": "dijkstra",
     "term": "Dijkstra's Algorithm",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Shortest path with non-negative edges.",
     "published": false
@@ -651,6 +732,7 @@
     "slug": "mfa",
     "term": "Multi-Factor Authentication",
     "field": "security",
+    "category": "security",
     "difficulty": 1,
     "hook": "Something you know plus something you have.",
     "published": false
@@ -659,6 +741,7 @@
     "slug": "islands-architecture",
     "term": "Islands Architecture",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Sprinkle interactivity instead of hydrating the world.",
     "published": false
@@ -667,6 +750,7 @@
     "slug": "inlining",
     "term": "Inlining",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 2,
     "hook": "Paste callee body into caller for speed.",
     "published": false
@@ -675,6 +759,7 @@
     "slug": "bulkhead",
     "term": "Bulkhead",
     "field": "distributed",
+    "category": "architecture-design",
     "difficulty": 2,
     "hook": "Isolate pools so one flood doesn't sink the ship.",
     "published": false
@@ -683,6 +768,7 @@
     "slug": "focus-ring",
     "term": "Focus Ring",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Visible proof of where keyboard input will land.",
     "published": false
@@ -691,6 +777,7 @@
     "slug": "type-inference",
     "term": "Type Inference",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 2,
     "hook": "Compiler guesses types you didn't write.",
     "published": false
@@ -699,6 +786,7 @@
     "slug": "screen-shake",
     "term": "Screen Shake",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "Camera jitter that sells explosions without hiding gameplay.",
     "published": false
@@ -707,6 +795,7 @@
     "slug": "write-ahead-log",
     "term": "Write-Ahead Log",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Durability journal before pages hit disk.",
     "published": false
@@ -715,6 +804,7 @@
     "slug": "embedding",
     "term": "Embedding",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Words and users as dense vectors in space.",
     "published": false
@@ -723,6 +813,7 @@
     "slug": "page-fault",
     "term": "Page Fault",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 2,
     "hook": "Touch a page not mapped — kernel fetches or kills.",
     "published": false
@@ -731,6 +822,7 @@
     "slug": "http2",
     "term": "HTTP/2",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "Multiplexed streams on one connection.",
     "published": false
@@ -739,6 +831,7 @@
     "slug": "code-review",
     "term": "Code Review",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Human lint for logic and taste.",
     "published": false
@@ -747,6 +840,7 @@
     "slug": "pair-programming",
     "term": "Pair Programming",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Two keyboards, one problem.",
     "published": false
@@ -755,6 +849,7 @@
     "slug": "http3-quic",
     "term": "HTTP/3 / QUIC",
     "field": "networking",
+    "category": "networking",
     "difficulty": 3,
     "hook": "UDP-based transport with built-in TLS.",
     "published": false
@@ -763,6 +858,7 @@
     "slug": "copy-on-write",
     "term": "Copy-on-Write",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 2,
     "hook": "Share pages until someone writes.",
     "published": false
@@ -771,6 +867,7 @@
     "slug": "transformer",
     "term": "Transformer",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 3,
     "hook": "Attention is all you need — parallel sequence modeling.",
     "published": false
@@ -779,6 +876,7 @@
     "slug": "mvcc",
     "term": "MVCC",
     "field": "databases",
+    "category": "databases",
     "difficulty": 3,
     "hook": "Readers don't block writers via version chains.",
     "published": false
@@ -787,6 +885,7 @@
     "slug": "particle-pooling",
     "term": "Particle Pooling",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Reuse sparks instead of spawning garbage every frame.",
     "published": false
@@ -795,6 +894,7 @@
     "slug": "sum-type",
     "term": "Sum Type",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 2,
     "hook": "This or that — tagged unions in ML and Rust.",
     "published": false
@@ -803,6 +903,7 @@
     "slug": "wcag-contrast",
     "term": "WCAG Contrast",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Text loud enough against its background.",
     "published": false
@@ -811,6 +912,7 @@
     "slug": "backpressure",
     "term": "Backpressure",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 2,
     "hook": "Slow producers when consumers choke.",
     "published": false
@@ -819,6 +921,7 @@
     "slug": "link-time-optimization",
     "term": "Link-Time Optimization",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Whole-program opts across object files.",
     "published": false
@@ -827,6 +930,7 @@
     "slug": "critical-css",
     "term": "Critical CSS",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Inline the styles needed for first paint.",
     "published": false
@@ -835,6 +939,7 @@
     "slug": "sql-injection",
     "term": "SQL Injection",
     "field": "security",
+    "category": "security",
     "difficulty": 1,
     "hook": "Untrusted input becomes query syntax.",
     "published": false
@@ -843,6 +948,7 @@
     "slug": "a-star",
     "term": "A* Search",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Heuristic guides the frontier toward the goal.",
     "published": false
@@ -851,6 +957,7 @@
     "slug": "out-of-order",
     "term": "Out-of-Order Execution",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 3,
     "hook": "CPU reorders ops while preserving semantics.",
     "published": false
@@ -859,6 +966,7 @@
     "slug": "tlb",
     "term": "Translation Lookaside Buffer",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 3,
     "hook": "Cache for virtual-to-physical mappings.",
     "published": false
@@ -867,6 +975,7 @@
     "slug": "dynamic-programming",
     "term": "Dynamic Programming",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Memoize overlapping subproblems.",
     "published": false
@@ -875,6 +984,7 @@
     "slug": "xss",
     "term": "Cross-Site Scripting",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Your site runs the attacker's script in another user's tab.",
     "published": false
@@ -883,6 +993,7 @@
     "slug": "lazy-loading",
     "term": "Lazy Loading",
     "field": "web",
+    "category": "web",
     "difficulty": 1,
     "hook": "Fetch images when they scroll into view.",
     "published": false
@@ -891,6 +1002,7 @@
     "slug": "calling-convention",
     "term": "Calling Convention",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Where args live on the stack and in registers.",
     "published": false
@@ -899,6 +1011,7 @@
     "slug": "leader-election",
     "term": "Leader Election",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 2,
     "hook": "One coordinator so writers don't duel.",
     "published": false
@@ -907,6 +1020,7 @@
     "slug": "empty-state",
     "term": "Empty State",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "What the screen says when there is nothing yet.",
     "published": false
@@ -915,6 +1029,7 @@
     "slug": "pattern-matching",
     "term": "Pattern Matching",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 2,
     "hook": "Destructure data in one expressive switch.",
     "published": false
@@ -923,6 +1038,7 @@
     "slug": "fixed-timestep",
     "term": "Fixed Timestep",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Simulate in steady slices so physics stays stable.",
     "published": false
@@ -931,6 +1047,7 @@
     "slug": "query-planner",
     "term": "Query Planner",
     "field": "databases",
+    "category": "databases",
     "difficulty": 3,
     "hook": "Optimizer picks joins and indexes for you.",
     "published": false
@@ -939,6 +1056,7 @@
     "slug": "attention",
     "term": "Attention Mechanism",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 3,
     "hook": "Soft lookup over tokens that matter.",
     "published": false
@@ -947,6 +1065,7 @@
     "slug": "inode",
     "term": "Inode",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 2,
     "hook": "Unix file metadata without the name.",
     "published": false
@@ -955,6 +1074,7 @@
     "slug": "nat",
     "term": "Network Address Translation",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "Private LAN shares one public IP.",
     "published": false
@@ -963,6 +1083,7 @@
     "slug": "technical-debt",
     "term": "Technical Debt",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Shortcuts that charge interest later.",
     "published": false
@@ -971,6 +1092,7 @@
     "slug": "refactoring",
     "term": "Refactoring",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Change structure without changing behavior.",
     "published": false
@@ -979,6 +1101,7 @@
     "slug": "bgp",
     "term": "BGP",
     "field": "networking",
+    "category": "networking",
     "difficulty": 3,
     "hook": "How the internet routes between autonomous systems.",
     "published": false
@@ -987,6 +1110,7 @@
     "slug": "file-descriptor",
     "term": "File Descriptor",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 2,
     "hook": "Integer handle to an open kernel object.",
     "published": false
@@ -995,6 +1119,7 @@
     "slug": "batch-normalization",
     "term": "Batch Normalization",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 3,
     "hook": "Stabilize activations across mini-batches.",
     "published": false
@@ -1003,6 +1128,7 @@
     "slug": "covering-index",
     "term": "Covering Index",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Index that already holds the columns you SELECT.",
     "published": false
@@ -1011,6 +1137,7 @@
     "slug": "delta-time",
     "term": "Delta Time",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "Scale movement by how late the frame actually arrived.",
     "published": false
@@ -1019,6 +1146,7 @@
     "slug": "ownership",
     "term": "Ownership (Rust)",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 3,
     "hook": "One writer or many readers, compile-time enforced.",
     "published": false
@@ -1027,6 +1155,7 @@
     "slug": "onboarding-funnel",
     "term": "Onboarding Funnel",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Steps from signup to first value.",
     "published": false
@@ -1035,6 +1164,7 @@
     "slug": "split-brain",
     "term": "Split Brain",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 3,
     "hook": "Two halves of a cluster both think they're boss.",
     "published": false
@@ -1043,6 +1173,7 @@
     "slug": "abi",
     "term": "Application Binary Interface",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Contract between compiled units.",
     "published": false
@@ -1051,6 +1182,7 @@
     "slug": "prefetch",
     "term": "Prefetch",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Hint the browser to grab the next page early.",
     "published": false
@@ -1059,6 +1191,7 @@
     "slug": "csrf",
     "term": "CSRF",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Trick a logged-in browser into mutating state.",
     "published": false
@@ -1067,6 +1200,7 @@
     "slug": "greedy-algorithm",
     "term": "Greedy Algorithm",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Local best moves; sometimes global optimal.",
     "published": false
@@ -1075,6 +1209,7 @@
     "slug": "numa",
     "term": "NUMA",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 3,
     "hook": "Memory nearer to one socket is faster.",
     "published": false
@@ -1083,6 +1218,7 @@
     "slug": "gpu-wavefront",
     "term": "GPU Wavefront",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 3,
     "hook": "Lockstep threads on a SIMD lane.",
     "published": false
@@ -1091,6 +1227,7 @@
     "slug": "divide-and-conquer",
     "term": "Divide and Conquer",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Split, solve, merge — classic recursion.",
     "published": false
@@ -1099,6 +1236,7 @@
     "slug": "tls-handshake",
     "term": "TLS Handshake",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Negotiate keys before bytes flow plain.",
     "published": false
@@ -1107,6 +1245,7 @@
     "slug": "websocket",
     "term": "WebSocket",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Full-duplex pipe over HTTP's upgrade handshake.",
     "published": false
@@ -1115,6 +1254,7 @@
     "slug": "intermediate-representation",
     "term": "Intermediate Representation",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 2,
     "hook": "Compiler's lingua franca between front and back.",
     "published": false
@@ -1123,6 +1263,7 @@
     "slug": "consistent-hashing",
     "term": "Consistent Hashing",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 2,
     "hook": "Add nodes without reshuffling the whole ring.",
     "published": false
@@ -1131,6 +1272,7 @@
     "slug": "time-to-interactive",
     "term": "Time to Interactive",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "When the page accepts input, not just paints pixels.",
     "published": false
@@ -1139,6 +1281,7 @@
     "slug": "borrow-checker",
     "term": "Borrow Checker",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 3,
     "hook": "Rust's referee for pointer lifetimes.",
     "published": false
@@ -1147,6 +1290,7 @@
     "slug": "interpolation",
     "term": "Interpolation",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Draw between last state and next so motion looks smooth.",
     "published": false
@@ -1155,6 +1299,7 @@
     "slug": "normalization",
     "term": "Normalization",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Split tables to kill update anomalies.",
     "published": false
@@ -1163,6 +1308,7 @@
     "slug": "dropout",
     "term": "Dropout",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Randomly mute neurons to generalize better.",
     "published": false
@@ -1171,6 +1317,7 @@
     "slug": "epoll",
     "term": "epoll",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 3,
     "hook": "Linux edge-triggered readiness for thousands of sockets.",
     "published": false
@@ -1179,6 +1326,7 @@
     "slug": "subnet",
     "term": "Subnet",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "IP range carved from a bigger block.",
     "published": false
@@ -1187,6 +1335,7 @@
     "slug": "unit-test",
     "term": "Unit Test",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "One function, controlled inputs, expected outputs.",
     "published": false
@@ -1195,6 +1344,7 @@
     "slug": "integration-test",
     "term": "Integration Test",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Modules together in a realistic harness.",
     "published": false
@@ -1203,6 +1353,7 @@
     "slug": "mtu",
     "term": "MTU",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "Max packet size before fragmentation.",
     "published": false
@@ -1211,6 +1362,7 @@
     "slug": "scheduler",
     "term": "CPU Scheduler",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 2,
     "hook": "Who runs next on a core.",
     "published": false
@@ -1219,6 +1371,7 @@
     "slug": "precision-recall",
     "term": "Precision and Recall",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Trade false alarms against missed catches.",
     "published": false
@@ -1227,6 +1380,7 @@
     "slug": "denormalization",
     "term": "Denormalization",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Duplicate data to read faster.",
     "published": false
@@ -1235,6 +1389,7 @@
     "slug": "state-machine",
     "term": "Game State Machine",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "Menu, play, pause — one state at a time.",
     "published": false
@@ -1243,6 +1398,7 @@
     "slug": "goroutine",
     "term": "Goroutine",
     "field": "languages",
+    "category": "concurrency",
     "difficulty": 2,
     "hook": "Lightweight thread scheduled by the Go runtime.",
     "published": false
@@ -1251,6 +1407,7 @@
     "slug": "microcopy",
     "term": "Microcopy",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Tiny words that prevent huge mistakes.",
     "published": false
@@ -1259,6 +1416,7 @@
     "slug": "crdt",
     "term": "CRDT",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 3,
     "hook": "Data structures that merge without screaming.",
     "published": false
@@ -1267,6 +1425,7 @@
     "slug": "dataflow-analysis",
     "term": "Dataflow Analysis",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Facts that flow until the lattice settles.",
     "published": false
@@ -1275,6 +1434,7 @@
     "slug": "sse",
     "term": "Server-Sent Events",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "One-way server push over plain HTTP.",
     "published": false
@@ -1283,6 +1443,7 @@
     "slug": "certificate-pinning",
     "term": "Certificate Pinning",
     "field": "security",
+    "category": "security",
     "difficulty": 3,
     "hook": "Trust only known public keys.",
     "published": false
@@ -1291,6 +1452,7 @@
     "slug": "topological-sort",
     "term": "Topological Sort",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Linear order that respects dependencies.",
     "published": false
@@ -1299,6 +1461,7 @@
     "slug": "vram",
     "term": "Video RAM",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 2,
     "hook": "Framebuffer and texture pool beside the GPU.",
     "published": false
@@ -1307,6 +1470,7 @@
     "slug": "pcie",
     "term": "PCIe",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 2,
     "hook": "High-speed peripheral bus to CPU.",
     "published": false
@@ -1315,6 +1479,7 @@
     "slug": "union-find",
     "term": "Union-Find",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Disjoint sets with near-constant merges.",
     "published": false
@@ -1323,6 +1488,7 @@
     "slug": "side-channel",
     "term": "Side-Channel Attack",
     "field": "security",
+    "category": "security",
     "difficulty": 3,
     "hook": "Leak secrets via timing, power, or cache.",
     "published": false
@@ -1331,6 +1497,7 @@
     "slug": "web-components",
     "term": "Web Components",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Custom elements with shadow DOM encapsulation.",
     "published": false
@@ -1339,6 +1506,7 @@
     "slug": "pointer-analysis",
     "term": "Pointer Analysis",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "What might alias what — conservative guesses.",
     "published": false
@@ -1347,6 +1515,7 @@
     "slug": "idempotent-consumer",
     "term": "Idempotent Consumer",
     "field": "distributed",
+    "category": "architecture-design",
     "difficulty": 2,
     "hook": "Processing twice doesn't change the outcome.",
     "published": false
@@ -1355,6 +1524,7 @@
     "slug": "persona",
     "term": "User Persona",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "A character sketch guiding design tradeoffs.",
     "published": false
@@ -1363,6 +1533,7 @@
     "slug": "channel",
     "term": "Channel",
     "field": "languages",
+    "category": "concurrency",
     "difficulty": 2,
     "hook": "CSP message pipe between goroutines.",
     "published": false
@@ -1371,6 +1542,7 @@
     "slug": "shader",
     "term": "Shader",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "GPU microprograms that paint light and distortion.",
     "published": false
@@ -1379,6 +1551,7 @@
     "slug": "sharding",
     "term": "Sharding",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Split rows across machines by key.",
     "published": false
@@ -1387,6 +1560,7 @@
     "slug": "f1-score",
     "term": "F1 Score",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Harmonic mean when classes are imbalanced.",
     "published": false
@@ -1395,6 +1569,7 @@
     "slug": "mutex",
     "term": "Mutex",
     "field": "os",
+    "category": "concurrency",
     "difficulty": 2,
     "hook": "Mutual exclusion — one thread in the room.",
     "published": false
@@ -1403,6 +1578,7 @@
     "slug": "keepalive",
     "term": "TCP Keepalive",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "Probe dead peers before you waste retries.",
     "published": false
@@ -1411,6 +1587,7 @@
     "slug": "snapshot-test",
     "term": "Snapshot Test",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Diff UI output against a saved golden file.",
     "published": false
@@ -1419,6 +1596,7 @@
     "slug": "contract-test",
     "term": "Contract Test",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Consumer and provider agree on an API shape.",
     "published": false
@@ -1427,6 +1605,7 @@
     "slug": "tls-1-3",
     "term": "TLS 1.3",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "Fewer round trips, modern cipher suites.",
     "published": false
@@ -1435,6 +1614,7 @@
     "slug": "semaphore",
     "term": "Semaphore",
     "field": "os",
+    "category": "concurrency",
     "difficulty": 2,
     "hook": "Counting gate for a pool of resources.",
     "published": false
@@ -1443,6 +1623,7 @@
     "slug": "confusion-matrix",
     "term": "Confusion Matrix",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 1,
     "hook": "Grid of guessed vs actual labels.",
     "published": false
@@ -1451,6 +1632,7 @@
     "slug": "replication-lag",
     "term": "Replication Lag",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Followers trail the leader — reads can be stale.",
     "published": false
@@ -1459,6 +1641,7 @@
     "slug": "lod",
     "term": "Level of Detail",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Far away? Cheaper model, same illusion.",
     "published": false
@@ -1467,6 +1650,7 @@
     "slug": "await-async",
     "term": "async / await",
     "field": "languages",
+    "category": "concurrency",
     "difficulty": 2,
     "hook": "Syntactic sugar over futures and continuations.",
     "published": false
@@ -1475,6 +1659,7 @@
     "slug": "heuristic-evaluation",
     "term": "Heuristic Evaluation",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Experts hunt usability issues with a checklist.",
     "published": false
@@ -1483,6 +1668,7 @@
     "slug": "at-least-once",
     "term": "At-Least-Once Delivery",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 2,
     "hook": "Messages may duplicate; handlers must cope.",
     "published": false
@@ -1491,6 +1677,7 @@
     "slug": "escape-analysis",
     "term": "Escape Analysis",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Stack-allocate if the reference never leaves.",
     "published": false
@@ -1499,6 +1686,7 @@
     "slug": "wasm",
     "term": "WebAssembly",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Near-native speed in the sandbox.",
     "published": false
@@ -1507,6 +1695,7 @@
     "slug": "sandbox",
     "term": "Sandbox",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Run untrusted code with guardrails.",
     "published": false
@@ -1515,6 +1704,7 @@
     "slug": "trie",
     "term": "Trie",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Prefix tree for strings and autocomplete.",
     "published": false
@@ -1523,6 +1713,7 @@
     "slug": "ssd-wear",
     "term": "SSD Wear Leveling",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 2,
     "hook": "Spread writes so cells retire evenly.",
     "published": false
@@ -1531,6 +1722,7 @@
     "slug": "endianness",
     "term": "Endianness",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 2,
     "hook": "Byte order for multi-byte integers.",
     "published": false
@@ -1539,6 +1731,7 @@
     "slug": "heap",
     "term": "Binary Heap",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Priority queue rooted in a complete tree.",
     "published": false
@@ -1547,6 +1740,7 @@
     "slug": "capabilities",
     "term": "Capability Security",
     "field": "security",
+    "category": "security",
     "difficulty": 3,
     "hook": "Authority rides with an unforgeable token.",
     "published": false
@@ -1555,6 +1749,7 @@
     "slug": "same-origin-policy",
     "term": "Same-Origin Policy",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Tabs don't read each other's cookies by default.",
     "published": false
@@ -1563,6 +1758,7 @@
     "slug": "tagged-union-codegen",
     "term": "Tagged Union Codegen",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 2,
     "hook": "Discriminant plus payload in memory.",
     "published": false
@@ -1571,6 +1767,7 @@
     "slug": "exactly-once",
     "term": "Exactly-Once Semantics",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 3,
     "hook": "The holy grail built from dedupe and transactions.",
     "published": false
@@ -1579,6 +1776,7 @@
     "slug": "a-b-test",
     "term": "A/B Test",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Ship two versions, measure which wins.",
     "published": false
@@ -1587,6 +1785,7 @@
     "slug": "coroutine",
     "term": "Coroutine",
     "field": "languages",
+    "category": "concurrency",
     "difficulty": 3,
     "hook": "Functions that pause and resume with state.",
     "published": false
@@ -1595,6 +1794,7 @@
     "slug": "occlusion-culling",
     "term": "Occlusion Culling",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Skip drawing what the camera cannot see.",
     "published": false
@@ -1603,6 +1803,7 @@
     "slug": "serializable",
     "term": "Serializable Isolation",
     "field": "databases",
+    "category": "databases",
     "difficulty": 3,
     "hook": "Transactions behave as if they ran one at a time.",
     "published": false
@@ -1611,6 +1812,7 @@
     "slug": "train-val-test",
     "term": "Train / Val / Test Split",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 1,
     "hook": "Three bowls so tuning doesn't peek at finals.",
     "published": false
@@ -1619,6 +1821,7 @@
     "slug": "deadlock",
     "term": "Deadlock",
     "field": "os",
+    "category": "concurrency",
     "difficulty": 2,
     "hook": "Everyone holds and waits — circular standstill.",
     "published": false
@@ -1627,6 +1830,7 @@
     "slug": "reverse-proxy",
     "term": "Reverse Proxy",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "Front door that load-balances backends.",
     "published": false
@@ -1635,6 +1839,7 @@
     "slug": "observability",
     "term": "Observability",
     "field": "devpractice",
+    "category": "devops-cloud",
     "difficulty": 2,
     "hook": "Logs, metrics, traces — answer unknown unknowns.",
     "published": false
@@ -1643,6 +1848,7 @@
     "slug": "sli-slo",
     "term": "SLI / SLO",
     "field": "devpractice",
+    "category": "devops-cloud",
     "difficulty": 2,
     "hook": "Measure reliability promises customers feel.",
     "published": false
@@ -1651,6 +1857,7 @@
     "slug": "anycast",
     "term": "Anycast",
     "field": "networking",
+    "category": "networking",
     "difficulty": 3,
     "hook": "Same IP announced from many places — nearest wins.",
     "published": false
@@ -1659,6 +1866,7 @@
     "slug": "thrashing",
     "term": "Thrashing",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 2,
     "hook": "Paging so hard the machine does nothing useful.",
     "published": false
@@ -1667,6 +1875,7 @@
     "slug": "data-leakage",
     "term": "Data Leakage",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Future information sneaks into training features.",
     "published": false
@@ -1675,6 +1884,7 @@
     "slug": "phantom-read",
     "term": "Phantom Read",
     "field": "databases",
+    "category": "databases",
     "difficulty": 3,
     "hook": "A range query grows new rows mid-transaction.",
     "published": false
@@ -1683,6 +1893,7 @@
     "slug": "ragdoll",
     "term": "Ragdoll Physics",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Joints and constraints acting out the fall.",
     "published": false
@@ -1691,6 +1902,7 @@
     "slug": "reflection",
     "term": "Reflection",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 3,
     "hook": "Inspect types and values at runtime.",
     "published": false
@@ -1699,6 +1911,7 @@
     "slug": "cognitive-load",
     "term": "Cognitive Load",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "How much brain RAM your UI consumes.",
     "published": false
@@ -1707,6 +1920,7 @@
     "slug": "service-mesh",
     "term": "Service Mesh",
     "field": "distributed",
+    "category": "architecture-design",
     "difficulty": 2,
     "hook": "Sidecars that own retries, mTLS, and telemetry.",
     "published": false
@@ -1715,6 +1929,7 @@
     "slug": "name-mangling",
     "term": "Name Mangling",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 2,
     "hook": "Encode overloads into linker symbols.",
     "published": false
@@ -1723,6 +1938,7 @@
     "slug": "cookie-attributes",
     "term": "Cookie Attributes",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "HttpOnly, Secure, SameSite — the security trio.",
     "published": false
@@ -1731,6 +1947,7 @@
     "slug": "homomorphic-encryption",
     "term": "Homomorphic Encryption",
     "field": "security",
+    "category": "security",
     "difficulty": 3,
     "hook": "Compute on ciphertext you cannot read.",
     "published": false
@@ -1739,6 +1956,7 @@
     "slug": "red-black-tree",
     "term": "Red-Black Tree",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 3,
     "hook": "Balanced BST with color invariants.",
     "published": false
@@ -1747,6 +1965,7 @@
     "slug": "atomic-instruction",
     "term": "Atomic Instruction",
     "field": "hardware",
+    "category": "concurrency",
     "difficulty": 3,
     "hook": "Read-modify-write without torn reads.",
     "published": false
@@ -1755,6 +1974,7 @@
     "slug": "memory-barrier",
     "term": "Memory Barrier",
     "field": "hardware",
+    "category": "concurrency",
     "difficulty": 3,
     "hook": "Fence reordering for lock-free code.",
     "published": false
@@ -1763,6 +1983,7 @@
     "slug": "skip-list",
     "term": "Skip List",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 3,
     "hook": "Probabilistic towers for O(log n) search.",
     "published": false
@@ -1771,6 +1992,7 @@
     "slug": "differential-privacy",
     "term": "Differential Privacy",
     "field": "security",
+    "category": "security",
     "difficulty": 3,
     "hook": "Noise that hides any one person in the aggregate.",
     "published": false
@@ -1779,6 +2001,7 @@
     "slug": "jwt",
     "term": "JSON Web Token",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Signed claims you can verify without a session store.",
     "published": false
@@ -1787,6 +2010,7 @@
     "slug": "object-file",
     "term": "Object File",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 2,
     "hook": "Relocatable machine code waiting to link.",
     "published": false
@@ -1795,6 +2019,7 @@
     "slug": "distributed-tracing",
     "term": "Distributed Tracing",
     "field": "distributed",
+    "category": "devops-cloud",
     "difficulty": 2,
     "hook": "One request ID across every hop.",
     "published": false
@@ -1803,6 +2028,7 @@
     "slug": "gestalt-proximity",
     "term": "Gestalt Proximity",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Nearby things feel related.",
     "published": false
@@ -1811,6 +2037,7 @@
     "slug": "ffi",
     "term": "Foreign Function Interface",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 2,
     "hook": "Call C from your safe language — carefully.",
     "published": false
@@ -1819,6 +2046,7 @@
     "slug": "procedural-generation",
     "term": "Procedural Generation",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Rules and noise that build worlds from seeds.",
     "published": false
@@ -1827,6 +2055,7 @@
     "slug": "connection-pool",
     "term": "Connection Pool",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Reuse DB handshakes instead of opening firehoses.",
     "published": false
@@ -1835,6 +2064,7 @@
     "slug": "feature-engineering",
     "term": "Feature Engineering",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Craft inputs the model can actually use.",
     "published": false
@@ -1843,6 +2073,7 @@
     "slug": "dma",
     "term": "Direct Memory Access",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 3,
     "hook": "Devices read RAM without bothering the CPU.",
     "published": false
@@ -1851,6 +2082,7 @@
     "slug": "cdn",
     "term": "Content Delivery Network",
     "field": "networking",
+    "category": "devops-cloud",
     "difficulty": 2,
     "hook": "Cache static assets at the edge.",
     "published": false
@@ -1859,6 +2091,7 @@
     "slug": "postmortem",
     "term": "Blameless Postmortem",
     "field": "devpractice",
+    "category": "devops-cloud",
     "difficulty": 2,
     "hook": "Learn from incidents without scapegoats.",
     "published": false
@@ -1867,6 +2100,7 @@
     "slug": "semver",
     "term": "Semantic Versioning",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "MAJOR.MINOR.PATCH tells breaking from safe.",
     "published": false
@@ -1875,6 +2109,7 @@
     "slug": "packet-sniffing",
     "term": "Packet Capture",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "Wireshark sees what really flew.",
     "published": false
@@ -1883,6 +2118,7 @@
     "slug": "interrupt",
     "term": "Hardware Interrupt",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 2,
     "hook": "CPU drops everything for urgent device news.",
     "published": false
@@ -1891,6 +2127,7 @@
     "slug": "hyperparameter",
     "term": "Hyperparameter",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Knobs you tune outside gradient updates.",
     "published": false
@@ -1899,6 +2136,7 @@
     "slug": "oltp-vs-olap",
     "term": "OLTP vs OLAP",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Row stores for ops, column stores for analytics.",
     "published": false
@@ -1907,6 +2145,7 @@
     "slug": "save-scumming",
     "term": "Save Scumming",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "Reload until RNG smiles — design responds.",
     "published": false
@@ -1915,6 +2154,7 @@
     "slug": "jit-compilation",
     "term": "JIT Compilation",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 3,
     "hook": "Hot code compiled on the fly.",
     "published": false
@@ -1923,6 +2163,7 @@
     "slug": "wayfinding",
     "term": "Wayfinding",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Signs and structure so nobody feels lost.",
     "published": false
@@ -1931,6 +2172,7 @@
     "slug": "liveness",
     "term": "Liveness",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 3,
     "hook": "Something good eventually happens — if the system is healthy.",
     "published": false
@@ -1939,6 +2181,7 @@
     "slug": "equality-saturation",
     "term": "Equality Saturation",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Rewrite rules until no cleverer form is left.",
     "published": false
@@ -1947,6 +2190,7 @@
     "slug": "oauth",
     "term": "OAuth 2.0",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Delegate login without handing over your password.",
     "published": false
@@ -1955,6 +2199,7 @@
     "slug": "supply-chain-attack",
     "term": "Supply Chain Attack",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Poison a dependency upstream.",
     "published": false
@@ -1963,6 +2208,7 @@
     "slug": "floyd-warshall",
     "term": "Floyd–Warshall",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 3,
     "hook": "All-pairs shortest paths via DP.",
     "published": false
@@ -1971,6 +2217,7 @@
     "slug": "speculative-execution",
     "term": "Speculative Execution",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 3,
     "hook": "Execute ahead, squash if wrong.",
     "published": false
@@ -1979,6 +2226,7 @@
     "slug": "meltdown-spectre",
     "term": "Meltdown / Spectre",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 3,
     "hook": "Speculation leaks data across boundaries.",
     "published": false
@@ -1987,6 +2235,7 @@
     "slug": "max-flow",
     "term": "Max Flow",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 3,
     "hook": "Push as much as the pipe network allows.",
     "published": false
@@ -1995,6 +2244,7 @@
     "slug": "sbom",
     "term": "SBOM",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Ingredient list for your software bill of materials.",
     "published": false
@@ -2003,6 +2253,7 @@
     "slug": "rate-limiting",
     "term": "Rate Limiting",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "Throttle abusive clients at the edge.",
     "published": false
@@ -2011,6 +2262,7 @@
     "slug": "defunctionalization",
     "term": "Defunctionalization",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Turn functions into data the CPU can chew.",
     "published": false
@@ -2019,6 +2271,7 @@
     "slug": "deadlock-freedom",
     "term": "Deadlock Freedom",
     "field": "distributed",
+    "category": "concurrency",
     "difficulty": 3,
     "hook": "Design so circular waiting cannot freeze the world.",
     "published": false
@@ -2027,6 +2280,7 @@
     "slug": "perceived-latency",
     "term": "Perceived Latency",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Make waits feel shorter before you make them shorter.",
     "published": false
@@ -2035,6 +2289,7 @@
     "slug": "interpreter",
     "term": "Interpreter",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 2,
     "hook": "Walk the AST or bytecode directly.",
     "published": false
@@ -2043,6 +2298,7 @@
     "slug": "metroidvania",
     "term": "Metroidvania",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "Map gates that open when you earn new abilities.",
     "published": false
@@ -2051,6 +2307,7 @@
     "slug": "materialized-view",
     "term": "Materialized View",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Precomputed query results on a schedule.",
     "published": false
@@ -2059,6 +2316,7 @@
     "slug": "learning-rate",
     "term": "Learning Rate",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Step size — too big oscillates, too small crawls.",
     "published": false
@@ -2067,6 +2325,7 @@
     "slug": "kernel-module",
     "term": "Kernel Module",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 3,
     "hook": "Loadable driver code in ring 0.",
     "published": false
@@ -2075,6 +2334,7 @@
     "slug": "vlan",
     "term": "VLAN",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "Logical LANs on one physical switch.",
     "published": false
@@ -2083,6 +2343,7 @@
     "slug": "changelog",
     "term": "Changelog",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Human-readable history of what shipped.",
     "published": false
@@ -2091,6 +2352,7 @@
     "slug": "monorepo",
     "term": "Monorepo",
     "field": "devpractice",
+    "category": "architecture-design",
     "difficulty": 2,
     "hook": "Many packages, one repo, shared tooling.",
     "published": false
@@ -2099,6 +2361,7 @@
     "slug": "vpn",
     "term": "VPN",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "Encrypted tunnel through untrusted networks.",
     "published": false
@@ -2107,6 +2370,7 @@
     "slug": "container",
     "term": "OS Container",
     "field": "os",
+    "category": "devops-cloud",
     "difficulty": 2,
     "hook": "Processes with namespaced views of the world.",
     "published": false
@@ -2115,6 +2379,7 @@
     "slug": "gpu-utilization",
     "term": "GPU Utilization",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "Keep tensor cores fed or watch money burn.",
     "published": false
@@ -2123,6 +2388,7 @@
     "slug": "full-text-search",
     "term": "Full-Text Search",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Inverted indexes for human language.",
     "published": false
@@ -2131,6 +2397,7 @@
     "slug": "roguelike",
     "term": "Roguelike",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 1,
     "hook": "Permadeath runs built from random rooms and items.",
     "published": false
@@ -2139,6 +2406,7 @@
     "slug": "vm-bytecode",
     "term": "Bytecode VM",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 2,
     "hook": "Portable instructions executed by a loop.",
     "published": false
@@ -2147,6 +2415,7 @@
     "slug": "optimistic-ui",
     "term": "Optimistic UI",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Show success first, roll back quietly if the server disagrees.",
     "published": false
@@ -2155,6 +2424,7 @@
     "slug": "linearizability",
     "term": "Linearizability",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 3,
     "hook": "Every operation looks like it happened at one instant.",
     "published": false
@@ -2163,6 +2433,7 @@
     "slug": "cegar",
     "term": "CEGAR",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Refine a cheap model until the bug disappears or proves real.",
     "published": false
@@ -2171,6 +2442,7 @@
     "slug": "idempotency-key",
     "term": "Idempotency Key",
     "field": "web",
+    "category": "architecture-design",
     "difficulty": 2,
     "hook": "Retry-safe POSTs that won't double-charge.",
     "published": false
@@ -2179,6 +2451,7 @@
     "slug": "threat-modeling",
     "term": "Threat Modeling",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Draw the system, name the adversary, find the holes.",
     "published": false
@@ -2187,6 +2460,7 @@
     "slug": "mapreduce",
     "term": "MapReduce",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 2,
     "hook": "Scatter map, shuffle, reduce — batch at scale.",
     "published": false
@@ -2195,6 +2469,7 @@
     "slug": "riscv",
     "term": "RISC-V",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 2,
     "hook": "Open ISA modular like Lego for chips.",
     "published": false
@@ -2203,6 +2478,7 @@
     "slug": "arm-big-little",
     "term": "big.LITTLE",
     "field": "hardware",
+    "category": "hardware-performance",
     "difficulty": 2,
     "hook": "Performance cores plus efficient cores on one phone.",
     "published": false
@@ -2211,6 +2487,7 @@
     "slug": "consistent-snapshot",
     "term": "Consistent Snapshot",
     "field": "algorithms",
+    "category": "algorithms-data-structures",
     "difficulty": 3,
     "hook": "Read a moving system frozen in time.",
     "published": false
@@ -2219,6 +2496,7 @@
     "slug": "red-team",
     "term": "Red Team",
     "field": "security",
+    "category": "security",
     "difficulty": 2,
     "hook": "Friendly attackers before the unfriendly ones.",
     "published": false
@@ -2227,6 +2505,7 @@
     "slug": "edge-cache",
     "term": "Edge Cache",
     "field": "web",
+    "category": "devops-cloud",
     "difficulty": 2,
     "hook": "Responses served from a rack near the user.",
     "published": false
@@ -2235,6 +2514,7 @@
     "slug": "galois-connections",
     "term": "Galois Connections",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "Two views of a program linked by sound abstraction.",
     "published": false
@@ -2243,6 +2523,7 @@
     "slug": "quorum-intersection",
     "term": "Quorum Intersection",
     "field": "distributed",
+    "category": "distributed-systems",
     "difficulty": 2,
     "hook": "Two majorities must overlap — that overlap is truth.",
     "published": false
@@ -2251,6 +2532,7 @@
     "slug": "progressive-disclosure",
     "term": "Progressive Disclosure",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Reveal complexity only when someone asks for it.",
     "published": false
@@ -2259,6 +2541,7 @@
     "slug": "normalization-by-evaluation",
     "term": "Normalization by Evaluation",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 3,
     "hook": "Run code in the meta-interpreter to simplify it.",
     "published": false
@@ -2267,6 +2550,7 @@
     "slug": "gacha",
     "term": "Gacha",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Random rewards tuned like a slot machine.",
     "published": false
@@ -2275,6 +2559,7 @@
     "slug": "graph-database",
     "term": "Graph Database",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Traverse edges without JOIN pain.",
     "published": false
@@ -2283,6 +2568,7 @@
     "slug": "model-quantization",
     "term": "Quantization",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 3,
     "hook": "Fewer bits per weight, faster inference.",
     "published": false
@@ -2291,6 +2577,7 @@
     "slug": "cgroup",
     "term": "cgroup",
     "field": "os",
+    "category": "devops-cloud",
     "difficulty": 3,
     "hook": "Cap CPU and memory for a group of processes.",
     "published": false
@@ -2299,6 +2586,7 @@
     "slug": "icmp",
     "term": "ICMP",
     "field": "networking",
+    "category": "networking",
     "difficulty": 2,
     "hook": "Ping and path diagnostics.",
     "published": false
@@ -2307,6 +2595,7 @@
     "slug": "polyrepo",
     "term": "Polyrepo",
     "field": "devpractice",
+    "category": "architecture-design",
     "difficulty": 2,
     "hook": "One service, one repo — autonomy over coupling.",
     "published": false
@@ -2315,6 +2604,7 @@
     "slug": "agile-spike",
     "term": "Spike",
     "field": "devpractice",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Time-boxed research before committing to build.",
     "published": false
@@ -2323,6 +2613,7 @@
     "slug": "zero-copy",
     "term": "Zero-Copy Networking",
     "field": "networking",
+    "category": "networking",
     "difficulty": 3,
     "hook": "DMA from socket buffer to app without memcpy.",
     "published": false
@@ -2331,6 +2622,7 @@
     "slug": "fork-exec",
     "term": "fork / exec",
     "field": "os",
+    "category": "operating-systems",
     "difficulty": 2,
     "hook": "Clone then replace — Unix process birth.",
     "published": false
@@ -2339,6 +2631,7 @@
     "slug": "rlhf",
     "term": "RLHF",
     "field": "ml",
+    "category": "ml-ai",
     "difficulty": 3,
     "hook": "Humans rank outputs; policy chases the thumbs-up.",
     "published": false
@@ -2347,6 +2640,7 @@
     "slug": "time-series-db",
     "term": "Time-Series Database",
     "field": "databases",
+    "category": "databases",
     "difficulty": 2,
     "hook": "Append-mostly metrics at scale.",
     "published": false
@@ -2355,6 +2649,7 @@
     "slug": "battle-pass",
     "term": "Battle Pass",
     "field": "games",
+    "category": "graphics-games",
     "difficulty": 2,
     "hook": "Seasonal ladder of cosmetics and FOMO.",
     "published": false
@@ -2363,6 +2658,7 @@
     "slug": "algebraic-effects",
     "term": "Algebraic Effects",
     "field": "languages",
+    "category": "programming-languages",
     "difficulty": 3,
     "hook": "Structured side effects you can trap and resume.",
     "published": false
@@ -2371,6 +2667,7 @@
     "slug": "information-scent",
     "term": "Information Scent",
     "field": "ux",
+    "category": "software-engineering-practice",
     "difficulty": 2,
     "hook": "Labels and links that smell like the answer you want.",
     "published": false
@@ -2379,6 +2676,7 @@
     "slug": "flp-impossibility",
     "term": "FLP Impossibility",
     "field": "distributed",
+    "category": "theory",
     "difficulty": 3,
     "hook": "No perfect consensus if messages or processes can stall.",
     "published": false
@@ -2387,6 +2685,7 @@
     "slug": "sea-of-nodes-ir",
     "term": "Sea-of-Nodes IR",
     "field": "compilers",
+    "category": "compilers",
     "difficulty": 3,
     "hook": "A graph of operations waiting to be scheduled.",
     "published": false
@@ -2395,6 +2694,7 @@
     "slug": "graceful-degradation",
     "term": "Graceful Degradation",
     "field": "web",
+    "category": "web",
     "difficulty": 2,
     "hook": "When pieces fail, the core experience still works.",
     "published": false
@@ -2403,6 +2703,7 @@
     "slug": "proof-carrying-code",
     "term": "Proof-Carrying Code",
     "field": "security",
+    "category": "security",
     "difficulty": 3,
     "hook": "Binaries arrive with a certificate of safety.",
     "published": false
@@ -2411,6 +2712,7 @@
     "slug": "myhill-nerode",
     "term": "Myhill-Nerode Equivalence",
     "field": "algorithms",
+    "category": "theory",
     "difficulty": 3,
     "hook": "Merge states a string cannot tell apart.",
     "published": false
@@ -2419,8 +2721,486 @@
     "slug": "hazard-pointers",
     "term": "Hazard Pointers",
     "field": "hardware",
+    "category": "concurrency",
     "difficulty": 3,
     "hook": "Safe memory reclamation without stopping every reader.",
+    "published": false
+  },
+  {
+    "slug": "dependency-injection",
+    "term": "Dependency Injection",
+    "field": "devpractice",
+    "category": "architecture-design",
+    "difficulty": 1,
+    "hook": "Hand a component its dependencies instead of letting it build them.",
+    "published": false
+  },
+  {
+    "slug": "hexagonal-architecture",
+    "term": "Hexagonal Architecture",
+    "field": "devpractice",
+    "category": "architecture-design",
+    "difficulty": 2,
+    "hook": "Core logic in the middle, adapters around the edges.",
+    "published": false
+  },
+  {
+    "slug": "merkle-tree",
+    "term": "Merkle Tree",
+    "field": "algorithms",
+    "category": "algorithms-data-structures",
+    "difficulty": 2,
+    "hook": "Hash tree that verifies huge data with one root hash.",
+    "published": false
+  },
+  {
+    "slug": "solid-principles",
+    "term": "SOLID Principles",
+    "field": "devpractice",
+    "category": "architecture-design",
+    "difficulty": 2,
+    "hook": "Five guidelines for classes that are easy to change.",
+    "published": false
+  },
+  {
+    "slug": "lru-cache",
+    "term": "LRU Cache",
+    "field": "algorithms",
+    "category": "algorithms-data-structures",
+    "difficulty": 1,
+    "hook": "Evict the least recently used item when the cache is full.",
+    "published": false
+  },
+  {
+    "slug": "mvc",
+    "term": "Model-View-Controller",
+    "field": "devpractice",
+    "category": "architecture-design",
+    "difficulty": 1,
+    "hook": "Split data, presentation, and input handling.",
+    "published": false
+  },
+  {
+    "slug": "hash-collision",
+    "term": "Hash Collision",
+    "field": "algorithms",
+    "category": "algorithms-data-structures",
+    "difficulty": 1,
+    "hook": "Two keys, one bucket — how tables cope.",
+    "published": false
+  },
+  {
+    "slug": "strangler-fig",
+    "term": "Strangler Fig Pattern",
+    "field": "devpractice",
+    "category": "architecture-design",
+    "difficulty": 2,
+    "hook": "Replace a legacy system piece by piece until it's gone.",
+    "published": false
+  },
+  {
+    "slug": "memoization",
+    "term": "Memoization",
+    "field": "algorithms",
+    "category": "programming-languages",
+    "difficulty": 1,
+    "hook": "Cache a function's result so it never recomputes the same input.",
+    "published": false
+  },
+  {
+    "slug": "blue-green-deployment",
+    "term": "Blue-Green Deployment",
+    "field": "devpractice",
+    "category": "devops-cloud",
+    "difficulty": 1,
+    "hook": "Two identical environments; switch traffic to the new one instantly.",
+    "published": false
+  },
+  {
+    "slug": "halting-problem",
+    "term": "Halting Problem",
+    "field": "algorithms",
+    "category": "theory",
+    "difficulty": 2,
+    "hook": "No program can decide whether every program will stop.",
+    "published": false
+  },
+  {
+    "slug": "race-condition",
+    "term": "Race Condition",
+    "field": "os",
+    "category": "concurrency",
+    "difficulty": 2,
+    "hook": "The outcome depends on which thread gets there first.",
+    "published": false
+  },
+  {
+    "slug": "canary-release",
+    "term": "Canary Release",
+    "field": "devpractice",
+    "category": "devops-cloud",
+    "difficulty": 2,
+    "hook": "Roll a change to a small slice of users before everyone.",
+    "published": false
+  },
+  {
+    "slug": "p-vs-np",
+    "term": "P vs NP",
+    "field": "algorithms",
+    "category": "theory",
+    "difficulty": 3,
+    "hook": "If a solution is quick to check, is it quick to find?",
+    "published": false
+  },
+  {
+    "slug": "spinlock",
+    "term": "Spinlock",
+    "field": "os",
+    "category": "concurrency",
+    "difficulty": 2,
+    "hook": "Busy-wait for a lock instead of sleeping.",
+    "published": false
+  },
+  {
+    "slug": "currying",
+    "term": "Currying",
+    "field": "languages",
+    "category": "programming-languages",
+    "difficulty": 2,
+    "hook": "Turn a multi-arg function into a chain of one-arg functions.",
+    "published": false
+  },
+  {
+    "slug": "infrastructure-as-code",
+    "term": "Infrastructure as Code",
+    "field": "devpractice",
+    "category": "devops-cloud",
+    "difficulty": 2,
+    "hook": "Define servers and networks in versioned files.",
+    "published": false
+  },
+  {
+    "slug": "lamport-clocks",
+    "term": "Lamport Clocks",
+    "field": "distributed",
+    "category": "distributed-systems",
+    "difficulty": 2,
+    "hook": "Logical timestamps that order events without a shared clock.",
+    "published": false
+  },
+  {
+    "slug": "turing-machine",
+    "term": "Turing Machine",
+    "field": "algorithms",
+    "category": "theory",
+    "difficulty": 2,
+    "hook": "Tape, head, and rules — the model of all computation.",
+    "published": false
+  },
+  {
+    "slug": "dining-philosophers",
+    "term": "Dining Philosophers",
+    "field": "os",
+    "category": "concurrency",
+    "difficulty": 2,
+    "hook": "Five hungry thinkers, five forks, one classic deadlock.",
+    "published": false
+  },
+  {
+    "slug": "lazy-evaluation",
+    "term": "Lazy Evaluation",
+    "field": "languages",
+    "category": "programming-languages",
+    "difficulty": 2,
+    "hook": "Don't compute a value until someone actually needs it.",
+    "published": false
+  },
+  {
+    "slug": "public-key-crypto",
+    "term": "Public-Key Cryptography",
+    "field": "security",
+    "category": "security",
+    "difficulty": 2,
+    "hook": "Encrypt with a public key, decrypt only with the private one.",
+    "published": false
+  },
+  {
+    "slug": "rolling-update",
+    "term": "Rolling Update",
+    "field": "devpractice",
+    "category": "devops-cloud",
+    "difficulty": 1,
+    "hook": "Replace instances a few at a time with zero downtime.",
+    "published": false
+  },
+  {
+    "slug": "event-sourcing",
+    "term": "Event Sourcing",
+    "field": "distributed",
+    "category": "architecture-design",
+    "difficulty": 2,
+    "hook": "Store every change as an event; rebuild state by replaying.",
+    "published": false
+  },
+  {
+    "slug": "finite-automata",
+    "term": "Finite Automata",
+    "field": "algorithms",
+    "category": "theory",
+    "difficulty": 2,
+    "hook": "States and arrows that accept or reject strings.",
+    "published": false
+  },
+  {
+    "slug": "load-balancer",
+    "term": "Load Balancer",
+    "field": "networking",
+    "category": "networking",
+    "difficulty": 1,
+    "hook": "Spread requests across servers so no one box melts.",
+    "published": false
+  },
+  {
+    "slug": "producer-consumer",
+    "term": "Producer-Consumer",
+    "field": "os",
+    "category": "concurrency",
+    "difficulty": 1,
+    "hook": "One side fills a buffer, the other drains it — safely.",
+    "published": false
+  },
+  {
+    "slug": "event-loop",
+    "term": "Event Loop",
+    "field": "languages",
+    "category": "programming-languages",
+    "difficulty": 1,
+    "hook": "One thread juggling callbacks, promises, and timers.",
+    "published": false
+  },
+  {
+    "slug": "hashing-vs-encryption",
+    "term": "Hashing vs Encryption",
+    "field": "security",
+    "category": "security",
+    "difficulty": 1,
+    "hook": "One-way fingerprint versus two-way scramble.",
+    "published": false
+  },
+  {
+    "slug": "rubber-duck-debugging",
+    "term": "Rubber Duck Debugging",
+    "field": "devpractice",
+    "category": "software-engineering-practice",
+    "difficulty": 1,
+    "hook": "Explain the bug out loud; the answer often appears.",
+    "published": false
+  },
+  {
+    "slug": "convolution",
+    "term": "Convolution",
+    "field": "ml",
+    "category": "ml-ai",
+    "difficulty": 2,
+    "hook": "Slide a small kernel over an image to detect features.",
+    "published": false
+  },
+  {
+    "slug": "cqrs",
+    "term": "CQRS",
+    "field": "distributed",
+    "category": "architecture-design",
+    "difficulty": 3,
+    "hook": "Separate the model that writes from the model that reads.",
+    "published": false
+  },
+  {
+    "slug": "np-completeness",
+    "term": "NP-Completeness",
+    "field": "algorithms",
+    "category": "theory",
+    "difficulty": 3,
+    "hook": "The hardest problems in NP — solve one, solve them all.",
+    "published": false
+  },
+  {
+    "slug": "head-of-line-blocking",
+    "term": "Head-of-Line Blocking",
+    "field": "networking",
+    "category": "networking",
+    "difficulty": 2,
+    "hook": "One stuck packet holds up everything queued behind it.",
+    "published": false
+  },
+  {
+    "slug": "cache-invalidation",
+    "term": "Cache Invalidation",
+    "field": "databases",
+    "category": "databases",
+    "difficulty": 2,
+    "hook": "Knowing when a cached answer went stale — famously hard.",
+    "published": false
+  },
+  {
+    "slug": "livelock",
+    "term": "Livelock",
+    "field": "os",
+    "category": "concurrency",
+    "difficulty": 2,
+    "hook": "Threads keep changing state but nobody makes progress.",
+    "published": false
+  },
+  {
+    "slug": "continuations",
+    "term": "Continuations",
+    "field": "languages",
+    "category": "programming-languages",
+    "difficulty": 3,
+    "hook": "Capture 'what happens next' as a value.",
+    "published": false
+  },
+  {
+    "slug": "diffie-hellman",
+    "term": "Diffie-Hellman",
+    "field": "security",
+    "category": "security",
+    "difficulty": 3,
+    "hook": "Agree on a shared secret over a line anyone can listen to.",
+    "published": false
+  },
+  {
+    "slug": "amdahls-law",
+    "term": "Amdahl's Law",
+    "field": "hardware",
+    "category": "hardware-performance",
+    "difficulty": 2,
+    "hook": "The serial part caps how much parallelism can speed you up.",
+    "published": false
+  },
+  {
+    "slug": "bisection-debugging",
+    "term": "Git Bisect",
+    "field": "devpractice",
+    "category": "software-engineering-practice",
+    "difficulty": 1,
+    "hook": "Binary-search commit history to find the one that broke it.",
+    "published": false
+  },
+  {
+    "slug": "k-means",
+    "term": "K-Means Clustering",
+    "field": "ml",
+    "category": "ml-ai",
+    "difficulty": 1,
+    "hook": "Group points around moving centers until they settle.",
+    "published": false
+  },
+  {
+    "slug": "dom-diffing",
+    "term": "Virtual DOM Diffing",
+    "field": "web",
+    "category": "web",
+    "difficulty": 2,
+    "hook": "Compare old and new trees, patch only what changed.",
+    "published": false
+  },
+  {
+    "slug": "microservices",
+    "term": "Microservices",
+    "field": "distributed",
+    "category": "architecture-design",
+    "difficulty": 2,
+    "hook": "Many small deployable services instead of one big app.",
+    "published": false
+  },
+  {
+    "slug": "branch-and-bound",
+    "term": "Branch and Bound",
+    "field": "algorithms",
+    "category": "algorithms-data-structures",
+    "difficulty": 3,
+    "hook": "Prune search branches that can't beat the best so far.",
+    "published": false
+  },
+  {
+    "slug": "arp",
+    "term": "ARP",
+    "field": "networking",
+    "category": "networking",
+    "difficulty": 2,
+    "hook": "Find the hardware address behind a local IP.",
+    "published": false
+  },
+  {
+    "slug": "database-isolation-levels",
+    "term": "Isolation Levels",
+    "field": "databases",
+    "category": "databases",
+    "difficulty": 2,
+    "hook": "How much one transaction is allowed to see of another.",
+    "published": false
+  },
+  {
+    "slug": "kubernetes-orchestration",
+    "term": "Container Orchestration",
+    "field": "os",
+    "category": "devops-cloud",
+    "difficulty": 2,
+    "hook": "Schedule, restart, and scale containers across a fleet.",
+    "published": false
+  },
+  {
+    "slug": "lexical-scoping",
+    "term": "Lexical Scoping",
+    "field": "languages",
+    "category": "programming-languages",
+    "difficulty": 1,
+    "hook": "A variable's scope is fixed by where it's written.",
+    "published": false
+  },
+  {
+    "slug": "digital-signature",
+    "term": "Digital Signature",
+    "field": "security",
+    "category": "security",
+    "difficulty": 2,
+    "hook": "Prove who wrote a message and that it wasn't altered.",
+    "published": false
+  },
+  {
+    "slug": "cache-coherence",
+    "term": "Cache Coherence",
+    "field": "hardware",
+    "category": "hardware-performance",
+    "difficulty": 3,
+    "hook": "Keep every core's copy of a memory line in agreement.",
+    "published": false
+  },
+  {
+    "slug": "yagni",
+    "term": "YAGNI",
+    "field": "devpractice",
+    "category": "software-engineering-practice",
+    "difficulty": 1,
+    "hook": "Don't build it until you actually need it.",
+    "published": false
+  },
+  {
+    "slug": "softmax",
+    "term": "Softmax",
+    "field": "ml",
+    "category": "ml-ai",
+    "difficulty": 2,
+    "hook": "Turn raw scores into probabilities that sum to one.",
+    "published": false
+  },
+  {
+    "slug": "http-caching",
+    "term": "HTTP Caching",
+    "field": "web",
+    "category": "web",
+    "difficulty": 2,
+    "hook": "ETags and Cache-Control decide when a response is reused.",
     "published": false
   }
 ]

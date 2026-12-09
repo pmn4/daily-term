@@ -9,6 +9,7 @@
     "check": "node scripts/check.mjs",
     "check:visual": "node scripts/check-visual.mjs",
     "terms:generate": "node scripts/generate-terms-json.mjs",
+    "pick-term": "node scripts/pick-term.mjs",
     "og": "node scripts/generate-og.mjs",
     "capture:og": "node scripts/capture-og.mjs"
   },

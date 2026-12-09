@@ -22,6 +22,29 @@ type CapMode = "cp" | "ap";
 
 type ReplicaState = { label: string; version: number };
 
+function replicasDiverged(a: ReplicaState, b: ReplicaState) {
+  return a.version !== b.version || a.label !== b.label;
+}
+
+function drawLabelPill(ctx: CanvasRenderingContext2D, x: number, baselineY: number, text: string, fg: string) {
+  ctx.font = "bold 12px ui-monospace, monospace";
+  const textW = ctx.measureText(text).width;
+  const padX = 8;
+  const pillH = 20;
+  const left = x - textW / 2 - padX;
+  const top = baselineY - pillH;
+  ctx.fillStyle = "rgba(6,12,20,0.92)";
+  ctx.beginPath();
+  ctx.roundRect(left, top, textW + padX * 2, pillH, 6);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(45,212,191,0.4)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = fg;
+  ctx.textAlign = "center";
+  ctx.fillText(text, x, baselineY - 6);
+}
+
 function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
   const bg = assetByFile(pack, "bg-1-datacenter.webp");
   if (!bg) return;
@@ -70,26 +93,25 @@ function drawConflictGlyphs(
   ctx: CanvasRenderingContext2D,
   leftX: number,
   rightX: number,
-  y: number,
+  headY: number,
   strength: number,
   nodeA: ReplicaState,
   nodeB: ReplicaState
 ) {
   if (strength <= 0.05) return;
+  const labelBaseline = headY - 10;
   ctx.save();
   ctx.globalAlpha = Math.min(1, strength);
-  ctx.font = "bold 13px ui-monospace, monospace";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#fda4af";
-  ctx.fillText(`v${nodeA.version} · ${nodeA.label}`, leftX, y - 48);
-  ctx.fillStyle = "#7dd3fc";
-  ctx.fillText(`v${nodeB.version} · ${nodeB.label}`, rightX, y - 48);
+  drawLabelPill(ctx, leftX, labelBaseline, `v${nodeA.version} · ${nodeA.label}`, "#fda4af");
+  drawLabelPill(ctx, rightX, labelBaseline, `v${nodeB.version} · ${nodeB.label}`, "#7dd3fc");
+  const midX = (leftX + rightX) / 2;
+  const triY = headY - 36;
   ctx.strokeStyle = "#fb923c";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo((leftX + rightX) / 2, y - 62);
-  ctx.lineTo((leftX + rightX) / 2 + 14, y - 42);
-  ctx.lineTo((leftX + rightX) / 2 - 14, y - 42);
+  ctx.moveTo(midX, triY - 14);
+  ctx.lineTo(midX + 12, triY + 4);
+  ctx.lineTo(midX - 12, triY + 4);
   ctx.closePath();
   ctx.stroke();
   ctx.restore();
@@ -187,21 +209,12 @@ function layoutNodes(pack: ArtPack, ww: number, hh: number) {
   return { scale, floorY, leftX, rightX, centerX, hudTop: hh - HUD_HEIGHT };
 }
 
-function poseFor(
-  partition: boolean,
-  mode: CapMode,
-  diverged: boolean,
-  pending: boolean
-): { left: string; right: string } {
+function poseFor(partition: boolean, diverged: boolean, pending: boolean): { left: string; right: string } {
   if (!partition) return { left: "replica-idle.webp", right: "replica-idle.webp" };
-  if (mode === "cp") {
-    return {
-      left: pending ? "replica-wait.webp" : "replica-idle.webp",
-      right: pending ? "replica-wait.webp" : "replica-idle.webp",
-    };
-  }
   if (diverged) return { left: "replica-split.webp", right: "replica-split.webp" };
-  return { left: "replica-write.webp", right: "replica-write.webp" };
+  if (pending) return { left: "replica-wait.webp", right: "replica-wait.webp" };
+  // Partitioned but still one logical snapshot — avoid idle checkmark halo art.
+  return { left: "replica-wait.webp", right: "replica-wait.webp" };
 }
 
 function reportCapDemoMetrics(
@@ -209,12 +222,15 @@ function reportCapDemoMetrics(
   nodeA: ReplicaState,
   nodeB: ReplicaState,
   stageUnion: SpriteBounds | null,
-  hudTop: number
+  hudTop: number,
+  poseFile: string
 ) {
   canvas.dataset.dtCapNodeA = nodeA.label;
   canvas.dataset.dtCapNodeB = nodeB.label;
   canvas.dataset.dtCapVerA = String(nodeA.version);
   canvas.dataset.dtCapVerB = String(nodeB.version);
+  canvas.dataset.dtCapDiverged = replicasDiverged(nodeA, nodeB) ? "1" : "0";
+  canvas.dataset.dtCapPose = poseFile.replace("replica-", "").replace(".webp", "");
   if (stageUnion) {
     const overlap = stageUnion.bottom > hudTop - 2;
     canvas.dataset.dtCapHudOverlap = overlap ? "1" : "0";
@@ -312,9 +328,18 @@ export default function CapTheoremDemo() {
     s.nodeA = { label: next, version: s.nodeA.version + 1 };
     s.nodeB = { label: s.nodeB.label, version: s.nodeB.version };
     s.syncBeam = 0;
-    s.conflict = 1;
     s.pendingWrite = false;
-    setStatus("AP: both sides accepted traffic — available, but versions disagree.");
+    const diverged = replicasDiverged(s.nodeA, s.nodeB);
+    s.conflict = diverged ? 1 : 0;
+    if (!diverged) {
+      setStatus("AP: write accepted locally — replication cannot cross the partition yet.");
+      return;
+    }
+    if (s.nodeA.label === s.nodeB.label) {
+      setStatus("AP: same value, different revisions — replicas are not logically consistent.");
+    } else {
+      setStatus("AP: both sides accepted traffic — available, but versions disagree.");
+    }
   };
 
   const paint = useCallback(() => {
@@ -336,30 +361,31 @@ export default function CapTheoremDemo() {
 
     drawBackdrop(ctx, pack, w, h);
     const layout = layoutNodes(pack, w, h);
-    const diverged = s.nodeA.label !== s.nodeB.label;
-    const poses = poseFor(partition, mode, diverged, s.pendingWrite);
+    const diverged = replicasDiverged(s.nodeA, s.nodeB);
+    const poses = poseFor(partition, diverged, s.pendingWrite);
 
     const leftAsset = assetByFile(pack, poses.left);
     const rightAsset = assetByFile(pack, poses.right);
     let stageUnion: SpriteBounds | null = null;
+    let leftBounds: SpriteBounds | null = null;
+    let rightBounds: SpriteBounds | null = null;
 
     if (leftAsset) {
       drawSprite(ctx, leftAsset.img, leftAsset.meta, layout.leftX, layout.floorY, layout.scale);
-      stageUnion = spriteBounds(leftAsset.img, leftAsset.meta, layout.leftX, layout.floorY, layout.scale);
+      leftBounds = spriteBounds(leftAsset.img, leftAsset.meta, layout.leftX, layout.floorY, layout.scale);
+      stageUnion = leftBounds;
     }
     if (rightAsset) {
       drawSprite(ctx, rightAsset.img, rightAsset.meta, layout.rightX, layout.floorY, layout.scale, { flipX: true });
-      const rb = spriteBounds(rightAsset.img, rightAsset.meta, layout.rightX, layout.floorY, layout.scale, {
+      rightBounds = spriteBounds(rightAsset.img, rightAsset.meta, layout.rightX, layout.floorY, layout.scale, {
         flipX: true,
       });
-      stageUnion = stageUnion ? unionBounds(stageUnion, rb) : rb;
+      stageUnion = stageUnion ? unionBounds(stageUnion, rightBounds) : rightBounds;
     }
 
     const beamY = layout.floorY - (h - layout.hudTop) * 0.55;
     if (!partition) {
       drawSyncBeam(ctx, layout.leftX + 40, layout.rightX - 40, beamY, s.syncBeam, !!reduced);
-    } else if (mode === "cp" && !s.pendingWrite && !diverged) {
-      drawSyncBeam(ctx, layout.leftX + 40, layout.rightX - 40, beamY, 0.25, !!reduced);
     }
 
     if (partition && s.partitionPulse > 0.05) {
@@ -376,7 +402,8 @@ export default function CapTheoremDemo() {
     }
 
     if (diverged && partition && mode === "ap") {
-      drawConflictGlyphs(ctx, layout.leftX, layout.rightX, layout.floorY, s.conflict, s.nodeA, s.nodeB);
+      const headY = Math.min(leftBounds?.top ?? layout.floorY, rightBounds?.top ?? layout.floorY);
+      drawConflictGlyphs(ctx, layout.leftX, layout.rightX, headY, s.conflict, s.nodeA, s.nodeB);
     }
 
     drawClient(ctx, w * 0.08, layout.floorY - (h - layout.hudTop) * 0.35, s.writeFlash);
@@ -400,7 +427,7 @@ export default function CapTheoremDemo() {
     ctx.restore();
 
     reportStageCharacterMetrics(c, stageUnion, w, h);
-    reportCapDemoMetrics(c, s.nodeA, s.nodeB, stageUnion, layout.hudTop);
+    reportCapDemoMetrics(c, s.nodeA, s.nodeB, stageUnion, layout.hudTop, poses.left);
   }, [mode, partition, reduced]);
 
   useEffect(() => {
@@ -433,7 +460,14 @@ export default function CapTheoremDemo() {
       }
       if (s.writeFlash > 0) s.writeFlash *= 0.9;
       if (!partition && s.syncBeam < 1) s.syncBeam = Math.min(1, s.syncBeam + 0.05);
-      if (s.conflict > 0 && !reduced) s.conflict = 0.82 + Math.sin(s.phase * 2) * 0.12;
+      const diverged = replicasDiverged(s.nodeA, s.nodeB);
+      if (partition && mode === "ap" && diverged) {
+        if (!reduced) s.conflict = 0.82 + Math.sin(s.phase * 2) * 0.12;
+        else if (s.conflict < 0.8) s.conflict = 1;
+      } else if (s.conflict > 0) {
+        s.conflict *= 0.85;
+        if (s.conflict < 0.05) s.conflict = 0;
+      }
       paint();
       raf = requestAnimationFrame(tick);
     };
@@ -442,7 +476,7 @@ export default function CapTheoremDemo() {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [paint, partition, reduced, artReady]);
+  }, [paint, partition, mode, reduced, artReady]);
 
   return (
     <div className="dt-demo-root cap" ref={wrapRef}>

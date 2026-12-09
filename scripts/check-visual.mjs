@@ -167,6 +167,9 @@ async function primeDemo(page, slug) {
     await page.waitForTimeout(1200);
     await page.getByRole("button", { name: /Play strike/i }).click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(1400);
+  } else if (slug === "cap-theorem") {
+    await waitForDemoCanvas(page);
+    await page.waitForTimeout(1200);
   }
 }
 

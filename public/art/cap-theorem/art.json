@@ -1,0 +1,92 @@
+{
+  "slug": "cap-theorem",
+  "style": "isometric retro-futuristic data center, teal and copper on deep navy",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 350401,
+  "assets": [
+    {
+      "file": "bg-1-datacenter.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 65992,
+      "parallax": 0.0,
+      "notes": "opaque floor ~ y=0.72 of height"
+    },
+    {
+      "file": "replica-idle.webp",
+      "role": "sprite:idle",
+      "width": 238,
+      "height": 253,
+      "bytes": 11840,
+      "anchor": {
+        "x": 64,
+        "y": 246
+      },
+      "set": "replica"
+    },
+    {
+      "file": "replica-write.webp",
+      "role": "sprite:write",
+      "width": 238,
+      "height": 253,
+      "bytes": 18382,
+      "anchor": {
+        "x": 64,
+        "y": 246
+      },
+      "set": "replica"
+    },
+    {
+      "file": "replica-wait.webp",
+      "role": "sprite:wait",
+      "width": 238,
+      "height": 253,
+      "bytes": 15000,
+      "anchor": {
+        "x": 64,
+        "y": 246
+      },
+      "set": "replica"
+    },
+    {
+      "file": "replica-split.webp",
+      "role": "sprite:split",
+      "width": 238,
+      "height": 253,
+      "bytes": 16462,
+      "anchor": {
+        "x": 64,
+        "y": 246
+      },
+      "set": "replica"
+    },
+    {
+      "file": "fx-partition.webp",
+      "role": "fx",
+      "width": 989,
+      "height": 465,
+      "bytes": 138280,
+      "anchor": {
+        "x": 494,
+        "y": 232
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 32890,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 51555
+    }
+  ]
+}

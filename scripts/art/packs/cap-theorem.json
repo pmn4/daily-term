@@ -1,0 +1,45 @@
+{
+  "slug": "cap-theorem",
+  "style": "isometric retro-futuristic data center, teal and copper on deep navy",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-datacenter",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque floor ~ y=0.72 of height"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-replica.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 12,
+      "minIsland": 80,
+      "scale": 0.78,
+      "set": "replica",
+      "prefix": "replica-",
+      "poses": ["idle", "write", "wait", "split"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.85,
+      "names": ["fx-partition", "fx-sync", "fx-conflict"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.55,
+      "focusY": 0.42
+    }
+  ]
+}

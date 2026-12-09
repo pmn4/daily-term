@@ -51,4 +51,16 @@ for name, bg, spr, lines in [("impact-frame-scene", "bg-1-inkwash.webp", "ronin-
     c.alpha_composite(sl)
     put(c, "impact-frame", spr, 560, 610, 1.3)
     c.convert("RGB").save(os.path.join(out, name + ".jpg"), quality=85)
+
+# cap-theorem: two replicas with partition between
+c = cover(load("cap-theorem", "bg-1-datacenter.webp"), W, H)
+floor = 580
+put(c, "cap-theorem", "replica-idle.webp", 340, floor, 1.0)
+put(c, "cap-theorem", "replica-idle.webp", 940, floor, 1.0)
+part = load("cap-theorem", "fx-partition.webp")
+ps = 0.55
+part = part.resize((round(part.width * ps), round(part.height * ps)), Image.LANCZOS)
+a = meta("cap-theorem")["fx-partition.webp"]["anchor"]
+c.alpha_composite(part, (int(W / 2 - a["x"] * ps), int(floor - 280 - a["y"] * ps)))
+c.convert("RGB").save(os.path.join(out, "cap-theorem-scene.jpg"), quality=85)
 print("ok")

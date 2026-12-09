@@ -10,14 +10,15 @@ Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No serve
 | `src/islands/*.tsx` | Optional React islands imported by a term page (colocated demos) |
 | `public/t/<slug>/og.png` | Open Graph image **1200×630** PNG |
 | `manifest.json` | Published terms only (`slug`, `term`, `date`, `field`, `difficulty`, `title`, `description`) |
-| `terms.json` | Backlog ≥300 terms; set `"published": true` when live |
+| `terms.json` | Running backlog (≥300 terms) with a `category` per entry; set `"published": true` when live |
+| `scripts/pick-term.mjs` | `npm run pick-term`: random unpublished term from the backlog |
 | `src/pages/t/[slug].astro` | Routes built terms from manifest + glob of `src/terms/*.astro` |
 | `src/pages/index.astro` | Redirects to latest manifest entry |
 | `src/pages/archive.astro` | Archive list with seen dots |
 
 ## Daily-add procedure (only these steps)
 
-1. **Backlog** — ensure the term exists in `terms.json` (run `npm run terms:generate` only if editing the generator).
+1. **Pick the term** — run `npm run pick-term` (optionally `npm run pick-term -- --seed <YYYY-MM-DD>` for a reproducible pick). It prints one random **unpublished** entry from `terms.json` as JSON and skips the category of the most recently published manifest entry when possible. Build today's page for that term (don't walk the list in order). See [Term backlog and daily pick](#term-backlog-and-daily-pick).
 2. **Page** — add `src/terms/<slug>.astro`:
    - Accept `entry`, `prev`, `next` props (copy a seed page).
    - Include `@termData` comment block for hygiene.
@@ -31,6 +32,26 @@ Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No serve
 7. **After deploy** — request a **Cringe Bot** UI smoke review of the new page at **1440×900** and **390×844** (full page, CTA visible). Fix any blocking findings the same day before calling the page done.
 
 Nav, archive, root redirect, prev/next, and OG URLs are derived from `manifest.json` — do not edit routing by hand.
+
+## Term backlog and daily pick
+
+`terms.json` is the running list of terms. It grows over time and should cover **all of computer science and software engineering**, not mostly games. Each entry has `slug`, `term`, `field` (legacy), `category`, `difficulty` (1–3), `hook` (one-line definition) and `published`.
+
+**Categories** (`npm run check` rejects anything else): `distributed-systems`, `algorithms-data-structures`, `databases`, `networking`, `operating-systems`, `security`, `programming-languages`, `compilers`, `software-engineering-practice`, `architecture-design`, `concurrency`, `web`, `ml-ai`, `hardware-performance`, `graphics-games`, `theory`, `devops-cloud`.
+
+**Pick:**
+
+```bash
+npm run pick-term                        # random unpublished term (JSON on stdout, summary on stderr)
+npm run pick-term -- --seed 2026-12-10    # reproducible: same seed + same backlog = same term
+npm run pick-term -- --list-categories   # also print unpublished counts per category (stderr)
+```
+
+- Eligible: entries with `"published": false` that are not in `manifest.json`.
+- Variety: terms in the category of the most recent `manifest.json` entry (latest `date`) are left out, unless that would leave nothing.
+- After the page ships, set `"published": true` on that slug (step 5) and append it to `manifest.json` (step 4), so the next pick won't choose it.
+
+**Grow the list:** agents may append new terms to the end of `terms.json`. Each new entry needs `slug`, `term`, `field` (closest legacy field), `category` (from the list above), `difficulty`, `hook` and `"published": false`. No duplicate slugs or terms. Prefer well-known, visually demo-able ideas from under-represented CS areas. Keep graphics-games small, and don't reorder or edit existing entries. `npm run check` enforces unique slugs, a valid `category` on every entry, a boolean `published`, and no more than 2 consecutive entries with the same `field`.
 
 ## Page quality bar
 
@@ -79,7 +100,8 @@ npm run capture:og     # Playwright ?og=1 → dist/t/<slug>/og.png (1200×630)
 REQUIRE_DIST_OG=1 npm run check   # after capture:og — verifies dist og.png
 npm run check:visual   # Playwright layout + demo gates (spawns preview)
 npm run preview        # local preview with base /daily-term/
-npm run terms:generate
+npm run terms:generate # legacy generator; keeps published flags, categories and appended terms
+npm run pick-term      # random unpublished term for today's page (-- --seed <value>)
 node scripts/generate-og.mjs <slug>   # static fallback from og-hero art
 ```
 

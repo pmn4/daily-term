@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Regenerates terms.json with interleaved fields and validation-friendly ordering.
+ * Preserves published flags, categories, and hand-appended entries already in terms.json.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -414,6 +415,26 @@ function interleave(b) {
   return out;
 }
 
+const termsPath = path.join(ROOT, "terms.json");
+
+// Default category for a legacy `field` when an entry has none yet.
+const FIELD_CATEGORY = {
+  games: "graphics-games",
+  distributed: "distributed-systems",
+  compilers: "compilers",
+  ux: "software-engineering-practice",
+  languages: "programming-languages",
+  web: "web",
+  security: "security",
+  algorithms: "algorithms-data-structures",
+  hardware: "hardware-performance",
+  databases: "databases",
+  ml: "ml-ai",
+  os: "operating-systems",
+  networking: "networking",
+  devpractice: "software-engineering-practice",
+};
+
 function main() {
   const b = buckets();
   for (const row of legacyQueue) {
@@ -422,19 +443,38 @@ function main() {
   }
 
   const rest = interleave(b);
-  const publishedSlugs = new Set(seeds.filter((s) => s.published).map((s) => s.slug));
-  const terms = [
-    ...seeds.map(({ published, ...t }) => ({ ...t, published: !!published })),
-    ...rest
-      .filter((t) => !seeds.some((s) => s.slug === t.slug))
-      .map((t) => ({ ...t, published: publishedSlugs.has(t.slug) })),
+  // terms.json is the running backlog: keep each entry's published flag and
+  // category, and keep entries appended directly to terms.json (not listed here).
+  const existing = fs.existsSync(termsPath) ? JSON.parse(fs.readFileSync(termsPath, "utf8")) : [];
+  const existingBySlug = new Map(existing.map((t) => [t.slug, t]));
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
+  const publishedSlugs = new Set([
+    ...seeds.filter((s) => s.published).map((s) => s.slug),
+    ...existing.filter((t) => t.published === true).map((t) => t.slug),
+    ...manifest.map((e) => e.slug),
+  ]);
+  const withMeta = (t) => {
+    const prev = existingBySlug.get(t.slug);
+    const out = { slug: t.slug, term: t.term, field: t.field };
+    const category = prev?.category ?? FIELD_CATEGORY[t.field];
+    if (category) out.category = category;
+    out.difficulty = t.difficulty;
+    out.hook = t.hook;
+    out.published = publishedSlugs.has(t.slug);
+    return out;
+  };
+  const generated = [
+    ...seeds.map(({ published, ...t }) => withMeta(t)),
+    ...rest.filter((t) => !seeds.some((s) => s.slug === t.slug)).map(withMeta),
   ];
+  const generatedSlugs = new Set(generated.map((t) => t.slug));
+  const terms = [...generated, ...existing.filter((t) => !generatedSlugs.has(t.slug))];
 
   if (terms.length < 300) {
     throw new Error(`Only ${terms.length} terms — need 300+`);
   }
 
-  fs.writeFileSync(path.join(ROOT, "terms.json"), JSON.stringify(terms, null, 2) + "\n");
+  fs.writeFileSync(termsPath, JSON.stringify(terms, null, 2) + "\n");
   console.log(`Wrote terms.json with ${terms.length} entries`);
 }
 

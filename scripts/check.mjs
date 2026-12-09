@@ -24,6 +24,26 @@ const FIELDS = new Set([
   "hardware",
 ]);
 
+const CATEGORIES = new Set([
+  "distributed-systems",
+  "algorithms-data-structures",
+  "databases",
+  "networking",
+  "operating-systems",
+  "security",
+  "programming-languages",
+  "compilers",
+  "software-engineering-practice",
+  "architecture-design",
+  "concurrency",
+  "web",
+  "ml-ai",
+  "hardware-performance",
+  "graphics-games",
+  "theory",
+  "devops-cloud",
+]);
+
 const REQUIRED_IDS = [
   "dt-definition",
   "dt-origin",
@@ -48,10 +68,14 @@ function checkTerms(terms) {
   let last = null;
   let run = 0;
   terms.forEach((t, i) => {
-    for (const k of ["slug", "term", "field", "difficulty", "hook"]) {
+    for (const k of ["slug", "term", "field", "category", "difficulty", "hook"]) {
       if (t[k] === undefined || t[k] === "") fail(`terms[${i}] missing ${k}`);
     }
     if (!FIELDS.has(t.field)) fail(`invalid field ${t.field}`);
+    if (!CATEGORIES.has(t.category)) {
+      fail(`invalid category ${t.category} for ${t.slug}`);
+    }
+    if (typeof t.published !== "boolean") fail(`terms[${i}] ${t.slug} needs boolean published`);
     if (![1, 2, 3].includes(t.difficulty)) fail(`bad difficulty at ${i}`);
     if (slugs.has(t.slug)) fail(`dup slug ${t.slug}`);
     slugs.add(t.slug);

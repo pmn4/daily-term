@@ -16,6 +16,8 @@ Deployed from `main` via GitHub Actions (see `.github/workflows/pages.yml`).
 
 ## Adding a day
 
+Pick today's term at random with `npm run pick-term` (backlog: `terms.json`), then:
+
 1. `src/terms/<slug>.astro` — explainer + demo island  
 2. `public/t/<slug>/og.png` — 1200×630 card art  
 3. Append to `manifest.json` and mark `published: true` in `terms.json`  

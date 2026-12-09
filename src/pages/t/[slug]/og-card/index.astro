@@ -1,0 +1,51 @@
+---
+import { isPublished } from "../../../../lib/manifest";
+import { OG_COPY, type OgSlug } from "../../../../lib/og-meta";
+import "../../../../styles/og-card.css";
+import CoyoteOgCard from "../../../../islands/og/CoyoteOgCard";
+import HitstopOgCard from "../../../../islands/og/HitstopOgCard";
+import ImpactOgCard from "../../../../islands/og/ImpactOgCard";
+import CapOgCard from "../../../../islands/og/CapOgCard";
+import OgCardReady from "../../../../islands/og/OgCardReady";
+
+export function getStaticPaths() {
+  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem"];
+  return slugs.filter((slug) => isPublished(slug)).map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem"]);
+if (!slug || !publishedOg.has(slug as OgSlug) || !isPublished(slug)) {
+  return new Response("Not found", { status: 404 });
+}
+
+const meta = OG_COPY[slug as OgSlug];
+---
+
+<!doctype html>
+<html lang="en" class="og-card-doc">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1200" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>OG card — {meta.title}</title>
+  </head>
+  <body>
+    <div id="og-card-root" class="og-card" style={`--og-accent: ${meta.accent}`}>
+      <div class="og-card__copy">
+        <p class="og-card__brand">DAILY-TERM</p>
+        <h1 class="og-card__title">{meta.title}</h1>
+        <p class="og-card__sub">{meta.sub}</p>
+        <p class="og-card__url">pmn4.github.io/daily-term</p>
+      </div>
+      <div class="og-card__scene">
+        {slug === "coyote-time" && <CoyoteOgCard client:only="react" />}
+        {slug === "hitstop" && <HitstopOgCard client:only="react" />}
+        {slug === "impact-frame" && <ImpactOgCard client:only="react" />}
+        {slug === "cap-theorem" && <CapOgCard client:only="react" />}
+        <div class="og-card__scene-fade" aria-hidden="true"></div>
+      </div>
+    </div>
+    <OgCardReady client:only="react" />
+  </body>
+</html>

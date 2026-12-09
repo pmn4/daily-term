@@ -9,6 +9,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertOgCardPage } from "./og-card-assert.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -630,6 +631,34 @@ function rectsOverlap(a, b) {
   );
 }
 
+async function assertNavOneRow(page, slug, width, label = "") {
+  const spread = await page.evaluate(() => {
+    const nav = document.querySelector(".dt-shell__nav");
+    if (!nav) return -1;
+    const tops = [...nav.querySelectorAll("a, button")].map((el) => el.getBoundingClientRect().top);
+    if (!tops.length) return -1;
+    return Math.max(...tops) - Math.min(...tops);
+  });
+  if (spread < 0) {
+    fail(`${slug} @ ${width}px${label}: .dt-shell__nav missing`);
+    return;
+  }
+  if (spread > 6) {
+    fail(`${slug} @ ${width}px${label}: nav must stay on one row (row spread ${spread.toFixed(1)}px)`);
+  }
+}
+
+async function checkNavSingleRow360(page, slug) {
+  const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page).catch(() => {});
+  await assertNavOneRow(page, slug, 360);
+  await page.locator("#dt-share-btn").click();
+  await page.waitForTimeout(250);
+  await assertNavOneRow(page, slug, 360, " after Share");
+}
+
 async function checkShareMobileNoOverlap(page, slug) {
   const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
   await page.setViewportSize({ width: 390, height: 844 });
@@ -699,6 +728,17 @@ async function checkShareMobileNoOverlap(page, slug) {
   }
   if (!/Copied ✓|Shared ✓/.test(result.btnLabel)) {
     fail(`${slug} @ 390px: Share button should confirm in-place (got "${result.btnLabel}")`);
+  }
+}
+
+async function checkOgCardPage(page, slug) {
+  const url = new URL(`t/${slug}/og-card/`, PREVIEW_BASE).href;
+  await page.setViewportSize({ width: 1200, height: 630 });
+  await page.goto(url, { waitUntil: "networkidle", timeout: PAGE_TIMEOUT_MS });
+  await page.locator("#og-card-root[data-dt-og-ready='1']").waitFor({ state: "attached", timeout: CANVAS_TIMEOUT_MS });
+  const verdict = await assertOgCardPage(page);
+  if (!verdict.ok) {
+    fail(`og-card ${slug} @ 1200x630: ${verdict.reason}`);
   }
 }
 
@@ -814,6 +854,16 @@ async function main() {
     {
       const page = await context.newPage();
       await checkShareMobileNoOverlap(page, entry.slug);
+      await page.close().catch(() => {});
+    }
+    {
+      const page = await context.newPage();
+      await checkNavSingleRow360(page, entry.slug);
+      await page.close().catch(() => {});
+    }
+    {
+      const page = await context.newPage();
+      await checkOgCardPage(page, entry.slug);
       await page.close().catch(() => {});
     }
   }

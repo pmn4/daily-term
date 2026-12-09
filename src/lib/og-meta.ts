@@ -1,0 +1,29 @@
+/** OG card copy — keep in sync with scripts/og-meta.mjs */
+export const OG_COPY = {
+  "coyote-time": {
+    title: "Coyote Time",
+    sub: "Grace after the ledge",
+    accent: "#fbbf24",
+    titleClass: "coyote-title",
+  },
+  hitstop: {
+    title: "Hitstop",
+    sub: "Freeze frames · feel the hit",
+    accent: "#fb7185",
+    titleClass: "hitstop-title",
+  },
+  "impact-frame": {
+    title: "Impact Frame",
+    sub: "One flash frame",
+    accent: "#f8fafc",
+    titleClass: "impact-title",
+  },
+  "cap-theorem": {
+    title: "CAP Theorem",
+    sub: "Pick two when the network splits",
+    accent: "#2dd4bf",
+    titleClass: "cap-title",
+  },
+} as const;
+
+export type OgSlug = keyof typeof OG_COPY;

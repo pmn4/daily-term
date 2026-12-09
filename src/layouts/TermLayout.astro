@@ -19,7 +19,11 @@ interface Props {
 
 const { entry, prev, next, themeClass = "", agentPrompt } = Astro.props;
 const canonical = new URL(withBase(`t/${entry.slug}/`), Astro.site).href;
-const ogImage = new URL(withBase(`t/${entry.slug}/og.png`), Astro.site).href;
+const shortSha =
+  typeof process !== "undefined" && process.env.GITHUB_SHA ? process.env.GITHUB_SHA.slice(0, 7) : "";
+const ogImagePath = withBase(`t/${entry.slug}/og.png`);
+const ogImageBase = new URL(ogImagePath, Astro.site).href;
+const ogImage = shortSha ? `${ogImageBase}?v=${shortSha}` : ogImageBase;
 const prevHref = prev ? withBase(`t/${prev.slug}/`) : null;
 const nextHref = next ? withBase(`t/${next.slug}/`) : null;
 ---

@@ -9,10 +9,12 @@
     "check": "node scripts/check.mjs",
     "check:visual": "node scripts/check-visual.mjs",
     "terms:generate": "node scripts/generate-terms-json.mjs",
-    "og": "node scripts/generate-og.mjs"
+    "og": "node scripts/generate-og.mjs",
+    "capture:og": "node scripts/capture-og.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",
+    "@fontsource/inter": "^5.3.1",
     "astro": "^5.16.2",
     "gsap": "^3.13.0",
     "motion": "^12.23.24",

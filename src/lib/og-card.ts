@@ -16,7 +16,7 @@ export function unionOgBounds(a: OgSubjectBounds, b: OgSubjectBounds): OgSubject
     left: Math.min(a.left, b.left),
     top: Math.min(a.top, b.top),
     right: Math.max(a.right, b.right),
-    bottom: Math.max(b.bottom, b.bottom),
+    bottom: Math.max(a.bottom, b.bottom),
   };
 }
 
@@ -42,5 +42,5 @@ export function finishOgCardCanvas(
   } else {
     delete canvas.dataset.dtOgSubjectOk;
   }
-  canvas.dataset.dtOgReady = "1";
+  canvas.dataset.dtOgSceneReady = "1";
 }

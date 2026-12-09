@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import {
   assetByFile,
-  defenderTorsoBounds,
   drawSprite,
   loadArtPack,
   spriteBounds,
@@ -10,62 +9,65 @@ import {
   type ArtPack,
   type SpriteBounds,
 } from "../art-pack";
-import { finishOgCardCanvas, OG_SCENE_HEIGHT, OG_SCENE_WIDTH, type OgSubjectBounds } from "../../lib/og-card";
+import { finishOgCardCanvas, OG_SCENE_HEIGHT, OG_SCENE_WIDTH, unionOgBounds, type OgSubjectBounds } from "../../lib/og-card";
 
 const SLUG = "hitstop";
-
-function snapContactToTorso(fist: { x: number; y: number }, torso: SpriteBounds) {
-  const pad = 3;
-  let x = fist.x;
-  let y = fist.y;
-  if (x < torso.left) x = torso.left + pad;
-  else if (x > torso.right) x = torso.right - pad;
-  y = Math.max(torso.top + pad, Math.min(torso.bottom - pad, y));
-  return { x, y };
-}
 
 function drawArena(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
   const arena = assetByFile(pack, "bg-1-arena.webp");
   if (!arena) return;
-  const scale = Math.max(ww / arena.img.width, hh / arena.img.height) * 1.02;
+  const scale = Math.max(ww / arena.img.width, hh / arena.img.height) * 1.08;
   const dw = arena.img.width * scale;
   const dh = arena.img.height * scale;
-  ctx.drawImage(arena.img, (ww - dw) / 2, hh - dh, dw, dh);
+  ctx.drawImage(arena.img, (ww - dw) / 2, hh - dh + 24, dw, dh);
 }
 
 function laneLayout(pack: ArtPack, ww: number, hh: number) {
   const att = assetByFile(pack, "attacker-strike.webp");
   const def = assetByFile(pack, "defender-hit.webp");
-  if (!att || !def) return { scale: 0.5, floorY: hh * 0.82, attFootX: ww * 0.28, defFootX: ww * 0.68 };
+  if (!att || !def) return { scale: 0.55, floorY: hh * 0.9, attFootX: ww * 0.46, defFootX: ww * 0.66, shiftX: 0 };
 
-  let scale = (hh * 0.78) / Math.max(att.img.height, def.img.height);
-  const marginX = ww * 0.06;
-  for (let i = 0; i < 6; i++) {
-    const attB = spriteBounds(att.img, att.meta, ww * 0.3, hh * 0.84, scale);
-    const defB = spriteBounds(def.img, def.meta, ww * 0.7, hh * 0.84, scale);
+  let scale = (hh * 0.88) / Math.max(att.img.height, def.img.height);
+  let attFootX = ww * 0.42;
+  let defFootX = ww * 0.6;
+  const floorY = hh * 0.9;
+  const pad = 18;
+  let shiftX = 0;
+  for (let i = 0; i < 12; i++) {
+    const attB = spriteBounds(att.img, att.meta, attFootX + shiftX, floorY, scale, { squashY: 0.93 });
+    const defB = spriteBounds(def.img, def.meta, defFootX + shiftX, floorY, scale);
     const u = unionBounds(attB, defB);
     const wNeed = u.right - u.left;
-    scale = Math.min(scale, ((ww - marginX * 2) / wNeed) * scale, 0.92);
+    const hNeed = u.bottom - u.top;
+    const next = Math.min(scale * ((ww - pad * 2) / wNeed), scale * ((hh - pad) / hNeed), 1.05);
+    if (Math.abs(next - scale) < 0.002) break;
+    scale = next;
   }
-  const floorY = hh * 0.86;
-  return { scale, floorY, attFootX: ww * 0.26, defFootX: ww * 0.7 };
+  const attB = spriteBounds(att.img, att.meta, attFootX, floorY, scale, { squashY: 0.93 });
+  const defB = spriteBounds(def.img, def.meta, defFootX, floorY, scale);
+  const u = unionBounds(attB, defB);
+  if (u.left < pad) shiftX += pad - u.left;
+  if (u.right > ww - pad) shiftX -= u.right - (ww - pad);
+  attFootX += shiftX;
+  defFootX += shiftX;
+  return { scale, floorY, attFootX, defFootX, shiftX };
 }
 
 function sparkAt(ctx: CanvasRenderingContext2D, pack: ArtPack, x: number, y: number, fighterScale: number) {
   const layers = ["spark-sm.webp", "spark-md.webp", "spark-lg.webp"]
     .map((f) => assetByFile(pack, f))
     .filter(Boolean) as { img: HTMLImageElement; meta: import("../art-pack").ArtAssetMeta }[];
-  const base = fighterScale * 0.42;
+  const base = fighterScale * 0.58;
   layers.forEach((layer, i) => {
-    const s = base * (0.75 + i * 0.18);
+    const s = base * (0.85 + i * 0.2);
     ctx.save();
-    ctx.globalAlpha = 0.5 + i * 0.12;
+    ctx.globalAlpha = 0.62 + i * 0.1;
     drawSprite(ctx, layer.img, layer.meta, x, y, s);
     ctx.restore();
   });
-  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  ctx.fillStyle = "rgba(255,255,255,0.22)";
   ctx.beginPath();
-  ctx.arc(x, y, 14 + fighterScale * 8, 0, Math.PI * 2);
+  ctx.arc(x, y, 18 + fighterScale * 10, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -92,8 +94,8 @@ export default function HitstopOgCard() {
 
       drawArena(ctx, pack, w, h);
       const layout = laneLayout(pack, w, h);
-      const attLean = -0.08;
-      const attSquashY = 0.93;
+      const attLean = -0.1;
+      const attSquashY = 0.92;
 
       const att = assetByFile(pack, "attacker-strike.webp");
       const def = assetByFile(pack, "defender-hit.webp");
@@ -105,7 +107,10 @@ export default function HitstopOgCard() {
         ctx.rotate(attLean);
         drawSprite(ctx, att.img, att.meta, 0, 0, layout.scale, { squashY: attSquashY });
         ctx.restore();
-        stageUnion = spriteBounds(att.img, att.meta, layout.attFootX, layout.floorY, layout.scale, { squashY: attSquashY });
+        stageUnion = spriteBounds(att.img, att.meta, layout.attFootX, layout.floorY, layout.scale, {
+          squashY: attSquashY,
+          rotation: attLean,
+        });
       }
       if (def) {
         drawSprite(ctx, def.img, def.meta, layout.defFootX, layout.floorY, layout.scale);
@@ -113,25 +118,30 @@ export default function HitstopOgCard() {
         stageUnion = stageUnion ? unionBounds(stageUnion, defB) : defB;
       }
 
-      const defHitAsset = def;
       let contactX = (layout.attFootX + layout.defFootX) / 2;
-      let contactY = layout.floorY - h * 0.18;
-      const strikeAtt = att;
-      if (strikeAtt?.meta.fistTip && defHitAsset) {
-        const fist = spritePointAt(strikeAtt.img, strikeAtt.meta, layout.attFootX, layout.floorY, layout.scale, strikeAtt.meta.fistTip, {
+      let contactY = layout.floorY - h * 0.2;
+      if (att?.meta.fistTip) {
+        const fist = spritePointAt(att.img, att.meta, layout.attFootX, layout.floorY, layout.scale, att.meta.fistTip, {
           squashY: attSquashY,
           rotation: attLean,
         });
-        const torso = defenderTorsoBounds(spriteBounds(defHitAsset.img, defHitAsset.meta, layout.defFootX, layout.floorY, layout.scale));
-        const snapped = snapContactToTorso(fist, torso);
-        contactX = snapped.x;
-        contactY = snapped.y;
+        contactX = fist.x;
+        contactY = fist.y;
       }
 
       sparkAt(ctx, pack, contactX, contactY, layout.scale);
 
-      const subject: OgSubjectBounds | null = stageUnion
+      let subject: OgSubjectBounds | null = stageUnion
         ? { left: stageUnion.left, top: stageUnion.top, right: stageUnion.right, bottom: stageUnion.bottom }
+        : null;
+      const sparkR = 16 + layout.scale * 10;
+      subject = subject
+        ? unionOgBounds(subject, {
+            left: contactX - sparkR,
+            top: contactY - sparkR,
+            right: contactX + sparkR,
+            bottom: contactY + sparkR,
+          })
         : null;
 
       finishOgCardCanvas(c, subject, w, h);

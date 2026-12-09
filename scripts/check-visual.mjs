@@ -735,7 +735,7 @@ async function checkOgCardPage(page, slug) {
   const url = new URL(`t/${slug}/og-card/`, PREVIEW_BASE).href;
   await page.setViewportSize({ width: 1200, height: 630 });
   await page.goto(url, { waitUntil: "networkidle", timeout: PAGE_TIMEOUT_MS });
-  await page.locator('[data-dt-og-ready="1"]').first().waitFor({ state: "attached", timeout: CANVAS_TIMEOUT_MS });
+  await page.locator("#og-card-root[data-dt-og-ready='1']").waitFor({ state: "attached", timeout: CANVAS_TIMEOUT_MS });
   const verdict = await assertOgCardPage(page);
   if (!verdict.ok) {
     fail(`og-card ${slug} @ 1200x630: ${verdict.reason}`);

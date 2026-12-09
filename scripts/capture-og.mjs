@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Screenshot dedicated og-card routes at 1200×630 → dist/t/<slug>/og.png.
+ * Waits for #og-card-root data-dt-og-ready (fonts + scene). Text panels are deterministic with bundled Inter; PNG byte size may differ ~10k across hosts.
  */
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
@@ -64,8 +65,9 @@ async function waitForPreview(base, timeoutMs) {
 async function captureSlug(page, slug) {
   const url = new URL(`t/${slug}/og-card/`, PREVIEW_BASE).href;
   await page.goto(url, { waitUntil: "networkidle", timeout: READY_MS });
-  await page.locator('[data-dt-og-ready="1"]').first().waitFor({ state: "attached", timeout: READY_MS });
-  await page.waitForTimeout(400);
+  await page.locator("#og-card-root[data-dt-og-ready='1']").waitFor({ state: "attached", timeout: READY_MS });
+  await page.waitForFunction(() => document.fonts.status === "loaded", { timeout: READY_MS });
+  await page.waitForTimeout(200);
 
   const verdict = await assertOgCardPage(page);
   if (!verdict.ok) {

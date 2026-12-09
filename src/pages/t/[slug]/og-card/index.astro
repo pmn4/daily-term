@@ -6,6 +6,7 @@ import CoyoteOgCard from "../../../../islands/og/CoyoteOgCard";
 import HitstopOgCard from "../../../../islands/og/HitstopOgCard";
 import ImpactOgCard from "../../../../islands/og/ImpactOgCard";
 import CapOgCard from "../../../../islands/og/CapOgCard";
+import OgCardReady from "../../../../islands/og/OgCardReady";
 
 export function getStaticPaths() {
   const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem"];
@@ -33,7 +34,7 @@ const meta = OG_COPY[slug as OgSlug];
     <div id="og-card-root" class="og-card" style={`--og-accent: ${meta.accent}`}>
       <div class="og-card__copy">
         <p class="og-card__brand">DAILY-TERM</p>
-        <h1 class:list={["og-card__title", meta.titleClass]} set:html={meta.title.replace(/ (.+)/, "<br />$1")} />
+        <h1 class="og-card__title">{meta.title}</h1>
         <p class="og-card__sub">{meta.sub}</p>
         <p class="og-card__url">pmn4.github.io/daily-term</p>
       </div>
@@ -45,5 +46,6 @@ const meta = OG_COPY[slug as OgSlug];
         <div class="og-card__scene-fade" aria-hidden="true"></div>
       </div>
     </div>
+    <OgCardReady client:only="react" />
   </body>
 </html>

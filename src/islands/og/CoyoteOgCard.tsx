@@ -24,17 +24,19 @@ function drawLedgeTiles(ctx: CanvasRenderingContext2D, pack: ArtPack, lipWorld: 
 
 function drawCanyonDrop(ctx: CanvasRenderingContext2D, lipScreen: number, floorY: number, viewW: number, h: number) {
   if (lipScreen >= viewW - 2) return;
-  const abyss = ctx.createLinearGradient(0, floorY, 0, h);
-  abyss.addColorStop(0, "rgba(8,10,24,0.12)");
-  abyss.addColorStop(0.2, "rgba(10,14,32,0.65)");
+  const x0 = Math.max(0, lipScreen - 48);
+  const abyss = ctx.createLinearGradient(x0, floorY, viewW, h);
+  abyss.addColorStop(0, "rgba(8,10,24,0)");
+  abyss.addColorStop(0.12, "rgba(10,14,32,0.45)");
+  abyss.addColorStop(0.45, "rgba(8,10,28,0.72)");
   abyss.addColorStop(1, "rgba(2,3,12,0.9)");
   ctx.fillStyle = abyss;
-  ctx.fillRect(lipScreen, floorY + 1, viewW - lipScreen + 4, h - floorY);
-  ctx.strokeStyle = "rgba(253,211,77,0.75)";
-  ctx.lineWidth = 2.5;
+  ctx.fillRect(x0, floorY + 1, viewW - x0 + 4, h - floorY);
+  ctx.strokeStyle = "rgba(253,211,77,0.65)";
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(lipScreen, floorY);
-  ctx.lineTo(lipScreen, floorY + 36);
+  ctx.lineTo(lipScreen, floorY + 32);
   ctx.stroke();
 }
 
@@ -60,30 +62,24 @@ export default function CoyoteOgCard() {
       ctx.clearRect(0, 0, w, h);
 
       const body = assetByFile(pack, "coyote-jump.webp");
-      const charScale = body ? pixelScaleForHeight(body.img, body.meta, h * 0.52) : h * 0.002;
+      const charScale = body ? pixelScaleForHeight(body.img, body.meta, h * 0.54) : h * 0.002;
       const ledge = assetByFile(pack, "ledge.webp");
       const ledgeScale = ledge ? pixelScaleForHeight(ledge.img, ledge.meta, h * 0.34) : 0.4;
 
       const floorY = h * 0.74;
-      const lipWorld = w * 0.52;
-      const px = lipWorld + w * 0.06;
-      const airY = -h * 0.14;
-      const camX = px - w * 0.36;
+      const lipWorld = w * 0.5;
+      const px = lipWorld + w * 0.07;
+      const airY = -h * 0.15;
+      const camX = px - w * 0.35;
 
       const sky = assetByFile(pack, "bg-1-sky.webp");
       const mesas = assetByFile(pack, "bg-2-mesas.webp");
       const foliage = assetByFile(pack, "bg-3-foliage.webp");
-      if (sky) drawParallaxLayer(ctx, sky.img, sky.meta, camX * 0.15, w, h, "cover-sky");
-      if (mesas) drawParallaxLayer(ctx, mesas.img, mesas.meta, camX * 0.35, w, h, "bottom");
+      if (sky) drawParallaxLayer(ctx, sky.img, sky.meta, camX * 0.12, w, h, "cover-sky");
+      if (mesas) drawParallaxLayer(ctx, mesas.img, mesas.meta, camX * 0.28, w, h, "bottom");
+      if (foliage) drawParallaxLayer(ctx, foliage.img, foliage.meta, camX * 0.42, w, h, "bottom");
 
       const lipScreen = lipWorld - camX;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, lipScreen + 6, h);
-      ctx.clip();
-      if (foliage) drawParallaxLayer(ctx, foliage.img, foliage.meta, camX * 0.55, w, h, "bottom");
-      ctx.restore();
-
       ctx.save();
       ctx.translate(-camX, 0);
       drawLedgeTiles(ctx, pack, lipWorld, floorY, ledgeScale);
@@ -97,7 +93,7 @@ export default function CoyoteOgCard() {
 
       const ghost = assetByFile(pack, "coyote-fall-ghost.webp");
       if (ghost) {
-        drawSprite(ctx, ghost.img, ghost.meta, lipWorld - 18, floorY, charScale, { alpha: 0.42 });
+        drawSprite(ctx, ghost.img, ghost.meta, lipWorld - 18, floorY, charScale, { alpha: 0.44 });
       }
 
       ctx.strokeStyle = "rgba(56,189,248,0.55)";
@@ -116,7 +112,7 @@ export default function CoyoteOgCard() {
       ctx.restore();
 
       const rim = ctx.createRadialGradient(w * 0.55, h * 0.35, h * 0.05, w * 0.5, h * 0.45, h * 0.72);
-      rim.addColorStop(0, "rgba(255,200,120,0.08)");
+      rim.addColorStop(0, "rgba(255,200,120,0.1)");
       rim.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = rim;
       ctx.fillRect(0, 0, w, h);

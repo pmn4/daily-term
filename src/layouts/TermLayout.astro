@@ -1,7 +1,6 @@
 ---
 import "../styles/shell.css";
 import "../styles/term-pages.css";
-import "../styles/og-capture.css";
 import Shell from "../components/Shell.astro";
 import ShareAndSeen from "../components/ShareAndSeen.astro";
 import TermCta from "../components/TermCta.astro";
@@ -49,11 +48,6 @@ const nextHref = next ? withBase(`t/${next.slug}/`) : null;
     <link rel="icon" href={withBase("favicon.svg")} type="image/svg+xml" />
   </head>
   <body class={`dt-term ${themeClass}`} data-dt-slug={entry.slug}>
-    <script is:inline>
-      if (new URLSearchParams(location.search).get("og") === "1") {
-        document.documentElement.classList.add("dt-og-capture");
-      }
-    </script>
     <Shell entry={entry} prevHref={prevHref} nextHref={nextHref} slug={entry.slug} />
     <slot />
     <TermCta entry={entry} canonical={canonical} agentPrompt={agentPrompt} />

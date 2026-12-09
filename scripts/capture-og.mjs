@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * Capture live demo frames at ?og=1 and write dist/t/<slug>/og.png (1200×630).
- * Fails the process on any missing frame — CI must not deploy without these.
+ * Screenshot dedicated og-card routes at 1200×630 → dist/t/<slug>/og.png.
  */
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
@@ -10,7 +9,7 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { OG_COPY, gradientSvg, textSvg } from "./og-meta.mjs";
+import { assertOgCardPage } from "./og-card-assert.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -62,45 +61,22 @@ async function waitForPreview(base, timeoutMs) {
   throw new Error(`Preview not ready at ${base}`);
 }
 
-async function compositeCard(slug, demoPng) {
-  const meta = OG_COPY[slug];
-  if (!meta) throw new Error(`No OG copy for ${slug}`);
-
-  const demoLayer = await sharp(demoPng)
-    .resize(900, 630, { fit: "cover", position: "centre" })
-    .png()
-    .toBuffer();
-
-  const base = await sharp({
-    create: { width: 1200, height: 630, channels: 3, background: { r: 6, g: 8, b: 14 } },
-  })
-    .png()
-    .toBuffer();
-
-  return sharp(base)
-    .composite([
-      { input: demoLayer, left: 300, top: 0 },
-      { input: gradientSvg(meta.gradientWidth), blend: "over" },
-      { input: textSvg(meta), blend: "over" },
-    ])
-    .png()
-    .toBuffer();
-}
-
 async function captureSlug(page, slug) {
-  const url = new URL(`t/${slug}/?og=1`, PREVIEW_BASE).href;
-  await page.goto(url, { waitUntil: "domcontentloaded", timeout: READY_MS });
-  const ready = page.locator('[data-dt-og-ready="1"]').first();
-  await ready.waitFor({ state: "attached", timeout: READY_MS });
-  await page.waitForTimeout(500);
-  const demo = page.locator("#dt-demo");
-  await demo.waitFor({ state: "visible", timeout: 5000 });
-  const shot = await demo.screenshot({ type: "png" });
+  const url = new URL(`t/${slug}/og-card/`, PREVIEW_BASE).href;
+  await page.goto(url, { waitUntil: "networkidle", timeout: READY_MS });
+  await page.locator('[data-dt-og-ready="1"]').first().waitFor({ state: "attached", timeout: READY_MS });
+  await page.waitForTimeout(400);
+
+  const verdict = await assertOgCardPage(page);
+  if (!verdict.ok) {
+    throw new Error(`og-card ${slug}: ${verdict.reason}`);
+  }
+
   const outDir = path.join(ROOT, "dist", "t", slug);
   fs.mkdirSync(outDir, { recursive: true });
   const outPath = path.join(outDir, "og.png");
-  const card = await compositeCard(slug, shot);
-  await sharp(card).toFile(outPath);
+  await page.screenshot({ path: outPath, type: "png" });
+
   const meta = await sharp(outPath).metadata();
   if (meta.width !== 1200 || meta.height !== 630) {
     throw new Error(`${outPath} is ${meta.width}x${meta.height}, expected 1200x630`);

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useReducedMotion } from "motion/react";
 import { demoChromeCss } from "./demo-chrome";
-import { isOgCaptureMode, markOgReady } from "../lib/og-capture";
 import {
   assetByFile,
   drawArtSkeleton,
@@ -15,7 +14,6 @@ import {
 } from "./art-pack";
 
 const SLUG = "impact-frame";
-const ogCapture = isOgCaptureMode();
 const TOTAL = 24;
 const LAST_FRAME = TOTAL - 1;
 const IMPACT = 14;
@@ -223,12 +221,6 @@ export default function ImpactFrameDemo() {
   }, []);
 
   useEffect(() => {
-    if (!ogCapture) return;
-    setFrame(IMPACT);
-    setFlashOn(true);
-  }, []);
-
-  useEffect(() => {
     const c = canvasRef.current;
     const pack = packRef.current;
     if (!c) return;
@@ -249,7 +241,6 @@ export default function ImpactFrameDemo() {
         reportStageCharacterMetrics(c, bounds, r.width, r.height);
       }
       reportImpactFrameMetrics(c, displayFrame);
-      if (ogCapture && pack?.ready && displayFrame === IMPACT) markOgReady(c);
     };
     resize();
     const ro = new ResizeObserver(resize);

@@ -1,0 +1,90 @@
+@import "./term-pages.css";
+
+html.og-card-doc,
+html.og-card-doc body {
+  margin: 0;
+  padding: 0;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  background: #06080e;
+}
+
+.og-card {
+  display: flex;
+  width: 1200px;
+  height: 630px;
+  position: relative;
+  background: #06080e;
+}
+
+.og-card__copy {
+  box-sizing: border-box;
+  width: 40%;
+  padding: 3.5rem 3rem 2rem 3.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  z-index: 2;
+}
+
+.og-card__brand {
+  margin: 0 0 2.5rem;
+  font-family: system-ui, sans-serif;
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--og-accent, #5eead4);
+}
+
+.og-card__title {
+  margin: 0 0 0.65rem;
+  font-size: 4.75rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  color: #fafafa;
+}
+
+.og-card__sub {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  color: #94a3b8;
+}
+
+.og-card__url {
+  margin: auto 0 0;
+  font-size: 1.25rem;
+  color: #64748b;
+}
+
+.og-card__scene {
+  position: relative;
+  width: 60%;
+  height: 630px;
+  overflow: hidden;
+  background: #080c14;
+}
+
+.og-card__scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.og-card__scene-fade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 32%;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    rgba(6, 8, 14, 0.92) 0%,
+    rgba(6, 8, 14, 0.35) 45%,
+    rgba(6, 8, 14, 0) 100%
+  );
+  z-index: 1;
+}

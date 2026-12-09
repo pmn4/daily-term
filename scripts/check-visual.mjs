@@ -9,6 +9,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertOgCardPage } from "./og-card-assert.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -730,6 +731,17 @@ async function checkShareMobileNoOverlap(page, slug) {
   }
 }
 
+async function checkOgCardPage(page, slug) {
+  const url = new URL(`t/${slug}/og-card/`, PREVIEW_BASE).href;
+  await page.setViewportSize({ width: 1200, height: 630 });
+  await page.goto(url, { waitUntil: "networkidle", timeout: PAGE_TIMEOUT_MS });
+  await page.locator('[data-dt-og-ready="1"]').first().waitFor({ state: "attached", timeout: CANVAS_TIMEOUT_MS });
+  const verdict = await assertOgCardPage(page);
+  if (!verdict.ok) {
+    fail(`og-card ${slug} @ 1200x630: ${verdict.reason}`);
+  }
+}
+
 async function checkTermH1Font(page, slug, width) {
   const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -847,6 +859,11 @@ async function main() {
     {
       const page = await context.newPage();
       await checkNavSingleRow360(page, entry.slug);
+      await page.close().catch(() => {});
+    }
+    {
+      const page = await context.newPage();
+      await checkOgCardPage(page, entry.slug);
       await page.close().catch(() => {});
     }
   }

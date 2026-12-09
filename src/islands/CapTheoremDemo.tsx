@@ -17,6 +17,9 @@ import {
 const SLUG = "cap-theorem";
 const HUD_HEIGHT = 54;
 const HUD_MARGIN = 10;
+/** Pill + warning triangle stack above replica heads (px). */
+const CONFLICT_CHROME_H = 50;
+const CANVAS_EDGE_PAD = 6;
 
 type CapMode = "cp" | "ap";
 
@@ -26,16 +29,25 @@ function replicasDiverged(a: ReplicaState, b: ReplicaState) {
   return a.version !== b.version || a.label !== b.label;
 }
 
-function drawLabelPill(ctx: CanvasRenderingContext2D, x: number, baselineY: number, text: string, fg: string) {
+type InkBounds = { left: number; top: number; right: number; bottom: number };
+
+const PILL_H = 20;
+const PILL_PAD_X = 8;
+
+function drawLabelPill(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  baselineY: number,
+  text: string,
+  fg: string
+): InkBounds {
   ctx.font = "bold 12px ui-monospace, monospace";
   const textW = ctx.measureText(text).width;
-  const padX = 8;
-  const pillH = 20;
-  const left = x - textW / 2 - padX;
-  const top = baselineY - pillH;
+  const left = x - textW / 2 - PILL_PAD_X;
+  const top = baselineY - PILL_H;
   ctx.fillStyle = "rgba(6,12,20,0.92)";
   ctx.beginPath();
-  ctx.roundRect(left, top, textW + padX * 2, pillH, 6);
+  ctx.roundRect(left, top, textW + PILL_PAD_X * 2, PILL_H, 6);
   ctx.fill();
   ctx.strokeStyle = "rgba(45,212,191,0.4)";
   ctx.lineWidth = 1;
@@ -43,6 +55,16 @@ function drawLabelPill(ctx: CanvasRenderingContext2D, x: number, baselineY: numb
   ctx.fillStyle = fg;
   ctx.textAlign = "center";
   ctx.fillText(text, x, baselineY - 6);
+  return { left, top, right: left + textW + PILL_PAD_X * 2, bottom: baselineY };
+}
+
+function unionInk(a: InkBounds, b: InkBounds): InkBounds {
+  return {
+    left: Math.min(a.left, b.left),
+    top: Math.min(a.top, b.top),
+    right: Math.max(a.right, b.right),
+    bottom: Math.max(a.bottom, b.bottom),
+  };
 }
 
 function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
@@ -94,27 +116,49 @@ function drawConflictGlyphs(
   leftX: number,
   rightX: number,
   headY: number,
+  canvasH: number,
   strength: number,
   nodeA: ReplicaState,
   nodeB: ReplicaState
-) {
-  if (strength <= 0.05) return;
-  const labelBaseline = headY - 10;
+): InkBounds | null {
+  if (strength <= 0.05) return null;
+  const triStack = 34;
+  let labelBaseline = headY - 10;
+  let triApexY = labelBaseline - triStack;
+  const minTop = CANVAS_EDGE_PAD;
+  if (triApexY < minTop) {
+    labelBaseline = minTop + triStack;
+    triApexY = minTop;
+  }
+  const maxBaseline = canvasH - HUD_HEIGHT - 12;
+  if (labelBaseline > maxBaseline) {
+    labelBaseline = maxBaseline;
+    triApexY = Math.max(minTop, labelBaseline - triStack);
+  }
+
   ctx.save();
   ctx.globalAlpha = Math.min(1, strength);
-  drawLabelPill(ctx, leftX, labelBaseline, `v${nodeA.version} · ${nodeA.label}`, "#fda4af");
-  drawLabelPill(ctx, rightX, labelBaseline, `v${nodeB.version} · ${nodeB.label}`, "#7dd3fc");
+  const lPill = drawLabelPill(ctx, leftX, labelBaseline, `v${nodeA.version} · ${nodeA.label}`, "#fda4af");
+  const rPill = drawLabelPill(ctx, rightX, labelBaseline, `v${nodeB.version} · ${nodeB.label}`, "#7dd3fc");
   const midX = (leftX + rightX) / 2;
-  const triY = headY - 36;
+  const triBaseY = labelBaseline - PILL_H - 8;
   ctx.strokeStyle = "#fb923c";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(midX, triY - 14);
-  ctx.lineTo(midX + 12, triY + 4);
-  ctx.lineTo(midX - 12, triY + 4);
+  ctx.moveTo(midX, triApexY);
+  ctx.lineTo(midX + 12, triBaseY + 4);
+  ctx.lineTo(midX - 12, triBaseY + 4);
   ctx.closePath();
   ctx.stroke();
   ctx.restore();
+
+  const triBounds: InkBounds = {
+    left: midX - 12,
+    top: triApexY,
+    right: midX + 12,
+    bottom: triBaseY + 4,
+  };
+  return unionInk(unionInk(lPill, rPill), triBounds);
 }
 
 /** Narrow center-only partition — keeps robot sprites visible on both sides. */
@@ -184,29 +228,35 @@ function drawClient(
   ctx.restore();
 }
 
-function layoutNodes(pack: ArtPack, ww: number, hh: number) {
+function layoutNodes(pack: ArtPack, ww: number, hh: number, reserveTop = 0) {
   const idle = assetByFile(pack, "replica-idle.webp");
   const marginX = ww * 0.08;
   const floorY = hh - HUD_HEIGHT - HUD_MARGIN;
   const leftX = ww * 0.28;
   const rightX = ww * 0.72;
   const centerX = ww * 0.5;
-  if (!idle) return { scale: 0.45, floorY, leftX, rightX, centerX, hudTop: hh - HUD_HEIGHT };
+  const hudTop = hh - HUD_HEIGHT;
+  const topLimit = reserveTop + CANVAS_EDGE_PAD;
+  if (!idle) return { scale: 0.45, floorY, leftX, rightX, centerX, hudTop };
 
-  let scale = ((hh - HUD_HEIGHT - HUD_MARGIN - hh * 0.12) * 0.55) / idle.img.height;
-  for (let i = 0; i < 6; i++) {
+  let scale = ((hh - HUD_HEIGHT - HUD_MARGIN - reserveTop - hh * 0.08) * 0.52) / idle.img.height;
+  for (let i = 0; i < 8; i++) {
     const l = spriteBounds(idle.img, idle.meta, leftX, floorY, scale);
     const r = spriteBounds(idle.img, idle.meta, rightX, floorY, scale, { flipX: true });
     const u = unionBounds(l, r);
     const wNeed = u.right - u.left;
     const hNeed = u.bottom - u.top;
+    const vertRoom = hh - HUD_HEIGHT - HUD_MARGIN - reserveTop;
     scale = Math.min(
       ((ww - marginX * 2) / wNeed) * scale,
-      ((hh - HUD_HEIGHT - HUD_MARGIN - hh * 0.08) / hNeed) * scale,
+      (vertRoom / hNeed) * scale,
       0.72
     );
+    if (u.top < topLimit) {
+      scale *= 0.94;
+    }
   }
-  return { scale, floorY, leftX, rightX, centerX, hudTop: hh - HUD_HEIGHT };
+  return { scale, floorY, leftX, rightX, centerX, hudTop };
 }
 
 function poseFor(partition: boolean, diverged: boolean, pending: boolean): { left: string; right: string } {
@@ -223,7 +273,8 @@ function reportCapDemoMetrics(
   nodeB: ReplicaState,
   stageUnion: SpriteBounds | null,
   hudTop: number,
-  poseFile: string
+  poseFile: string,
+  partitionOn: boolean
 ) {
   canvas.dataset.dtCapNodeA = nodeA.label;
   canvas.dataset.dtCapNodeB = nodeB.label;
@@ -231,6 +282,7 @@ function reportCapDemoMetrics(
   canvas.dataset.dtCapVerB = String(nodeB.version);
   canvas.dataset.dtCapDiverged = replicasDiverged(nodeA, nodeB) ? "1" : "0";
   canvas.dataset.dtCapPose = poseFile.replace("replica-", "").replace(".webp", "");
+  canvas.dataset.dtCapPartition = partitionOn ? "1" : "0";
   if (stageUnion) {
     const overlap = stageUnion.bottom > hudTop - 2;
     canvas.dataset.dtCapHudOverlap = overlap ? "1" : "0";
@@ -286,7 +338,7 @@ export default function CapTheoremDemo() {
     });
   }, []);
 
-  const resetCluster = useCallback(() => {
+  const syncSimToManifest = useCallback(() => {
     const s = sim.current;
     s.nodeA = { label: "berry", version: 1 };
     s.nodeB = { label: "berry", version: 1 };
@@ -294,12 +346,20 @@ export default function CapTheoremDemo() {
     s.conflict = 0;
     s.pendingWrite = false;
     s.writeFlash = 0;
-    setStatus(partition ? "Partition up — pick CP or AP, then try a write." : "Replicas agree — reads are consistent.");
-  }, [partition]);
+  }, []);
 
   useEffect(() => {
-    resetCluster();
-  }, [partition, mode, resetCluster]);
+    syncSimToManifest();
+    setStatus(partition ? "Partition up — pick CP or AP, then try a write." : "Replicas agree — reads are consistent.");
+  }, [partition, mode, syncSimToManifest]);
+
+  const resetCluster = useCallback(() => {
+    setPartition(false);
+    setMode("cp");
+    syncSimToManifest();
+    sim.current.partitionPulse = 0;
+    setStatus("Replicas agree — reads are consistent.");
+  }, [syncSimToManifest]);
 
   const attemptWrite = () => {
     const s = sim.current;
@@ -360,8 +420,9 @@ export default function CapTheoremDemo() {
     }
 
     drawBackdrop(ctx, pack, w, h);
-    const layout = layoutNodes(pack, w, h);
     const diverged = replicasDiverged(s.nodeA, s.nodeB);
+    const showConflict = diverged && partition && mode === "ap";
+    const layout = layoutNodes(pack, w, h, showConflict ? CONFLICT_CHROME_H : 0);
     const poses = poseFor(partition, diverged, s.pendingWrite);
 
     const leftAsset = assetByFile(pack, poses.left);
@@ -401,9 +462,19 @@ export default function CapTheoremDemo() {
       );
     }
 
-    if (diverged && partition && mode === "ap") {
+    let conflictInk: InkBounds | null = null;
+    if (showConflict) {
       const headY = Math.min(leftBounds?.top ?? layout.floorY, rightBounds?.top ?? layout.floorY);
-      drawConflictGlyphs(ctx, layout.leftX, layout.rightX, headY, s.conflict, s.nodeA, s.nodeB);
+      conflictInk = drawConflictGlyphs(
+        ctx,
+        layout.leftX,
+        layout.rightX,
+        headY,
+        h,
+        s.conflict,
+        s.nodeA,
+        s.nodeB
+      );
     }
 
     drawClient(ctx, w * 0.08, layout.floorY - (h - layout.hudTop) * 0.35, s.writeFlash);
@@ -427,7 +498,17 @@ export default function CapTheoremDemo() {
     ctx.restore();
 
     reportStageCharacterMetrics(c, stageUnion, w, h);
-    reportCapDemoMetrics(c, s.nodeA, s.nodeB, stageUnion, layout.hudTop, poses.left);
+    reportCapDemoMetrics(c, s.nodeA, s.nodeB, stageUnion, layout.hudTop, poses.left, partition);
+    if (conflictInk) {
+      const inBounds =
+        conflictInk.top >= CANVAS_EDGE_PAD &&
+        conflictInk.left >= CANVAS_EDGE_PAD &&
+        conflictInk.right <= w - CANVAS_EDGE_PAD &&
+        conflictInk.bottom <= h - CANVAS_EDGE_PAD;
+      c.dataset.dtCapConflictInBounds = inBounds ? "1" : "0";
+    } else {
+      delete c.dataset.dtCapConflictInBounds;
+    }
   }, [mode, partition, reduced]);
 
   useEffect(() => {
@@ -533,7 +614,12 @@ export default function CapTheoremDemo() {
         .cap-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
         .cap-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.4); box-shadow: 0 24px 64px rgba(15,118,110,0.28); background: #020617; }
         @media (max-width: 559px) {
-          .cap-canvas { height: min(88vw, 480px); min-height: 320px; }
+          .cap { gap: 0.4rem; }
+          .cap-controls { padding: 0.5rem 0.65rem; gap: 0.45rem; }
+          .cap-legend { font-size: 0.78rem; }
+          .cap-radio { min-height: 44px; font-size: 0.84rem; }
+          .cap-status { min-height: 2em; font-size: 0.82rem; line-height: 1.35; }
+          .cap-canvas { height: min(58vw, 268px); min-height: 220px; }
         }
       `}</style>
     </div>

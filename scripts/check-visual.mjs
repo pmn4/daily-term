@@ -464,7 +464,6 @@ async function checkCapTheoremInteractions(page, width, height) {
   await resetBtn.click();
   await page.locator("label.dt-toggle").filter({ hasText: "Network partition" }).click();
   await page.waitForTimeout(300);
-  await page.locator("label.dt-toggle").filter({ hasText: "Network partition" }).click();
   await page.getByText("AP — accept writes", { exact: false }).click();
   await page.waitForTimeout(350);
   await writeBtn.click();
@@ -486,6 +485,12 @@ async function checkCapTheoremInteractions(page, width, height) {
   if (!diverged || pose !== "split") {
     fail(`cap-theorem @ ${width}px: AP first write should show diverged split pose (diverged=${diverged}, pose=${pose})`);
   }
+  const conflictOk = await page.evaluate(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapConflictInBounds === "1"
+  );
+  if (!conflictOk) {
+    fail(`cap-theorem @ ${width}px: conflict pills/triangle must fit inside canvas after AP write`);
+  }
 
   await writeBtn.click();
   await page.waitForFunction(
@@ -504,17 +509,86 @@ async function checkCapTheoremInteractions(page, width, height) {
       `cap-theorem @ ${width}px: AP second write must stay diverged with split pose (diverged=${diverged}, pose=${pose})`
     );
   }
+  const conflictOk2 = await page.evaluate(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapConflictInBounds === "1"
+  );
+  if (!conflictOk2) {
+    fail(`cap-theorem @ ${width}px: conflict chrome must stay inside canvas after second AP write`);
+  }
 
   await resetBtn.click();
   await page.waitForFunction(
     () => document.querySelector("#dt-demo canvas")?.dataset.dtCapNodeA === "berry",
     { timeout: 8000 }
   );
+
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapNodeA === "berry",
+    { timeout: CANVAS_TIMEOUT_MS }
+  );
+  await writeBtn.click();
+  await page.locator("label.dt-toggle").filter({ hasText: "Network partition" }).click();
+  await page.waitForTimeout(350);
+  await writeBtn.click();
+  await page.getByText("AP — accept writes", { exact: false }).click();
+  await page.waitForTimeout(300);
+  await writeBtn.click();
+  await resetBtn.click();
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector("#dt-demo canvas");
+      return (
+        c?.dataset.dtCapPartition === "0" &&
+        c?.dataset.dtCapPose === "idle" &&
+        c?.dataset.dtCapVerA === "1" &&
+        c?.dataset.dtCapVerB === "1" &&
+        c?.dataset.dtCapDiverged === "0"
+      );
+    },
+    { timeout: 8000 }
+  );
+  const partitionOn = await page.locator('input[aria-label="Simulate network partition"]').isChecked();
+  if (partitionOn) {
+    fail(`cap-theorem @ ${width}px: Reset must turn partition off`);
+  }
   status = await page.locator(".cap-status").innerText();
-  if (!/agree|consistent|Partition/i.test(status)) {
-    fail(`cap-theorem @ ${width}px: reset did not restore replicas (${status})`);
+  if (!/Replicas agree|reads are consistent/i.test(status)) {
+    fail(`cap-theorem @ ${width}px: Reset must restore full idle status (${status})`);
   }
 }
+
+async function checkTermFeedbackLink(page, entry) {
+  const link = page.locator("#dt-feedback-link");
+  if ((await link.count()) === 0) {
+    fail(`${entry.slug}: missing #dt-feedback-link`);
+    return;
+  }
+  const term = await link.getAttribute("data-term");
+  const pageUrl = await link.getAttribute("data-page");
+  const expectedPage = `https://pmn4.github.io/daily-term/t/${entry.slug}/`;
+  if (term !== entry.slug) {
+    fail(`${entry.slug}: feedback data-term want ${entry.slug}, got ${term}`);
+  }
+  if (pageUrl !== expectedPage) {
+    fail(`${entry.slug}: feedback data-page want ${expectedPage}, got ${pageUrl}`);
+  }
+  const href = (await link.getAttribute("href")) ?? "";
+  if (!href.includes("template=feedback.yml") && !href.includes("template%3Dfeedback.yml")) {
+    fail(`${entry.slug}: feedback href missing feedback.yml template`);
+  }
+  const termEnc = encodeURIComponent(entry.term);
+  const termPlus = entry.term.replace(/ /g, "+");
+  if (!href.includes(termEnc) && !href.includes(termPlus) && !href.includes(entry.term)) {
+    fail(`${entry.slug}: feedback href missing term query`);
+  }
+  if (!href.includes(encodeURIComponent(expectedPage)) && !href.includes(expectedPage)) {
+    fail(`${entry.slug}: feedback href missing page query`);
+  }
+}
+
+const H1_TOP_MAX_390 = 780;
 
 async function checkImpactPlayStrike(page, width, height) {
   const url = new URL("t/impact-frame/", PREVIEW_BASE).href;
@@ -544,6 +618,87 @@ async function checkImpactPlayStrike(page, width, height) {
   const wantLabel = `Frame ${last} / ${last}`;
   if (state.label !== wantLabel) {
     fail(`impact-frame @ ${width}px: label "${state.label}" (want "${wantLabel}")`);
+  }
+}
+
+function rectsOverlap(a, b) {
+  return (
+    a.left < b.right - 0.5 &&
+    a.right > b.left + 0.5 &&
+    a.top < b.bottom - 0.5 &&
+    a.bottom > b.top + 0.5
+  );
+}
+
+async function checkShareMobileNoOverlap(page, slug) {
+  const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page).catch(() => {});
+
+  await page.locator("#dt-share-btn").click();
+  await page.waitForTimeout(200);
+
+  const result = await page.evaluate(() => {
+    const rectOf = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { top: r.top, left: r.left, right: r.right, bottom: r.bottom };
+    };
+    const overlaps = (a, b) =>
+      a &&
+      b &&
+      a.left < b.right - 0.5 &&
+      a.right > b.left + 0.5 &&
+      a.top < b.bottom - 0.5 &&
+      a.bottom > b.top + 0.5;
+
+    const h1 = rectOf(document.querySelector(".term-hero__title"));
+    const lede = rectOf(document.querySelector(".term-hero__copy .lede"));
+    const nav = rectOf(document.querySelector(".dt-shell__nav"));
+    const protectedRects = [h1, lede, nav].filter(Boolean);
+
+    const visibleFixedOverlay = (el) => {
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") return false;
+      if (parseFloat(style.opacity) < 0.05) return false;
+      if (style.position !== "fixed") return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 1 && r.height > 1;
+    };
+
+    const offenders = [];
+    const toast = document.getElementById("dt-toast");
+    if (toast?.dataset.show === "true") offenders.push("#dt-toast[data-show=true]");
+
+    for (const el of document.querySelectorAll("body *")) {
+      if (!visibleFixedOverlay(el)) continue;
+      const er = rectOf(el);
+      for (const pr of protectedRects) {
+        if (overlaps(er, pr)) {
+          const id = el.id ? `#${el.id}` : el.className?.toString?.() || el.tagName;
+          offenders.push(id);
+          break;
+        }
+      }
+    }
+
+    const btn = document.getElementById("dt-share-btn");
+    return {
+      offenders: [...new Set(offenders)],
+      btnLabel: btn?.textContent?.trim() ?? "",
+      toastShow: toast?.dataset.show ?? "",
+    };
+  });
+
+  if (result.toastShow === "true") {
+    fail(`${slug} @ 390px: floating #dt-toast must not show on narrow viewports after Share`);
+  }
+  if (result.offenders.length) {
+    fail(`${slug} @ 390px: Share overlays hero/nav (${result.offenders.join(", ")})`);
+  }
+  if (!/Copied ✓|Shared ✓/.test(result.btnLabel)) {
+    fail(`${slug} @ 390px: Share button should confirm in-place (got "${result.btnLabel}")`);
   }
 }
 
@@ -589,7 +744,15 @@ async function checkPage(page, slug, width, height) {
       const tr = toast.getBoundingClientRect();
       toastPeek = tr.top < window.innerHeight && tr.bottom > window.innerHeight - 2;
     }
-    return { horizontalOverflow, titleOverflow, toastPeek, scrollWidth: doc.scrollWidth, innerWidth: window.innerWidth };
+    const h1Top = h1 ? h1.getBoundingClientRect().top : null;
+    return {
+      horizontalOverflow,
+      titleOverflow,
+      toastPeek,
+      scrollWidth: doc.scrollWidth,
+      innerWidth: window.innerWidth,
+      h1Top,
+    };
   });
 
   if (layout.horizontalOverflow) {
@@ -597,6 +760,9 @@ async function checkPage(page, slug, width, height) {
   }
   if (layout.titleOverflow) fail(`${slug} @ ${width}px: hero h1 overflows .term-hero__copy column`);
   if (layout.toastPeek) fail(`${slug} @ ${width}px: hidden #dt-toast visible in viewport`);
+  if (width === 390 && height >= 844 && layout.h1Top != null && layout.h1Top > H1_TOP_MAX_390) {
+    fail(`${slug} @ 390x844: h1 top ${layout.h1Top.toFixed(1)}px exceeds ${H1_TOP_MAX_390}px`);
+  }
 }
 
 async function main() {
@@ -609,6 +775,9 @@ async function main() {
 
   const browser = await chromium.launch({ timeout: BROWSER_TIMEOUT_MS });
   const context = await browser.newContext();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(PREVIEW_BASE).origin,
+  });
   context.setDefaultTimeout(PAGE_TIMEOUT_MS);
 
   for (const entry of manifest) {
@@ -630,6 +799,21 @@ async function main() {
     for (const w of CHAR_CHECK_WIDTHS) {
       const page = await context.newPage();
       await checkTermH1Font(page, entry.slug, w);
+      await page.close().catch(() => {});
+    }
+    {
+      const page = await context.newPage();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(new URL(`t/${entry.slug}/`, PREVIEW_BASE).href, {
+        waitUntil: "domcontentloaded",
+        timeout: PAGE_TIMEOUT_MS,
+      });
+      await checkTermFeedbackLink(page, entry);
+      await page.close().catch(() => {});
+    }
+    {
+      const page = await context.newPage();
+      await checkShareMobileNoOverlap(page, entry.slug);
       await page.close().catch(() => {});
     }
   }

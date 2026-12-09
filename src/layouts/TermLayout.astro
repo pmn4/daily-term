@@ -4,6 +4,7 @@ import "../styles/term-pages.css";
 import Shell from "../components/Shell.astro";
 import ShareAndSeen from "../components/ShareAndSeen.astro";
 import TermCta from "../components/TermCta.astro";
+import TermFeedback from "../components/TermFeedback.astro";
 import type { ManifestEntry } from "../lib/manifest";
 import { withBase } from "../lib/paths";
 
@@ -46,6 +47,7 @@ const nextHref = next ? withBase(`t/${next.slug}/`) : null;
     <Shell entry={entry} prevHref={prevHref} nextHref={nextHref} slug={entry.slug} />
     <slot />
     <TermCta entry={entry} canonical={canonical} agentPrompt={agentPrompt} />
+    <TermFeedback entry={entry} />
     <ShareAndSeen
       slug={entry.slug}
       shareUrl={canonical}

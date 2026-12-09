@@ -1,0 +1,46 @@
+name: Page feedback
+description: Suggest a fix or improvement for a Daily Term page
+title: "[slug] "
+labels:
+  - feedback
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Daily Term. The **page URL** field should be the live GitHub Pages link (`https://pmn4.github.io/daily-term/t/.../`).
+        When you open this form from a term page, fields below are pre-filled.
+  - type: input
+    id: term
+    attributes:
+      label: Term
+      description: Display name of the term
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page URL
+      description: Canonical live page URL (put this first in the description when filing manually)
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: Publish date
+      description: Manifest date (YYYY-MM-DD)
+  - type: dropdown
+    id: viewport
+    attributes:
+      label: Viewport
+      description: Where you noticed the issue
+      options:
+        - Phone
+        - Desktop
+        - Both
+  - type: textarea
+    id: what
+    attributes:
+      label: What looks off or could be better?
+      description: Steps to reproduce, screenshots, or specifics help.
+    validations:
+      required: true

@@ -152,8 +152,9 @@ async function main() {
       if (!html.includes('id="dt-cta"')) fail(`built page ${e.slug} missing dt-cta`);
       if (!html.includes("https://x.com/intent/post")) fail(`built page ${e.slug} missing X intent`);
       if (!html.includes("https://x.com/pnewell4")) fail(`built page ${e.slug} missing @pnewell4 link`);
+      checkFeedbackLinkInHtml(html, e);
     }
-    console.log("dist/ output OK (CTA present on published pages)");
+    console.log("dist/ output OK (CTA + feedback link on published pages)");
   }
 
   checkTermLayoutCta();
@@ -168,7 +169,38 @@ function checkTermLayoutCta() {
   if (!src.includes("TermCta")) {
     fail("TermLayout must render TermCta for every term page");
   }
+  if (!src.includes("TermFeedback")) {
+    fail("TermLayout must render TermFeedback for every term page");
+  }
   console.log("TermLayout CTA hook OK");
+}
+
+function checkFeedbackLinkInHtml(html, entry) {
+  const livePage = `https://pmn4.github.io/daily-term/t/${entry.slug}/`;
+  if (!html.includes('id="dt-feedback-link"') || !html.includes("Suggest a fix")) {
+    fail(`built page ${entry.slug} missing feedback link`);
+  }
+  if (!html.includes(`data-term="${entry.slug}"`)) {
+    fail(`built page ${entry.slug} feedback link missing data-term`);
+  }
+  if (!html.includes(`data-page="${livePage}"`)) {
+    fail(`built page ${entry.slug} feedback link missing live data-page URL`);
+  }
+  const encPage = encodeURIComponent(livePage);
+  const encTerm = encodeURIComponent(entry.term);
+  const titlePrefix = `%5B${entry.slug}%5D`;
+  if (!html.includes(encPage) && !html.includes(livePage)) {
+    fail(`built page ${entry.slug} feedback href missing encoded page URL`);
+  }
+  if (!html.includes(encTerm) && !html.includes(entry.term)) {
+    fail(`built page ${entry.slug} feedback href missing term param`);
+  }
+  if (!html.includes(`title=${titlePrefix}`) && !html.includes(`title%3D${titlePrefix}`)) {
+    fail(`built page ${entry.slug} feedback href missing [slug] title prefix`);
+  }
+  if (!html.includes("template=feedback.yml") && !html.includes("template%3Dfeedback.yml")) {
+    fail(`built page ${entry.slug} feedback href missing feedback.yml template`);
+  }
 }
 
 main();

@@ -80,6 +80,10 @@
 .dt-shell__btn--share {
   border-color: rgba(94, 234, 212, 0.35);
   background: linear-gradient(135deg, rgba(94, 234, 212, 0.18), rgba(56, 189, 248, 0.12));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.35rem;
 }
 
 .dt-shell__btn:focus-visible,
@@ -135,6 +139,24 @@
     transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.2s ease,
     visibility 0s;
+}
+
+.dt-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 559px) {
+  .dt-toast {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

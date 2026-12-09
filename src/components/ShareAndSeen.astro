@@ -38,23 +38,57 @@ const { slug, shareUrl, shareTitle, shareText } = Astro.props;
     updateDots();
   }
 
+  const narrowShareMq = window.matchMedia("(max-width: 559px)");
   const toast = document.getElementById("dt-toast");
+  const shareBtn = document.getElementById("dt-share-btn");
+  const shareStatus = document.getElementById("dt-share-status");
+  let shareConfirmTimer = 0;
+
+  function isNarrowShell() {
+    return narrowShareMq.matches;
+  }
+
+  function defaultShareLabel() {
+    return shareBtn?.dataset.shareDefault || "Share";
+  }
+
   function showToast(msg) {
-    if (!toast) return;
+    if (!toast || isNarrowShell()) return;
     toast.textContent = msg;
     toast.dataset.show = "true";
+    toast.setAttribute("aria-hidden", "false");
     window.setTimeout(() => {
       toast.dataset.show = "false";
+      toast.setAttribute("aria-hidden", "true");
     }, 2400);
   }
 
-  document.getElementById("dt-share-btn")?.addEventListener("click", async () => {
+  function confirmShare(kind) {
+    const buttonLabel = kind === "shared" ? "Shared ✓" : "Copied ✓";
+    const polite = kind === "shared" ? "Link shared" : "Link copied to clipboard";
+    if (isNarrowShell()) {
+      if (shareBtn) {
+        if (shareConfirmTimer) window.clearTimeout(shareConfirmTimer);
+        shareBtn.textContent = buttonLabel;
+        shareConfirmTimer = window.setTimeout(() => {
+          shareBtn.textContent = defaultShareLabel();
+          shareConfirmTimer = 0;
+        }, 2000);
+      }
+      if (shareStatus) shareStatus.textContent = polite;
+      return;
+    }
+    showToast(kind === "shared" ? "Shared" : "Link copied");
+  }
+
+  shareBtn?.addEventListener("click", async () => {
     const url = shareUrl || location.href;
     const title = shareTitle || document.title;
-  const text = shareText || "";
+    const text = shareText || "";
     if (navigator.share) {
       try {
         await navigator.share({ title, text, url });
+        confirmShare("shared");
         return;
       } catch (e) {
         if (e?.name === "AbortError") return;
@@ -62,9 +96,13 @@ const { slug, shareUrl, shareTitle, shareText } = Astro.props;
     }
     try {
       await navigator.clipboard.writeText(url);
-      showToast("Link copied");
+      confirmShare("copied");
     } catch {
-      showToast(url);
+      if (isNarrowShell()) {
+        confirmShare("copied");
+      } else {
+        showToast(url);
+      }
     }
   });
 </script>

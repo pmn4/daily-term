@@ -621,6 +621,87 @@ async function checkImpactPlayStrike(page, width, height) {
   }
 }
 
+function rectsOverlap(a, b) {
+  return (
+    a.left < b.right - 0.5 &&
+    a.right > b.left + 0.5 &&
+    a.top < b.bottom - 0.5 &&
+    a.bottom > b.top + 0.5
+  );
+}
+
+async function checkShareMobileNoOverlap(page, slug) {
+  const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page).catch(() => {});
+
+  await page.locator("#dt-share-btn").click();
+  await page.waitForTimeout(200);
+
+  const result = await page.evaluate(() => {
+    const rectOf = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { top: r.top, left: r.left, right: r.right, bottom: r.bottom };
+    };
+    const overlaps = (a, b) =>
+      a &&
+      b &&
+      a.left < b.right - 0.5 &&
+      a.right > b.left + 0.5 &&
+      a.top < b.bottom - 0.5 &&
+      a.bottom > b.top + 0.5;
+
+    const h1 = rectOf(document.querySelector(".term-hero__title"));
+    const lede = rectOf(document.querySelector(".term-hero__copy .lede"));
+    const nav = rectOf(document.querySelector(".dt-shell__nav"));
+    const protectedRects = [h1, lede, nav].filter(Boolean);
+
+    const visibleFixedOverlay = (el) => {
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") return false;
+      if (parseFloat(style.opacity) < 0.05) return false;
+      if (style.position !== "fixed") return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 1 && r.height > 1;
+    };
+
+    const offenders = [];
+    const toast = document.getElementById("dt-toast");
+    if (toast?.dataset.show === "true") offenders.push("#dt-toast[data-show=true]");
+
+    for (const el of document.querySelectorAll("body *")) {
+      if (!visibleFixedOverlay(el)) continue;
+      const er = rectOf(el);
+      for (const pr of protectedRects) {
+        if (overlaps(er, pr)) {
+          const id = el.id ? `#${el.id}` : el.className?.toString?.() || el.tagName;
+          offenders.push(id);
+          break;
+        }
+      }
+    }
+
+    const btn = document.getElementById("dt-share-btn");
+    return {
+      offenders: [...new Set(offenders)],
+      btnLabel: btn?.textContent?.trim() ?? "",
+      toastShow: toast?.dataset.show ?? "",
+    };
+  });
+
+  if (result.toastShow === "true") {
+    fail(`${slug} @ 390px: floating #dt-toast must not show on narrow viewports after Share`);
+  }
+  if (result.offenders.length) {
+    fail(`${slug} @ 390px: Share overlays hero/nav (${result.offenders.join(", ")})`);
+  }
+  if (!/Copied ✓|Shared ✓/.test(result.btnLabel)) {
+    fail(`${slug} @ 390px: Share button should confirm in-place (got "${result.btnLabel}")`);
+  }
+}
+
 async function checkTermH1Font(page, slug, width) {
   const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -694,6 +775,9 @@ async function main() {
 
   const browser = await chromium.launch({ timeout: BROWSER_TIMEOUT_MS });
   const context = await browser.newContext();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(PREVIEW_BASE).origin,
+  });
   context.setDefaultTimeout(PAGE_TIMEOUT_MS);
 
   for (const entry of manifest) {
@@ -725,6 +809,11 @@ async function main() {
         timeout: PAGE_TIMEOUT_MS,
       });
       await checkTermFeedbackLink(page, entry);
+      await page.close().catch(() => {});
+    }
+    {
+      const page = await context.newPage();
+      await checkShareMobileNoOverlap(page, entry.slug);
       await page.close().catch(() => {});
     }
   }

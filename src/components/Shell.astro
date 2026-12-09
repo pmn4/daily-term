@@ -47,10 +47,17 @@ const base = siteBase();
           <span class="is-disabled" style="padding:0.4rem 0.7rem;font-size:0.82rem">Next →</span>
         )
       }
-      <button type="button" class="dt-shell__btn dt-shell__btn--share" id="dt-share-btn" data-share-title={entry?.title ?? "daily-term"}>
+      <button
+        type="button"
+        class="dt-shell__btn dt-shell__btn--share"
+        id="dt-share-btn"
+        data-share-title={entry?.title ?? "daily-term"}
+        data-share-default="Share"
+      >
         Share
       </button>
+      <span id="dt-share-status" class="dt-sr-only" aria-live="polite"></span>
     </nav>
   </div>
 </header>
-<div id="dt-toast" class="dt-toast" role="status" aria-live="polite"></div>
+<div id="dt-toast" class="dt-toast" role="status" aria-live="polite" aria-hidden="true"></div>

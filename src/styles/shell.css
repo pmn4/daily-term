@@ -80,6 +80,10 @@
 .dt-shell__btn--share {
   border-color: rgba(94, 234, 212, 0.35);
   background: linear-gradient(135deg, rgba(94, 234, 212, 0.18), rgba(56, 189, 248, 0.12));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.35rem;
 }
 
 .dt-shell__btn:focus-visible,
@@ -137,17 +141,21 @@
     visibility 0s;
 }
 
+.dt-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 @media (max-width: 559px) {
   .dt-toast {
-    bottom: max(1.1rem, env(safe-area-inset-bottom, 0px));
-    left: 50%;
-    right: auto;
-    top: auto;
-    max-width: min(20rem, calc(100vw - 1.5rem));
-    transform: translateX(-50%) translateY(calc(100% + 48px));
-  }
-  .dt-toast[data-show="true"] {
-    transform: translateX(-50%) translateY(0);
+    display: none !important;
   }
 }
 

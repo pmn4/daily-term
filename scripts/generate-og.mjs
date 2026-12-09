@@ -27,6 +27,12 @@ const COPY = {
     accent: "#f8fafc",
     gradientWidth: 0.55,
   },
+  "cap-theorem": {
+    title: "CAP Theorem",
+    sub: "Pick two when the network splits",
+    accent: "#2dd4bf",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

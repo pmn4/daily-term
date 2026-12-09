@@ -25,5 +25,14 @@
     "difficulty": 1,
     "title": "Impact Frame — one flash, maximum punch",
     "description": "A single inverted or white flash at the strike frame to telegraph devastation."
+  },
+  {
+    "slug": "cap-theorem",
+    "term": "CAP Theorem",
+    "date": "2026-12-09",
+    "field": "distributed",
+    "difficulty": 2,
+    "title": "CAP Theorem — pick two when the network splits",
+    "description": "Under partition you can keep replicas matching or keep serving traffic — not both."
   }
 ]

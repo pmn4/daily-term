@@ -1,0 +1,113 @@
+---
+/**
+ * @termData slug=cap-theorem term="CAP Theorem" field=distributed difficulty=2
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import CapTheoremDemo from "../islands/CapTheoremDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-cap"
+  agentPrompt="Explain the CAP theorem for a junior backend engineer: define consistency, availability, and partition tolerance, why all three cannot hold during a network split, and concrete CP vs AP tradeoffs in real databases."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">Distributed systems · diff 2</p>
+        <h1 class="term-hero__title cap-title">CAP<br />Theorem</h1>
+        <p class="lede">
+          When the network fractures, a replicated system can keep answers matching — or keep answering — but not both at once.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <CapTheoremDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          The <strong>CAP theorem</strong> says a distributed data store can guarantee at most two of three properties at
+          once: <strong>C</strong>onsistency (every read sees the latest write), <strong>A</strong>vailability (every request
+          gets a non-error response), and <strong>P</strong>artition tolerance (the system keeps running when messages are
+          lost between nodes).
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Eric Brewer's conjecture at PODC 2000, later formalized by Gilbert and Lynch — a crisp way to reason about outages
+          instead of pretending WAN links are reliable.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          A shopping cart split across regions: CP might refuse checkout until replicas agree; AP lets you check out locally
+          while prices reconcile later.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Multi-region SaaS lives in partitions — deploys, fiber cuts, misconfigured security groups. CAP is the vocabulary
+          for choosing databases, designing fallbacks, and writing honest status pages.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "eventual-consistency", label: "Eventual consistency" },
+            { slug: "raft", label: "Raft" },
+            { slug: "quorum-intersection", label: "Quorum" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #5eead4;
+    text-shadow: 0 0 18px rgba(45, 212, 191, 0.35);
+  }
+  .cap-title {
+    color: #f0fdfa;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(45, 212, 191, 0.22);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-cap) {
+    --dt-cta-accent: #2dd4bf;
+    --dt-cta-accent-dim: rgba(45, 212, 191, 0.12);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+</style>

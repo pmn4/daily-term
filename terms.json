@@ -29,7 +29,7 @@
     "field": "distributed",
     "difficulty": 2,
     "hook": "Pick two of consistency, availability, partition tolerance.",
-    "published": false
+    "published": true
   },
   {
     "slug": "lexer",

@@ -65,6 +65,21 @@ body.theme-impact {
     linear-gradient(168deg, #12161f 0%, #030305 100%);
 }
 
+body.theme-cap {
+  background-color: #020617;
+  background-image:
+    radial-gradient(ellipse 90% 55% at 72% 0%, rgba(45, 212, 191, 0.22), transparent 58%),
+  radial-gradient(ellipse 60% 40% at 12% 88%, rgba(251, 146, 60, 0.12), transparent 55%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(148, 163, 184, 0.04) 0,
+      rgba(148, 163, 184, 0.04) 1px,
+      transparent 1px,
+      transparent 48px
+    ),
+    linear-gradient(165deg, #0c1929 0%, #030712 55%, #010409 100%);
+}
+
 .term-wrap {
   width: 100%;
   max-width: 100%;

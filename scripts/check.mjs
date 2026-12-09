@@ -135,6 +135,20 @@ function checkDistNoArtSrc(distRoot) {
   console.log("dist/ excludes art-src");
 }
 
+async function checkDistOg(manifest) {
+  const dist = path.join(ROOT, "dist");
+  if (!fs.existsSync(dist)) fail("dist/ missing — build before REQUIRE_DIST_OG check");
+  for (const e of manifest) {
+    const og = path.join(dist, "t", e.slug, "og.png");
+    if (!fs.existsSync(og)) fail(`missing captured dist/t/${e.slug}/og.png (run npm run capture:og)`);
+    const meta = await sharp(og).metadata();
+    if (meta.width !== 1200 || meta.height !== 630) {
+      fail(`dist/t/${e.slug}/og.png must be 1200x630 (got ${meta.width}x${meta.height})`);
+    }
+  }
+  console.log("dist/ captured og.png OK for published terms");
+}
+
 async function main() {
   const terms = loadJson("terms.json");
   const manifest = loadJson("manifest.json");
@@ -158,6 +172,10 @@ async function main() {
   }
 
   checkTermLayoutCta();
+
+  if (process.env.REQUIRE_DIST_OG === "1") {
+    await checkDistOg(manifest);
+  }
 
   if (process.exitCode) process.exit(1);
   console.log("\nAll checks passed.");

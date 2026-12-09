@@ -630,6 +630,34 @@ function rectsOverlap(a, b) {
   );
 }
 
+async function assertNavOneRow(page, slug, width, label = "") {
+  const spread = await page.evaluate(() => {
+    const nav = document.querySelector(".dt-shell__nav");
+    if (!nav) return -1;
+    const tops = [...nav.querySelectorAll("a, button")].map((el) => el.getBoundingClientRect().top);
+    if (!tops.length) return -1;
+    return Math.max(...tops) - Math.min(...tops);
+  });
+  if (spread < 0) {
+    fail(`${slug} @ ${width}px${label}: .dt-shell__nav missing`);
+    return;
+  }
+  if (spread > 6) {
+    fail(`${slug} @ ${width}px${label}: nav must stay on one row (row spread ${spread.toFixed(1)}px)`);
+  }
+}
+
+async function checkNavSingleRow360(page, slug) {
+  const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page).catch(() => {});
+  await assertNavOneRow(page, slug, 360);
+  await page.locator("#dt-share-btn").click();
+  await page.waitForTimeout(250);
+  await assertNavOneRow(page, slug, 360, " after Share");
+}
+
 async function checkShareMobileNoOverlap(page, slug) {
   const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
   await page.setViewportSize({ width: 390, height: 844 });
@@ -814,6 +842,11 @@ async function main() {
     {
       const page = await context.newPage();
       await checkShareMobileNoOverlap(page, entry.slug);
+      await page.close().catch(() => {});
+    }
+    {
+      const page = await context.newPage();
+      await checkNavSingleRow360(page, entry.slug);
       await page.close().catch(() => {});
     }
   }

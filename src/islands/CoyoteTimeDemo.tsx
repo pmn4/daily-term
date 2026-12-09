@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { demoChromeCss } from "./demo-chrome";
+import { isOgCaptureMode, markOgReady } from "../lib/og-capture";
 import {
   assetByFile,
   drawArtSkeleton,
@@ -16,6 +17,7 @@ import {
 
 const COYOTE_MS = 140;
 const SLUG = "coyote-time";
+const ogCapture = isOgCaptureMode();
 
 /** Idle height vs stage — wider desktop stays small in the canyon; narrow stages match ~42%. */
 function charHeightTargetFrac(stageW: number) {
@@ -34,6 +36,7 @@ export default function CoyoteTimeDemo() {
   const [on, setOn] = useState(true);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const reduced = useReducedMotion();
+  const ogSeeded = useRef(false);
   const sim = useRef({
     keys: { l: false, r: false, j: false },
     px: 96,
@@ -229,7 +232,7 @@ export default function CoyoteTimeDemo() {
       const floorY = s.floorY;
       const lip = s.lipWorld;
 
-      if (!reduced) {
+      if (!reduced && !ogCapture) {
         if (s.keys.l) s.vx = -2.6;
         else if (s.keys.r) s.vx = 2.6;
         else s.vx *= 0.82;
@@ -329,6 +332,17 @@ export default function CoyoteTimeDemo() {
         stageSizeRef.current = stageKey;
       }
 
+      if (ogCapture && pack?.ready && !ogSeeded.current) {
+        ogSeeded.current = true;
+        s.px = s.lipWorld - 52;
+        s.airY = -30;
+        s.onGround = false;
+        s.vy = -1.2;
+        s.vx = 3.2;
+        s.grace = 0;
+        s.jumped = true;
+      }
+
       const sky = assetByFile(pack, "bg-1-sky.webp");
       const mesas = assetByFile(pack, "bg-2-mesas.webp");
       const foliage = assetByFile(pack, "bg-3-foliage.webp");
@@ -410,6 +424,7 @@ export default function CoyoteTimeDemo() {
       ctx.restore();
       reportStageCharacterMetrics(c, charBounds, w, h);
       c.dataset.dtCoyoteAirY = s.airY.toFixed(2);
+      if (ogCapture && pack?.ready && ogSeeded.current) markOgReady(c);
       id = requestAnimationFrame(loop);
     };
     id = requestAnimationFrame(loop);

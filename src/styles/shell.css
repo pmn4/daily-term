@@ -83,7 +83,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 6.35rem;
+  min-width: 5.25rem;
 }
 
 .dt-shell__btn:focus-visible,

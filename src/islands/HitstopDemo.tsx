@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useReducedMotion } from "motion/react";
 import { demoChromeCss } from "./demo-chrome";
+import { isOgCaptureMode, markOgReady } from "../lib/og-capture";
 import {
   assetByFile,
   boundsOverlap,
@@ -19,6 +20,7 @@ import {
 } from "./art-pack";
 
 const SLUG = "hitstop";
+const ogCapture = isOgCaptureMode();
 
 /** Nudge spark onto defender torso while staying at the strike contact read. */
 function snapContactToTorso(fist: { x: number; y: number }, torso: SpriteBounds) {
@@ -135,6 +137,12 @@ export default function HitstopDemo() {
       setArtReady(true);
     });
   }, []);
+
+  useEffect(() => {
+    if (!ogCapture || !artReady) return;
+    state.current = { phase: 0.46, freezeR: 12, shake: 10, spark: 1, punch: 1.05 };
+    setFrames(12);
+  }, [artReady]);
 
   const paint = useCallback(() => {
     const c = canvasRef.current;
@@ -320,6 +328,7 @@ export default function HitstopDemo() {
 
     reportStageCharacterMetrics(c, stageUnion, w, h);
     reportHitstopSparkMetrics(c, sparkMetrics);
+    if (ogCapture && pack?.ready && st.spark > 0.9) markOgReady(c);
   }, [frames, reduced]);
 
   useEffect(() => {
@@ -344,7 +353,7 @@ export default function HitstopDemo() {
     const tick = () => {
       const st = state.current;
       const prev = st.phase;
-      if (!reduced) {
+      if (!reduced && !ogCapture) {
         st.phase += 0.0075;
         if (st.phase > 1) {
           st.phase = 0;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useReducedMotion } from "motion/react";
 import { demoChromeCss } from "./demo-chrome";
+import { isOgCaptureMode, markOgReady } from "../lib/og-capture";
 import {
   assetByFile,
   drawArtSkeleton,
@@ -15,6 +16,7 @@ import {
 } from "./art-pack";
 
 const SLUG = "cap-theorem";
+const ogCapture = isOgCaptureMode();
 const HUD_HEIGHT = 54;
 const HUD_MARGIN = 10;
 /** Pill + warning triangle stack above replica heads (px). */
@@ -338,6 +340,20 @@ export default function CapTheoremDemo() {
     });
   }, []);
 
+  useEffect(() => {
+    if (!ogCapture || !artReady) return;
+    setPartition(true);
+    setMode("ap");
+    const s = sim.current;
+    s.nodeA = { label: "citrus", version: 2 };
+    s.nodeB = { label: "berry", version: 1 };
+    s.conflict = 1;
+    s.partitionPulse = 1;
+    s.syncBeam = 0;
+    s.pendingWrite = false;
+    setStatus("AP: both sides accepted traffic — available, but versions disagree.");
+  }, [artReady]);
+
   const syncSimToManifest = useCallback(() => {
     const s = sim.current;
     s.nodeA = { label: "berry", version: 1 };
@@ -349,6 +365,7 @@ export default function CapTheoremDemo() {
   }, []);
 
   useEffect(() => {
+    if (ogCapture) return;
     syncSimToManifest();
     setStatus(partition ? "Partition up — pick CP or AP, then try a write." : "Replicas agree — reads are consistent.");
   }, [partition, mode, syncSimToManifest]);
@@ -509,6 +526,7 @@ export default function CapTheoremDemo() {
     } else {
       delete c.dataset.dtCapConflictInBounds;
     }
+    if (ogCapture && pack?.ready && showConflict && conflictInk) markOgReady(c);
   }, [mode, partition, reduced]);
 
   useEffect(() => {

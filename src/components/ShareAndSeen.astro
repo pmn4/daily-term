@@ -63,22 +63,49 @@ const { slug, shareUrl, shareTitle, shareText } = Astro.props;
     }, 2400);
   }
 
+  function pulseShareLabel(label, statusText, ms = 2000) {
+    if (!isNarrowShell()) return;
+    if (shareBtn) {
+      if (shareConfirmTimer) window.clearTimeout(shareConfirmTimer);
+      shareBtn.textContent = label;
+      shareConfirmTimer = window.setTimeout(() => {
+        shareBtn.textContent = defaultShareLabel();
+        shareConfirmTimer = 0;
+      }, ms);
+    }
+    if (shareStatus) shareStatus.textContent = statusText;
+  }
+
   function confirmShare(kind) {
     const buttonLabel = kind === "shared" ? "Shared ✓" : "Copied ✓";
     const polite = kind === "shared" ? "Link shared" : "Link copied to clipboard";
     if (isNarrowShell()) {
-      if (shareBtn) {
-        if (shareConfirmTimer) window.clearTimeout(shareConfirmTimer);
-        shareBtn.textContent = buttonLabel;
-        shareConfirmTimer = window.setTimeout(() => {
-          shareBtn.textContent = defaultShareLabel();
-          shareConfirmTimer = 0;
-        }, 2000);
-      }
-      if (shareStatus) shareStatus.textContent = polite;
+      pulseShareLabel(buttonLabel, polite);
       return;
     }
     showToast(kind === "shared" ? "Shared" : "Link copied");
+  }
+
+  function narrowCopyFailed(url) {
+    if (!isNarrowShell()) {
+      showToast(url);
+      return;
+    }
+    pulseShareLabel("Copy failed", "Copy failed — select and copy the page URL from the address bar");
+    try {
+      const pick = document.createElement("textarea");
+      pick.value = url;
+      pick.setAttribute("readonly", "");
+      pick.className = "dt-sr-only";
+      pick.setAttribute("aria-hidden", "true");
+      document.body.appendChild(pick);
+      pick.focus();
+      pick.select();
+      pick.setSelectionRange(0, url.length);
+      window.setTimeout(() => pick.remove(), 2500);
+    } catch {
+      /* selection helper is best-effort */
+    }
   }
 
   shareBtn?.addEventListener("click", async () => {
@@ -98,11 +125,7 @@ const { slug, shareUrl, shareTitle, shareText } = Astro.props;
       await navigator.clipboard.writeText(url);
       confirmShare("copied");
     } catch {
-      if (isNarrowShell()) {
-        confirmShare("copied");
-      } else {
-        showToast(url);
-      }
+      narrowCopyFailed(url);
     }
   });
 </script>

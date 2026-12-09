@@ -23,11 +23,11 @@ Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No serve
    - Include `@termData` comment block for hygiene.
    - Required section ids: `dt-definition`, `dt-origin`, `dt-example`, `dt-demo`, `dt-why`, `dt-related`.
    - Interactive demo via `client:visible` island; theme inline in `<style>`.
-2b. **Art pack** — build illustrated assets in `public/art/<slug>/` + `art.json` using [`docs/ART.md`](docs/ART.md) (`scripts/art/key-and-export.py`). Wire them into the demo island; **all motion stays in code**. Regenerate `public/t/<slug>/og.png` from `og-hero` via `node scripts/generate-og.mjs <slug>`.
-3. **OG image** — add `public/t/<slug>/og.png` at **1200×630** (or `node scripts/generate-og.mjs <slug> "Title" "#accent"`).
+2b. **Art pack** — build illustrated assets in `public/art/<slug>/` + `art.json` using [`docs/ART.md`](docs/ART.md) (`scripts/art/key-and-export.py`). Wire them into the demo island; **all motion stays in code**. Keep a **fallback** `public/t/<slug>/og.png` at **1200×630** (`node scripts/generate-og.mjs <slug>` from `og-hero`).
+3. **OG capture** — islands must seed a deterministic frame at `?og=1` and set `data-dt-og-ready="1"`. CI runs `npm run capture:og` after build → `dist/t/<slug>/og.png` (live demo + title overlay). Add island hook in the same PR as the term page.
 4. **Manifest** — append one object to `manifest.json` (ascending `date`).
 5. **Publish flag** — set `"published": true` on that slug in `terms.json`.
-6. **Validate** — `npm run check && npm run build && npm run check:visual`.
+6. **Validate** — `npm run check && npm run build && npm run capture:og && REQUIRE_DIST_OG=1 npm run check && npm run check:visual`.
 7. **After deploy** — request a **Cringe Bot** UI smoke review of the new page at **1440×900** and **390×844** (full page, CTA visible). Fix any blocking findings the same day before calling the page done.
 
 Nav, archive, root redirect, prev/next, and OG URLs are derived from `manifest.json` — do not edit routing by hand.
@@ -73,14 +73,16 @@ Theme the CTA with page tokens on `body.theme-*`: `--dt-cta-accent`, `--dt-cta-b
 
 ```bash
 npm ci
-npm run check          # manifest, terms rules, sections, og dimensions
-npm run check:visual   # Playwright: no horizontal overflow, hero title clip, toast peek (spawns preview)
+npm run check          # manifest, terms rules, sections, public og dimensions
 npm run build          # output to dist/
-npm run preview  # local preview with base /daily-term/
+npm run capture:og     # Playwright ?og=1 → dist/t/<slug>/og.png (1200×630)
+REQUIRE_DIST_OG=1 npm run check   # after capture:og — verifies dist og.png
+npm run check:visual   # Playwright layout + demo gates (spawns preview)
+npm run preview        # local preview with base /daily-term/
 npm run terms:generate
-node scripts/generate-og.mjs <slug> "Title" "#hex"
+node scripts/generate-og.mjs <slug>   # static fallback from og-hero art
 ```
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` runs on **push to `main` and on pull requests**: `npm ci`, `npm run check`, `npm run build`, `npx playwright install chromium`, `npm run check:visual`. On push to `main` only, it also `upload-pages-artifact` and `deploy-pages`.
+`.github/workflows/pages.yml` runs on **push to `main` and on pull requests**: `npm ci`, `npm run check`, `npm run build`, `npx playwright install chromium`, `npm run capture:og`, `REQUIRE_DIST_OG=1 npm run check`, `npm run check:visual`. PRs upload `og-pngs` artifacts. On push to `main` only: `upload-pages-artifact` (includes captured `og.png`) and `deploy-pages`. `og:image` uses `?v=<short sha>` from `GITHUB_SHA` at build time.

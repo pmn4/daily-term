@@ -139,15 +139,15 @@
 
 @media (max-width: 559px) {
   .dt-toast {
-    bottom: auto;
-    top: 3.6rem;
-    left: auto;
-    right: 0.65rem;
-    transform: translateY(calc(-100% - 16px));
-    max-width: min(18rem, calc(100vw - 1.3rem));
+    bottom: max(1.1rem, env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    right: auto;
+    top: auto;
+    max-width: min(20rem, calc(100vw - 1.5rem));
+    transform: translateX(-50%) translateY(calc(100% + 48px));
   }
   .dt-toast[data-show="true"] {
-    transform: translateY(0);
+    transform: translateX(-50%) translateY(0);
   }
 }
 

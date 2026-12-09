@@ -485,6 +485,12 @@ async function checkCapTheoremInteractions(page, width, height) {
   if (!diverged || pose !== "split") {
     fail(`cap-theorem @ ${width}px: AP first write should show diverged split pose (diverged=${diverged}, pose=${pose})`);
   }
+  const conflictOk = await page.evaluate(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapConflictInBounds === "1"
+  );
+  if (!conflictOk) {
+    fail(`cap-theorem @ ${width}px: conflict pills/triangle must fit inside canvas after AP write`);
+  }
 
   await writeBtn.click();
   await page.waitForFunction(
@@ -502,6 +508,12 @@ async function checkCapTheoremInteractions(page, width, height) {
     fail(
       `cap-theorem @ ${width}px: AP second write must stay diverged with split pose (diverged=${diverged}, pose=${pose})`
     );
+  }
+  const conflictOk2 = await page.evaluate(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtCapConflictInBounds === "1"
+  );
+  if (!conflictOk2) {
+    fail(`cap-theorem @ ${width}px: conflict chrome must stay inside canvas after second AP write`);
   }
 
   await resetBtn.click();

@@ -10,7 +10,7 @@ Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No serve
 | `src/islands/*.tsx` | Optional React islands imported by a term page (colocated demos) |
 | `public/t/<slug>/og.png` | Open Graph image **1200×630** PNG |
 | `manifest.json` | Published terms only (`slug`, `term`, `date`, `field`, `difficulty`, `title`, `description`) |
-| `terms.json` | Running backlog (≥300 terms) with a `category` per entry; set `"published": true` when live |
+| `terms.json` | Running backlog of conceptual terms with a `category` per entry; set `"published": true` when live |
 | `scripts/pick-term.mjs` | `npm run pick-term`: random unpublished term from the backlog |
 | `src/pages/t/[slug].astro` | Routes built terms from manifest + glob of `src/terms/*.astro` |
 | `src/pages/index.astro` | Redirects to latest manifest entry |
@@ -37,7 +37,7 @@ Nav, archive, root redirect, prev/next, and OG URLs are derived from `manifest.j
 
 `terms.json` is the running list of terms. It grows over time and should cover **all of computer science and software engineering**, not mostly games. Each entry has `slug`, `term`, `field` (legacy), `category`, `difficulty` (1–3), `hook` (one-line definition) and `published`.
 
-**Categories** (`npm run check` rejects anything else): `distributed-systems`, `algorithms-data-structures`, `databases`, `networking`, `operating-systems`, `security`, `programming-languages`, `compilers`, `software-engineering-practice`, `architecture-design`, `concurrency`, `web`, `ml-ai`, `hardware-performance`, `graphics-games`, `theory`, `devops-cloud`.
+**Categories** (`npm run check` rejects anything else): `distributed-systems`, `algorithms-data-structures`, `databases`, `networking`, `operating-systems`, `security`, `programming-languages`, `compilers`, `software-engineering-practice`, `architecture-design`, `concurrency`, `web`, `ml-ai`, `hardware-performance`, `graphics-games`, `theory`, `devops-cloud`, `ux-design`.
 
 **Pick:**
 
@@ -50,8 +50,29 @@ npm run pick-term -- --list-categories   # also print unpublished counts per cat
 - Eligible: entries with `"published": false` that are not in `manifest.json`.
 - Variety: terms in the category of the most recent `manifest.json` entry (latest `date`) are left out, unless that would leave nothing.
 - After the page ships, set `"published": true` on that slug (step 5) and append it to `manifest.json` (step 4), so the next pick won't choose it.
+- The bar is enforced by what's in `terms.json`. If a pick still fails the bar below, remove it from the backlog and pick again rather than building it.
 
-**Grow the list:** agents may append new terms to the end of `terms.json`. Each new entry needs `slug`, `term`, `field` (closest legacy field), `category` (from the list above), `difficulty`, `hook` and `"published": false`. No duplicate slugs or terms. Prefer well-known, visually demo-able ideas from under-represented CS areas. Keep graphics-games small, and don't reorder or edit existing entries. `npm run check` enforces unique slugs, a valid `category` on every entry, a boolean `published`, and no more than 2 consecutive entries with the same `field`.
+**The bar (Patrick): every backlog term must pass all three tests.**
+
+> "Coyote time is a perfect one. You probably haven't heard of that term before, you've definitely experienced it before, and you probably have examples of it in your codebase. The idea is to make readers more knowledgeable about conceptual things and maybe learn a thing or two they could later apply to coding decisions."
+
+1. **Named concept:** a phenomenon, principle, law, tradeoff, failure mode, design pattern or idea.
+2. **Experienced but not necessarily named:** a working engineer has likely run into it, but may not know its name, or knows the name but not the mechanism.
+3. **Changes decisions:** understanding it changes how you design, code or decide.
+
+**Remove** anything mechanical: specific tools, commands, protocols, standards, file formats, products, attack or vulnerability names, auth methods, compiler pass names, syscall/OS plumbing, process rituals or methodologies, and anything git-related. Also remove generic textbook definitions that everyone already knows by name, unless there's a non-obvious named phenomenon inside them. No duplicates. **If in doubt, cut.**
+
+| Keep | Remove |
+|------|--------|
+| Coyote Time, Hitstop, Impact Frame, CAP Theorem | Git Rebase, Git Bisect, Trunk-Based Development (anything git) |
+| Thundering Herd, Cache Stampede, Retry Storm, Metastable Failure | CORS, DNS, HTTP/2 (protocols) |
+| Tail Latency Amplification, Backpressure, Head-of-Line Blocking | bcrypt, Multi-Factor Auth (auth methods), Cross-Site Scripting (attack name) |
+| Priority Inversion, Little's Law, Amdahl's Law | Dead Code Elimination (compiler pass), System Call (OS plumbing), Type Inference |
+| Hyrum's Law, Conway's Law, Goodhart's Law, Chesterton's Fence | Pair Programming (process ritual) |
+| Leaky Abstraction, Second-System Effect, Bikeshedding | Binary Search, Big-O, Microservices, MVC, Load Balancer (textbook definitions) |
+| Idempotency, Eventual Consistency, Bloom Filter | Consistent Hashing (Algorithm) (duplicate of Consistent Hashing) |
+
+**Grow the list:** agents may append new terms to the end of `terms.json`, but only ones that pass all three tests above. Each new entry needs `slug`, `term`, `field` (closest legacy field), `category` (from the list above), `difficulty`, `hook` and `"published": false`. No duplicate slugs or terms. If you cut a term later, add its slug to `PRUNED_SLUGS` in `scripts/generate-terms-json.mjs`. That generator keeps existing `terms.json` entries in file order with their fields, and never writes a `PRUNED_SLUGS` entry back, so pruned terms don't come back. Don't reorder or edit existing entries; never touch published ones. `npm run check` enforces unique slugs, a valid `category` on every entry, a boolean `published`, and no more than 2 consecutive entries with the same `field`.
 
 ## Page quality bar
 
@@ -100,7 +121,7 @@ npm run capture:og     # Playwright ?og=1 → dist/t/<slug>/og.png (1200×630)
 REQUIRE_DIST_OG=1 npm run check   # after capture:og — verifies dist og.png
 npm run check:visual   # Playwright layout + demo gates (spawns preview)
 npm run preview        # local preview with base /daily-term/
-npm run terms:generate # legacy generator; keeps published flags, categories and appended terms
+npm run terms:generate # legacy generator; keeps terms.json order and fields, never resurrects PRUNED_SLUGS
 npm run pick-term      # random unpublished term for today's page (-- --seed <value>)
 node scripts/generate-og.mjs <slug>   # static fallback from og-hero art
 ```

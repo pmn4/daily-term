@@ -42,6 +42,7 @@ const CATEGORIES = new Set([
   "graphics-games",
   "theory",
   "devops-cloud",
+  "ux-design",
 ]);
 
 const REQUIRED_IDS = [
@@ -63,7 +64,9 @@ function fail(msg) {
 }
 
 function checkTerms(terms) {
-  if (terms.length < 300) fail(`terms.json needs ≥300 entries (has ${terms.length})`);
+  // Pruned (Dec 2026) to conceptual terms only; the backlog grows by appending terms that pass the bar in AGENTS.md.
+  const MIN_TERMS = 50;
+  if (terms.length < MIN_TERMS) fail(`terms.json needs ≥${MIN_TERMS} entries (has ${terms.length})`);
   const slugs = new Set();
   let last = null;
   let run = 0;

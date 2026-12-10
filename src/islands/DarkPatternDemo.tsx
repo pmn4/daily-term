@@ -58,8 +58,81 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, 
 
 type ModalMode = "honest" | "shame" | "roach" | "checkout" | "charged";
 
-const MODAL_PAD = 16;
-const MODAL_INNER_LINE = 15;
+const MODAL_EDGE_MARGIN = 12;
+
+type ModalLayoutOpts = {
+  pad: number;
+  lineH: number;
+  titleFont: string;
+  subFont: string;
+  addonFont: string;
+  hintFont: string;
+  linkFont: string;
+  primaryBtnFont: string;
+  shameBtnFont: string;
+  primaryH: number;
+  shamePrimaryH: number;
+  bottomPad: number;
+  shameBottomPad: number;
+  minFloor: number;
+};
+
+const MODAL_LAYOUT_NORMAL: ModalLayoutOpts = {
+  pad: 16,
+  lineH: 15,
+  titleFont: "600 13px system-ui, sans-serif",
+  subFont: "12px system-ui, sans-serif",
+  addonFont: "600 12px system-ui, sans-serif",
+  hintFont: "11px system-ui, sans-serif",
+  linkFont: "11px system-ui, sans-serif",
+  primaryBtnFont: "600 12px system-ui, sans-serif",
+  shameBtnFont: "bold 13px system-ui, sans-serif",
+  primaryH: 36,
+  shamePrimaryH: 44,
+  bottomPad: 14,
+  shameBottomPad: 10,
+  minFloor: 124,
+};
+
+const MODAL_LAYOUT_COMPACT: ModalLayoutOpts = {
+  pad: 12,
+  lineH: 13,
+  titleFont: "600 12px system-ui, sans-serif",
+  subFont: "11px system-ui, sans-serif",
+  addonFont: "600 11px system-ui, sans-serif",
+  hintFont: "10px system-ui, sans-serif",
+  linkFont: "10px system-ui, sans-serif",
+  primaryBtnFont: "600 11px system-ui, sans-serif",
+  shameBtnFont: "bold 12px system-ui, sans-serif",
+  primaryH: 32,
+  shamePrimaryH: 38,
+  bottomPad: 10,
+  shameBottomPad: 8,
+  minFloor: 0,
+};
+
+function clampModalTop(cy: number, mh: number, canvasH: number): number {
+  const ideal = cy - mh / 2;
+  return Math.max(MODAL_EDGE_MARGIN, Math.min(ideal, canvasH - mh - MODAL_EDGE_MARGIN));
+}
+
+function resolveModalFit(
+  ctx: CanvasRenderingContext2D,
+  mode: ModalMode,
+  mw: number,
+  shame: boolean,
+  canvasH: number
+): { mh: number; opts: ModalLayoutOpts; innerW: number } {
+  const maxH = canvasH - MODAL_EDGE_MARGIN * 2;
+  for (const opts of [MODAL_LAYOUT_NORMAL, MODAL_LAYOUT_COMPACT]) {
+    const innerW = mw - opts.pad * 2;
+    const mh = measureModalHeight(ctx, mode, innerW, shame, opts);
+    if (mh <= maxH) return { mh, opts, innerW };
+  }
+  const opts = MODAL_LAYOUT_COMPACT;
+  const innerW = mw - opts.pad * 2;
+  return { mh: Math.min(measureModalHeight(ctx, mode, innerW, shame, opts), maxH), opts, innerW };
+}
 
 function wrapTextLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
@@ -111,24 +184,23 @@ function measureModalHeight(
   ctx: CanvasRenderingContext2D,
   mode: ModalMode,
   innerW: number,
-  shame: boolean
+  shame: boolean,
+  opts: ModalLayoutOpts
 ): number {
-  const titleFont = "600 13px system-ui, sans-serif";
-  const subFont = "12px system-ui, sans-serif";
   const checkout = mode === "checkout";
   const charged = mode === "charged";
-  let h = MODAL_PAD + MODAL_INNER_LINE;
+  let h = opts.pad + opts.lineH;
 
-  ctx.font = titleFont;
+  ctx.font = opts.titleFont;
   const title =
     charged ? "You're enrolled in premium" : checkout ? "Cancel subscription" : mode === "roach"
       ? "One more survey…"
       : shame
         ? "Wait — don't leave!"
         : "Cancel subscription?";
-  h += wrapTextLines(ctx, title, innerW).length * MODAL_INNER_LINE + 6;
+  h += wrapTextLines(ctx, title, innerW).length * opts.lineH + 6;
 
-  ctx.font = subFont;
+  ctx.font = opts.subFont;
   const sub = charged
     ? "Premium support: $19/mo added."
     : checkout
@@ -138,38 +210,51 @@ function measureModalHeight(
         : mode === "roach"
           ? "Tell us why (required) before you go."
           : "We'll stop billing at period end.";
-  h += wrapTextLines(ctx, sub, innerW).length * MODAL_INNER_LINE + 8;
+  h += wrapTextLines(ctx, sub, innerW).length * opts.lineH + 8;
 
   if (checkout) {
-    h += 18;
-    ctx.font = "600 12px system-ui, sans-serif";
-    h += wrapTextLines(ctx, "Add premium support ($19/mo)", innerW - 24).length * 14 + 4;
-    ctx.font = "11px system-ui, sans-serif";
-    h += wrapTextLines(ctx, "Pre-selected · easy to miss", innerW - 24).length * 13 + 8;
+    h += 16;
+    ctx.font = opts.addonFont;
+    h += wrapTextLines(ctx, "Add premium support ($19/mo)", innerW - 24).length * (opts.lineH - 1) + 4;
+    ctx.font = opts.hintFont;
+    h += wrapTextLines(ctx, "Pre-selected · easy to miss", innerW - 24).length * (opts.lineH - 2) + 6;
   }
 
-  const primaryH = shame ? 44 : 36;
-  const bottomPad = shame ? 10 : 14;
+  const primaryH = shame ? opts.shamePrimaryH : opts.primaryH;
+  const bottomPad = shame ? opts.shameBottomPad : opts.bottomPad;
   h += 8 + primaryH + bottomPad;
   if (shame) {
-    ctx.font = "11px system-ui, sans-serif";
-    h += wrapTextLines(ctx, "no thanks, I hate saving money", innerW).length * 13 + MODAL_PAD;
+    ctx.font = opts.linkFont;
+    h += wrapTextLines(ctx, "no thanks, I hate saving money", innerW).length * (opts.lineH - 2) + opts.pad;
   } else {
-    h += MODAL_PAD;
+    h += opts.pad;
   }
-  return Math.max(h, shame ? 178 : checkout ? 150 : charged ? 124 : mode === "roach" ? 140 : 132);
+  if (opts.minFloor > 0) {
+    const floor =
+      shame ? 178 : checkout ? 150 : charged ? 124 : mode === "roach" ? 140 : 132;
+    return Math.max(h, floor);
+  }
+  return h;
 }
 
-function drawDoneBanner(ctx: CanvasRenderingContext2D, cx: number, cy: number, ww: number, pulse: number) {
+function drawDoneBanner(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  ww: number,
+  canvasH: number,
+  pulse: number
+) {
   const mw = Math.min(ww * 0.5, 280);
   const mh = 88;
   const x = cx - mw / 2;
-  const y = cy - mh / 2;
+  const y = clampModalTop(cy, mh, canvasH);
+  const pivotY = y + mh / 2;
   ctx.save();
   const bounce = 1 + pulse * 0.015;
-  ctx.translate(cx, cy);
+  ctx.translate(cx, pivotY);
   ctx.scale(bounce, bounce);
-  ctx.translate(-cx, -cy);
+  ctx.translate(-cx, -pivotY);
   ctx.fillStyle = "rgba(6,78,59,0.92)";
   ctx.strokeStyle = "rgba(52,211,153,0.55)";
   ctx.lineWidth = 2;
@@ -195,23 +280,25 @@ function drawUiModal(
   cx: number,
   cy: number,
   ww: number,
+  canvasH: number,
   mode: ModalMode,
   pulse: number
-): { mw: number; mh: number } {
+): { mw: number; mh: number; top: number } {
   const mw = Math.min(ww * 0.56, 320);
   const shame = mode === "shame";
   const maze = mode === "roach";
   const checkout = mode === "checkout";
   const charged = mode === "charged";
-  const innerW = mw - MODAL_PAD * 2;
-  const mh = measureModalHeight(ctx, mode, innerW, shame);
+  const { mh, opts, innerW } = resolveModalFit(ctx, mode, mw, shame, canvasH);
+  const pad = opts.pad;
   const x = cx - mw / 2;
-  const y = cy - mh / 2;
+  const y = clampModalTop(cy, mh, canvasH);
+  const pivotY = y + mh / 2;
   ctx.save();
   const bounce = 1 + pulse * 0.02;
-  ctx.translate(cx, cy);
+  ctx.translate(cx, pivotY);
   ctx.scale(bounce, bounce);
-  ctx.translate(-cx, -cy);
+  ctx.translate(-cx, -pivotY);
   ctx.fillStyle = "rgba(15,23,42,0.94)";
   ctx.strokeStyle = shame || charged ? "rgba(251,113,133,0.55)" : "rgba(148,163,184,0.4)";
   ctx.lineWidth = 2;
@@ -220,9 +307,9 @@ function drawUiModal(
   ctx.fill();
   ctx.stroke();
 
-  let bodyY = y + MODAL_PAD + 12;
+  let bodyY = y + pad + 10;
   ctx.fillStyle = "#e2e8f0";
-  ctx.font = "600 13px system-ui, sans-serif";
+  ctx.font = opts.titleFont;
   const title = charged
     ? "You're enrolled in premium"
     : checkout
@@ -232,10 +319,10 @@ function drawUiModal(
         : shame
           ? "Wait — don't leave!"
           : "Cancel subscription?";
-  bodyY = drawLeftLines(ctx, wrapTextLines(ctx, title, innerW), x + MODAL_PAD, bodyY, MODAL_INNER_LINE) + 6;
+  bodyY = drawLeftLines(ctx, wrapTextLines(ctx, title, innerW), x + pad, bodyY, opts.lineH) + 6;
 
   ctx.fillStyle = "#94a3b8";
-  ctx.font = "12px system-ui, sans-serif";
+  ctx.font = opts.subFont;
   const sub = charged
     ? "Premium support: $19/mo added."
     : checkout
@@ -245,30 +332,34 @@ function drawUiModal(
         : maze
           ? "Tell us why (required) before you go."
           : "We'll stop billing at period end.";
-  bodyY = drawLeftLines(ctx, wrapTextLines(ctx, sub, innerW), x + MODAL_PAD, bodyY, MODAL_INNER_LINE) + 8;
+  bodyY = drawLeftLines(ctx, wrapTextLines(ctx, sub, innerW), x + pad, bodyY, opts.lineH) + 8;
 
   if (checkout) {
     const rowTop = bodyY;
     ctx.strokeStyle = "#f472b6";
     ctx.lineWidth = 2;
-    ctx.strokeRect(x + MODAL_PAD, rowTop, 16, 16);
+    ctx.strokeRect(x + pad, rowTop, 16, 16);
     ctx.fillStyle = "#f472b6";
-    ctx.fillRect(x + MODAL_PAD + 3, rowTop + 3, 10, 10);
-    const labelX = x + MODAL_PAD + 24;
+    ctx.fillRect(x + pad + 3, rowTop + 3, 10, 10);
+    const labelX = x + pad + 24;
     const labelW = innerW - 24;
     ctx.fillStyle = "#fecdd3";
-    ctx.font = "600 12px system-ui, sans-serif";
-    bodyY = drawLeftLines(ctx, wrapTextLines(ctx, "Add premium support ($19/mo)", labelW), labelX, rowTop + 12, 14) + 4;
+    ctx.font = opts.addonFont;
+    bodyY =
+      drawLeftLines(ctx, wrapTextLines(ctx, "Add premium support ($19/mo)", labelW), labelX, rowTop + 11, opts.lineH - 1) +
+      4;
     ctx.fillStyle = "#f9a8d4";
-    ctx.font = "11px system-ui, sans-serif";
-    bodyY = drawLeftLines(ctx, wrapTextLines(ctx, "Pre-selected · easy to miss", labelW), labelX, bodyY, 13) + 8;
+    ctx.font = opts.hintFont;
+    bodyY =
+      drawLeftLines(ctx, wrapTextLines(ctx, "Pre-selected · easy to miss", labelW), labelX, bodyY, opts.lineH - 2) + 6;
   }
 
-  const primaryH = shame ? 44 : 36;
-  const bottomPad = shame ? 10 : 14;
-  const primaryY = Math.max(bodyY + 8, y + mh - primaryH - bottomPad - (shame ? 22 : 0));
-  const primaryW = shame || charged || checkout ? mw - MODAL_PAD * 2 : (mw - 40) / 2;
-  const primaryX = x + MODAL_PAD;
+  const primaryH = shame ? opts.shamePrimaryH : opts.primaryH;
+  const bottomPad = shame ? opts.shameBottomPad : opts.bottomPad;
+  const shameLinkReserve = shame ? 20 : 0;
+  const primaryY = Math.max(bodyY + 6, y + mh - primaryH - bottomPad - shameLinkReserve);
+  const primaryW = shame || charged || checkout ? mw - pad * 2 : (mw - 40) / 2;
+  const primaryX = x + pad;
   const grad = ctx.createLinearGradient(primaryX, primaryY, primaryX, primaryY + primaryH);
   grad.addColorStop(0, shame || charged ? "#fb7185" : "#6366f1");
   grad.addColorStop(1, shame || charged ? "#e11d48" : "#4f46e5");
@@ -277,7 +368,7 @@ function drawUiModal(
   ctx.roundRect(primaryX, primaryY, primaryW, primaryH, 10);
   ctx.fill();
   ctx.fillStyle = "#fff";
-  ctx.font = shame ? "bold 13px system-ui, sans-serif" : "600 12px system-ui, sans-serif";
+  ctx.font = shame ? opts.shameBtnFont : opts.primaryBtnFont;
   const primaryLabel = charged
     ? "Undo (buried in settings)"
     : checkout
@@ -300,23 +391,23 @@ function drawUiModal(
     ctx.roundRect(secX, primaryY, secW, primaryH, 10);
     ctx.fill();
     ctx.fillStyle = "#cbd5e1";
-    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.font = opts.primaryBtnFont;
     const stayLines = wrapTextLines(ctx, maze ? "Back" : "Stay", secW - 8);
     drawCenteredLines(ctx, stayLines, secX + secW / 2, primaryY + primaryH / 2 + 4, btnLineH);
   } else if (shame) {
     ctx.fillStyle = "#94a3b8";
-    ctx.font = "11px system-ui, sans-serif";
-    const linkY = primaryY + primaryH + 14;
+    ctx.font = opts.linkFont;
+    const linkY = primaryY + primaryH + 12;
     drawCenteredLines(
       ctx,
       wrapTextLines(ctx, "no thanks, I hate saving money", innerW),
       cx,
       linkY,
-      13
+      opts.lineH - 2
     );
   }
   ctx.restore();
-  return { mw, mh };
+  return { mw, mh, top: y };
 }
 
 function layoutStage(pack: ArtPack, ww: number, hh: number, poseFile: string) {
@@ -493,15 +584,15 @@ export default function DarkPatternDemo() {
     }
 
     if (s.canceled) {
-      drawDoneBanner(ctx, layout.modalCx, layout.modalCy, w, s.modalPulse);
+      drawDoneBanner(ctx, layout.modalCx, layout.modalCy, w, h, s.modalPulse);
     } else if (s.pattern === "trick" && s.trapped) {
-      drawUiModal(ctx, layout.modalCx, layout.modalCy, w, "charged", s.modalPulse);
+      drawUiModal(ctx, layout.modalCx, layout.modalCy, w, h, "charged", s.modalPulse);
     } else if (s.pattern === "trick" && s.step === 0) {
-      drawUiModal(ctx, layout.modalCx, layout.modalCy, w, "checkout", s.modalPulse);
+      drawUiModal(ctx, layout.modalCx, layout.modalCy, w, h, "checkout", s.modalPulse);
     } else if (s.step > 0 || s.trapped) {
       const mode: ModalMode =
         s.pattern === "shame" ? "shame" : s.pattern === "roach" ? "roach" : "honest";
-      drawUiModal(ctx, layout.modalCx, layout.modalCy, w, mode, s.modalPulse);
+      drawUiModal(ctx, layout.modalCx, layout.modalCy, w, h, mode, s.modalPulse);
     }
 
     if (s.pattern === "roach" && s.step >= 2 && mazeFx && !s.canceled) {

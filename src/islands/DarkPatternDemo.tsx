@@ -524,6 +524,8 @@ export default function DarkPatternDemo() {
     sparkle: 0,
     phase: 0,
   });
+  /** Capped backing-store ratio; kept in sync with resize so paint matches buffer dimensions. */
+  const dprRef = useRef(1);
 
   useEffect(() => {
     loadArtPack(SLUG).then((p) => {
@@ -562,12 +564,15 @@ export default function DarkPatternDemo() {
     if (!c || !pack || !artReady) return;
     const ctx = c.getContext("2d");
     if (!ctx) return;
-    const w = c.width / (devicePixelRatio || 1);
-    const h = c.height / (devicePixelRatio || 1);
+    const dpr = dprRef.current;
+    const w = c.width / dpr;
+    const h = c.height / dpr;
     const s = sim.current;
     const poseFile = poseFor(s);
     const layout = layoutStage(pack, w, h, poseFile);
-    ctx.clearRect(0, 0, w, h);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawBackdrop(ctx, pack, w, h);
 
     const mazeFx = assetByFile(pack, "fx-maze-modals.webp");
@@ -615,8 +620,9 @@ export default function DarkPatternDemo() {
     if (!c) return;
     const ctx = c.getContext("2d");
     if (!ctx) return;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
     const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dprRef.current = dpr;
       const r = c.getBoundingClientRect();
       if (r.width < 2) return;
       c.width = Math.round(r.width * dpr);

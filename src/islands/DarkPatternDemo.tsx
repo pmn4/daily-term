@@ -606,9 +606,13 @@ function statusText(state: FlowState): string {
         ? "Confirm shaming: emotional copy and a hero button steer you away from leaving."
         : "The tiny exit link hides the real action — the default path keeps you subscribed.";
     case "roach":
-      return state.step < 3
-        ? `Roach motel step ${state.step + 1}/4 — each screen invents a new hurdle before exit.`
-        : "Finally past the maze — cancellation should not require a boss fight.";
+      if (state.step === 0) {
+        return "Roach motel — four hurdles before exit. Step 1/4 begins on your first Attempt cancel.";
+      }
+      if (state.step >= 1 && state.step <= 3) {
+        return `Roach motel step ${state.step}/4 — each screen invents a new hurdle before exit.`;
+      }
+      return "Finally past the maze — cancellation should not require a boss fight.";
     case "trick":
       return state.step === 0
         ? "Misdirection: a pre-checked add-on banks on muscle memory at checkout."
@@ -763,7 +767,25 @@ export default function DarkPatternDemo() {
         applyFlowTap(trickAddonCheckedRef.current ? "trap" : "exit");
         return;
       }
-      if (hit === "shameLink" || hit === "secondary") {
+      if (s.pattern === "roach" && s.step > 0) {
+        if (hit === "primary") {
+          // Same path as external Attempt + “Hunt for the real exit”: +1 step, or cancel on step 3.
+          applyFlowTap("exit");
+        } else if (hit === "secondary") {
+          if (s.step <= 1) {
+            sim.current = { ...s, modalPulse: 0.55 };
+          } else {
+            sim.current = { ...s, step: s.step - 1, modalPulse: 0.4 };
+            setStatus(statusText(sim.current));
+          }
+        }
+        return;
+      }
+      if (hit === "shameLink") {
+        applyFlowTap("exit");
+        return;
+      }
+      if (hit === "secondary") {
         applyFlowTap("exit");
         return;
       }

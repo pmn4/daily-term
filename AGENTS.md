@@ -91,7 +91,7 @@ Term pages use `TermLayout.astro` (sticky header, prev/next, archive, share, see
 
 `TermLayout` appends `TermCta` after your content. Every published page gets:
 
-- Copyable **agent prompt** (default derived from `entry.term`; override with `agentPrompt` on `TermLayout`)
+- Copyable **agent prompt** — **codebase audits only**, never explainers: “Audit this codebase for … find file/line, why it matters, concrete fix.” Default from `defaultAgentPrompt()`; override with `agentPrompt` on `TermLayout` per term.
 - Link to [https://x.com/pnewell4](https://x.com/pnewell4)
 - **Share on X** intent URL with term, page URL, and @pnewell4 (`encodeURIComponent`)
 

@@ -13,7 +13,13 @@ interface Props {
 const { entry, prev, next } = Astro.props;
 ---
 
-<TermLayout entry={entry} prev={prev} next={next} themeClass="theme-coyote">
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-coyote"
+  agentPrompt="Audit this codebase for coyote time (jump/input grace after leaving a ledge or valid state): find every place it appears or should, list each with file and line, explain briefly why it matters there, and propose a concrete fix."
+>
   <div class="term-wrap">
     <header class="term-hero">
       <div class="term-hero__copy">

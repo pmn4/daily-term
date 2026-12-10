@@ -294,7 +294,7 @@
     "category": "ux-design",
     "difficulty": 2,
     "hook": "UI that tricks more than it helps.",
-    "published": false
+    "published": true
   },
   {
     "slug": "write-ahead-log",
@@ -861,6 +861,24 @@
     "category": "ux-design",
     "difficulty": 1,
     "hook": "Things should behave the way users expect them to.",
+    "published": false
+  },
+  {
+    "slug": "blast-radius",
+    "term": "Blast Radius",
+    "field": "security",
+    "category": "security",
+    "difficulty": 2,
+    "hook": "How far a single failure or compromise can spread.",
+    "published": false
+  },
+  {
+    "slug": "memory-wall",
+    "term": "Memory Wall",
+    "field": "hardware",
+    "category": "hardware-performance",
+    "difficulty": 2,
+    "hook": "CPUs outrun RAM bandwidth — more cores stop helping.",
     "published": false
   }
 ]

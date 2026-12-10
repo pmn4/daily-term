@@ -24,6 +24,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     titleClass: "cap-title",
   },
+  "dark-pattern": {
+    title: "Dark Pattern",
+    sub: "UI that tricks more than it helps",
+    accent: "#c084fc",
+    titleClass: "dp-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

@@ -1,0 +1,128 @@
+{
+  "slug": "dark-pattern",
+  "style": "editorial flat UX illustration, indigo-violet with coral accent",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 261601,
+  "assets": [
+    {
+      "file": "bg-1-desk.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 15532,
+      "parallax": 0.0,
+      "notes": "opaque desk scene"
+    },
+    {
+      "file": "user-calm.webp",
+      "role": "sprite:calm",
+      "width": 208,
+      "height": 341,
+      "bytes": 13968,
+      "anchor": {
+        "x": 115,
+        "y": 335
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-puzzled.webp",
+      "role": "sprite:puzzled",
+      "width": 208,
+      "height": 341,
+      "bytes": 13380,
+      "anchor": {
+        "x": 115,
+        "y": 335
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-frustrated.webp",
+      "role": "sprite:frustrated",
+      "width": 208,
+      "height": 341,
+      "bytes": 16394,
+      "anchor": {
+        "x": 115,
+        "y": 335
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-relieved.webp",
+      "role": "sprite:relieved",
+      "width": 208,
+      "height": 341,
+      "bytes": 15528,
+      "anchor": {
+        "x": 115,
+        "y": 335
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-overwhelmed.webp",
+      "role": "sprite:overwhelmed",
+      "width": 208,
+      "height": 341,
+      "bytes": 12372,
+      "anchor": {
+        "x": 115,
+        "y": 335
+      },
+      "set": "user"
+    },
+    {
+      "file": "fx-shame-modal.webp",
+      "role": "fx",
+      "width": 230,
+      "height": 262,
+      "bytes": 3458,
+      "anchor": {
+        "x": 115,
+        "y": 131
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-maze-modals.webp",
+      "role": "fx",
+      "width": 261,
+      "height": 337,
+      "bytes": 20330,
+      "anchor": {
+        "x": 130,
+        "y": 168
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-spark-trap.webp",
+      "role": "fx",
+      "width": 262,
+      "height": 317,
+      "bytes": 24668,
+      "anchor": {
+        "x": 131,
+        "y": 158
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 50910,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 75061
+    }
+  ]
+}

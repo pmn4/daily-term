@@ -1,0 +1,113 @@
+---
+/**
+ * @termData slug=dark-pattern term="Dark Pattern" field=ux difficulty=2
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import DarkPatternDemo from "../islands/DarkPatternDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-dark-pattern"
+  agentPrompt="Explain dark patterns to a product engineer shipping billing settings: name 3–4 common types (confirm shaming, roach motel, misdirection), how they differ from bad UX, and what to change in copy, layout, and defaults to stay ethical without hurting conversion unfairly."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">UX design · <span class="kicker-diff">diff 2</span></p>
+        <h1 class="term-hero__title dp-title">Dark<br />Pattern</h1>
+        <p class="lede">
+          Interface design that nudges users toward the business outcome — even when it betrays what they came to do.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <DarkPatternDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          A <strong>dark pattern</strong> is a deliberate interaction choice that exploits attention, habit, or guilt to
+          produce a click the user did not intend — hiding cancel paths, pre-selecting paid add-ons, or shaming someone for
+          leaving.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Harry Brignull coined the term in 2010, cataloging manipulative e‑commerce and subscription flows. Regulators and
+          app stores now treat the worst offenders as deceptive design, not mere “growth hacks.”
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          You open “Manage subscription” and meet four surveys, a pre-checked “premium support” box, and a neon “Keep my
+          benefits!” next to a tiny gray “no thanks, I hate saving money” link.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Dark patterns inflate short-term metrics while training distrust — chargebacks, support load, and store review
+          flags. Ethical flows label defaults, keep cancel symmetrical with signup, and measure success without trick
+          funnels.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "cognitive-load", label: "Cognitive load" },
+            { slug: "affordance", label: "Affordance" },
+            { slug: "principle-of-least-astonishment", label: "Least astonishment" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #e9d5ff;
+    text-shadow: 0 0 18px rgba(192, 132, 252, 0.35);
+  }
+  .dp-title {
+    color: #faf5ff;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(192, 132, 252, 0.28);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-dark-pattern) {
+    --dt-cta-accent: #c084fc;
+    --dt-cta-accent-dim: rgba(192, 132, 252, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+</style>

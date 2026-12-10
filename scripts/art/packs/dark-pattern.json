@@ -1,0 +1,45 @@
+{
+  "slug": "dark-pattern",
+  "style": "editorial flat UX illustration, indigo-violet with coral accent",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-desk",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque desk scene"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-user.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 14,
+      "minIsland": 80,
+      "scale": 0.72,
+      "set": "user",
+      "prefix": "user-",
+      "poses": ["calm", "puzzled", "frustrated", "relieved", "overwhelmed"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 40,
+      "scale": 0.82,
+      "names": ["fx-shame-modal", "fx-maze-modals", "fx-spark-trap"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.58,
+      "focusY": 0.45
+    }
+  ]
+}

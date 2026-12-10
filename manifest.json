@@ -34,5 +34,14 @@
     "difficulty": 2,
     "title": "CAP Theorem — pick two when the network splits",
     "description": "Under partition you can keep replicas matching or keep serving traffic — not both."
+  },
+  {
+    "slug": "dark-pattern",
+    "term": "Dark Pattern",
+    "date": "2026-12-10",
+    "field": "ux",
+    "difficulty": 2,
+    "title": "Dark Pattern — UI that tricks more than it helps",
+    "description": "Manipulative defaults and guilt-trip copy steer clicks away from what the user meant to do."
   }
 ]

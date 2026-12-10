@@ -2,7 +2,7 @@
   "slug": "dark-pattern",
   "style": "editorial flat UX illustration, indigo-violet with coral accent",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 261601,
+  "totalBytes": 260585,
   "assets": [
     {
       "file": "bg-1-desk.webp",
@@ -16,60 +16,60 @@
     {
       "file": "user-calm.webp",
       "role": "sprite:calm",
-      "width": 208,
-      "height": 341,
-      "bytes": 13968,
+      "width": 198,
+      "height": 275,
+      "bytes": 13470,
       "anchor": {
-        "x": 115,
-        "y": 335
+        "x": 81,
+        "y": 269
       },
       "set": "user"
     },
     {
       "file": "user-puzzled.webp",
       "role": "sprite:puzzled",
-      "width": 208,
-      "height": 341,
-      "bytes": 13380,
+      "width": 198,
+      "height": 275,
+      "bytes": 13066,
       "anchor": {
-        "x": 115,
-        "y": 335
+        "x": 81,
+        "y": 269
       },
       "set": "user"
     },
     {
       "file": "user-frustrated.webp",
       "role": "sprite:frustrated",
-      "width": 208,
-      "height": 341,
-      "bytes": 16394,
+      "width": 198,
+      "height": 275,
+      "bytes": 16624,
       "anchor": {
-        "x": 115,
-        "y": 335
+        "x": 81,
+        "y": 269
       },
       "set": "user"
     },
     {
       "file": "user-relieved.webp",
       "role": "sprite:relieved",
-      "width": 208,
-      "height": 341,
-      "bytes": 15528,
+      "width": 198,
+      "height": 275,
+      "bytes": 13580,
       "anchor": {
-        "x": 115,
-        "y": 335
+        "x": 81,
+        "y": 269
       },
       "set": "user"
     },
     {
       "file": "user-overwhelmed.webp",
       "role": "sprite:overwhelmed",
-      "width": 208,
-      "height": 341,
-      "bytes": 12372,
+      "width": 198,
+      "height": 275,
+      "bytes": 13886,
       "anchor": {
-        "x": 115,
-        "y": 335
+        "x": 81,
+        "y": 269
       },
       "set": "user"
     },

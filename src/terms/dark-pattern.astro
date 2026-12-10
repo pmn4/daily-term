@@ -21,7 +21,7 @@ const { entry, prev, next } = Astro.props;
   prev={prev}
   next={next}
   themeClass="theme-dark-pattern"
-  agentPrompt="Explain dark patterns to a product engineer shipping billing settings: name 3–4 common types (confirm shaming, roach motel, misdirection), how they differ from bad UX, and what to change in copy, layout, and defaults to stay ethical without hurting conversion unfairly."
+  agentPrompt="Audit this codebase for dark patterns in UI flows: pre-checked add-ons, confirm-shaming copy, roach-motel cancellation paths, hidden costs, and misdirection. Find every instance (or missing guardrail) with file and line, explain briefly why it matters there, and propose an honest replacement."
 >
   <div class="term-wrap">
     <header class="term-hero">
@@ -109,5 +109,14 @@ const { entry, prev, next } = Astro.props;
     --dt-cta-accent: #c084fc;
     --dt-cta-accent-dim: rgba(192, 132, 252, 0.14);
     --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  /* Mobile: title before demo so pattern controls don't push h1 below the fold */
+  @media (max-width: 559px) {
+    :global(body.theme-dark-pattern .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-dark-pattern .term-hero__stage) {
+      order: 2;
+    }
   }
 </style>

@@ -13,7 +13,13 @@ interface Props {
 const { entry, prev, next } = Astro.props;
 ---
 
-<TermLayout entry={entry} prev={prev} next={next} themeClass="theme-impact">
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-impact"
+  agentPrompt="Audit this codebase for impact frames (high-contrast strike flashes): find every place they appear or should, list each with file and line, explain briefly why it matters there, and propose a concrete fix."
+>
   <div class="term-wrap">
     <header class="term-hero">
       <div class="term-hero__copy">

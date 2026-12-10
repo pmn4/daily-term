@@ -1,6 +1,6 @@
 /** Defaults for the per-term agent CTA (override via TermLayout `agentPrompt`). */
 export function defaultAgentPrompt(term: string): string {
-  return `Search this codebase for instances of "${term}" — implementations, comments, config, or docs. Summarize the most relevant matches and how each one uses the idea.`;
+  return `Audit this codebase for ${term}: find every place it shows up (or should), list each with file and line, explain briefly why it matters there, and propose a concrete fix.`;
 }
 
 export function buildXIntentUrl(term: string, pageUrl: string): string {

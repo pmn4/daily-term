@@ -171,6 +171,12 @@ async function primeDemo(page, slug) {
   } else if (slug === "cap-theorem") {
     await waitForDemoCanvas(page);
     await page.waitForTimeout(1200);
+  } else if (slug === "dark-pattern") {
+    await waitForDemoCanvas(page);
+    await page.waitForFunction(
+      () => parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
   }
 }
 
@@ -560,6 +566,89 @@ async function checkCapTheoremInteractions(page, width, height) {
   }
 }
 
+async function checkDarkPatternInteractions(page, width, height) {
+  const url = new URL("t/dark-pattern/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtDpPose === "calm",
+    { timeout: CANVAS_TIMEOUT_MS }
+  );
+
+  const attemptBtn = page.getByRole("button", { name: /Attempt cancel/i });
+  const resetBtn = page.getByRole("button", { name: /Reset flow/i });
+  try {
+    await attemptBtn.waitFor({ state: "visible", timeout: 8000 });
+    await resetBtn.waitFor({ state: "visible", timeout: 3000 });
+  } catch {
+    fail(`dark-pattern @ ${width}px: Attempt/Reset buttons not visible`);
+    return;
+  }
+
+  await attemptBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtDpStep === "1",
+    { timeout: 8000 }
+  );
+  await attemptBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtDpCanceled === "1",
+    { timeout: 8000 }
+  );
+  let status = await page.locator(".dp-status").innerText();
+  if (!/Canceled cleanly/i.test(status)) {
+    fail(`dark-pattern @ ${width}px: honest flow should cancel (${status})`);
+  }
+
+  await resetBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtDpStep === "0",
+    { timeout: 8000 }
+  );
+
+  await page.getByRole("radio", { name: /Confirm shaming/i }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtDpPattern === "shame",
+    { timeout: 8000 }
+  );
+  await page.getByRole("radio", { name: /Tap the loud primary CTA/i }).click();
+  await attemptBtn.click();
+  await attemptBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtDpTrapped === "1",
+    { timeout: 8000 }
+  );
+  status = await page.locator(".dp-status").innerText();
+  if (!/Trap sprung/i.test(status)) {
+    fail(`dark-pattern @ ${width}px: shame + trap CTA should trap (${status})`);
+  }
+
+  await resetBtn.click();
+  await page.getByRole("radio", { name: /Hunt for the real exit/i }).click();
+  await attemptBtn.click();
+  await attemptBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtDpCanceled === "1",
+    { timeout: 8000 }
+  );
+  status = await page.locator(".dp-status").innerText();
+  if (!/Canceled cleanly/i.test(status)) {
+    fail(`dark-pattern @ ${width}px: shame exit path should cancel (${status})`);
+  }
+
+  await resetBtn.click();
+  await page.getByRole("radio", { name: /Roach motel maze/i }).click();
+  for (let i = 0; i < 4; i += 1) {
+    await attemptBtn.click();
+    await page.waitForTimeout(80);
+  }
+  const roachStep = await page.evaluate(() => document.querySelector("#dt-demo canvas")?.dataset.dtDpStep ?? "");
+  if (parseInt(roachStep, 10) < 3) {
+    fail(`dark-pattern @ ${width}px: roach flow should advance steps (step=${roachStep})`);
+  }
+}
+
 async function checkTermFeedbackLink(page, entry) {
   const link = page.locator("#dt-feedback-link");
   if ((await link.count()) === 0) {
@@ -897,6 +986,12 @@ async function main() {
     const capPage = await context.newPage();
     await checkCapTheoremInteractions(capPage, w, w === 390 ? 844 : 900);
     await capPage.close().catch(() => {});
+  }
+
+  for (const w of CHAR_CHECK_WIDTHS) {
+    const dpPage = await context.newPage();
+    await checkDarkPatternInteractions(dpPage, w, w === 390 ? 844 : 900);
+    await dpPage.close().catch(() => {});
   }
 
   await browser.close().catch(() => {});

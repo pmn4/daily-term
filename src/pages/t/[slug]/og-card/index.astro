@@ -6,15 +6,16 @@ import CoyoteOgCard from "../../../../islands/og/CoyoteOgCard";
 import HitstopOgCard from "../../../../islands/og/HitstopOgCard";
 import ImpactOgCard from "../../../../islands/og/ImpactOgCard";
 import CapOgCard from "../../../../islands/og/CapOgCard";
+import DarkPatternOgCard from "../../../../islands/og/DarkPatternOgCard";
 import OgCardReady from "../../../../islands/og/OgCardReady";
 
 export function getStaticPaths() {
-  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem"];
+  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern"];
   return slugs.filter((slug) => isPublished(slug)).map((slug) => ({ params: { slug } }));
 }
 
 const { slug } = Astro.params;
-const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem"]);
+const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern"]);
 if (!slug || !publishedOg.has(slug as OgSlug) || !isPublished(slug)) {
   return new Response("Not found", { status: 404 });
 }
@@ -43,6 +44,7 @@ const meta = OG_COPY[slug as OgSlug];
         {slug === "hitstop" && <HitstopOgCard client:only="react" />}
         {slug === "impact-frame" && <ImpactOgCard client:only="react" />}
         {slug === "cap-theorem" && <CapOgCard client:only="react" />}
+        {slug === "dark-pattern" && <DarkPatternOgCard client:only="react" />}
         <div class="og-card__scene-fade" aria-hidden="true"></div>
       </div>
     </div>

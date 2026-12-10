@@ -24,6 +24,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     gradientWidth: 0.52,
   },
+  "dark-pattern": {
+    title: "Dark Pattern",
+    sub: "UI that tricks more than it helps",
+    accent: "#c084fc",
+    gradientWidth: 0.55,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

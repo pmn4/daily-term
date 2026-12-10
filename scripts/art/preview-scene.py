@@ -63,4 +63,14 @@ part = part.resize((round(part.width * ps), round(part.height * ps)), Image.LANC
 a = meta("cap-theorem")["fx-partition.webp"]["anchor"]
 c.alpha_composite(part, (int(W / 2 - a["x"] * ps), int(floor - 280 - a["y"] * ps)))
 c.convert("RGB").save(os.path.join(out, "cap-theorem-scene.jpg"), quality=85)
+# dark-pattern: frustrated user amid shame modal FX
+c = cover(load("dark-pattern", "bg-1-desk.webp"), W, H)
+floor = 560
+put(c, "dark-pattern", "user-frustrated.webp", 420, floor, 1.0)
+mod = load("dark-pattern", "fx-shame-modal.webp")
+ms = 0.45
+mod = mod.resize((round(mod.width * ms), round(mod.height * ms)), Image.LANCZOS)
+a = meta("dark-pattern")["fx-shame-modal.webp"]["anchor"]
+c.alpha_composite(mod, (int(720 - a["x"] * ms), int(200 - a["y"] * ms)))
+c.convert("RGB").save(os.path.join(out, "dark-pattern-scene.jpg"), quality=85)
 print("ok")

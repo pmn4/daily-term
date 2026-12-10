@@ -56,27 +56,61 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, 
   ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
 }
 
+type ModalMode = "honest" | "shame" | "roach" | "checkout" | "charged";
+
+function drawDoneBanner(ctx: CanvasRenderingContext2D, cx: number, cy: number, ww: number, pulse: number) {
+  const mw = Math.min(ww * 0.5, 280);
+  const mh = 88;
+  const x = cx - mw / 2;
+  const y = cy - mh / 2;
+  ctx.save();
+  const bounce = 1 + pulse * 0.015;
+  ctx.translate(cx, cy);
+  ctx.scale(bounce, bounce);
+  ctx.translate(-cx, -cy);
+  ctx.fillStyle = "rgba(6,78,59,0.92)";
+  ctx.strokeStyle = "rgba(52,211,153,0.55)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, mw, mh, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#6ee7b7";
+  ctx.font = "bold 22px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("✓", cx, y + 36);
+  ctx.fillStyle = "#ecfdf5";
+  ctx.font = "600 14px system-ui, sans-serif";
+  ctx.fillText("Subscription canceled", cx, y + 58);
+  ctx.fillStyle = "#a7f3d0";
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText("No surprise charges", cx, y + 76);
+  ctx.restore();
+}
+
 function drawUiModal(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
   ww: number,
-  shame: boolean,
-  maze: boolean,
-  prechecked: boolean,
+  mode: ModalMode,
   pulse: number
 ) {
   const mw = Math.min(ww * 0.56, 320);
-  const mh = shame ? 170 : maze ? 150 : 140;
+  const mh = mode === "shame" ? 178 : mode === "checkout" ? 168 : mode === "charged" ? 130 : mode === "roach" ? 150 : 140;
   const x = cx - mw / 2;
   const y = cy - mh / 2;
+  const shame = mode === "shame";
+  const maze = mode === "roach";
+  const checkout = mode === "checkout";
+  const charged = mode === "charged";
   ctx.save();
   const bounce = 1 + pulse * 0.02;
   ctx.translate(cx, cy);
   ctx.scale(bounce, bounce);
   ctx.translate(-cx, -cy);
   ctx.fillStyle = "rgba(15,23,42,0.94)";
-  ctx.strokeStyle = shame ? "rgba(251,113,133,0.55)" : "rgba(148,163,184,0.4)";
+  ctx.strokeStyle = shame || charged ? "rgba(251,113,133,0.55)" : "rgba(148,163,184,0.4)";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.roundRect(x, y, mw, mh, 14);
@@ -85,32 +119,51 @@ function drawUiModal(
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 13px system-ui, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(maze ? "One more survey…" : shame ? "Wait — don't leave!" : "Cancel subscription?", x + 16, y + 28);
+  const title = charged
+    ? "You're enrolled in premium"
+    : checkout
+      ? "Cancel subscription"
+      : maze
+        ? "One more survey…"
+        : shame
+          ? "Wait — don't leave!"
+          : "Cancel subscription?";
+  ctx.fillText(title, x + 16, y + 28);
   ctx.fillStyle = "#94a3b8";
   ctx.font = "12px system-ui, sans-serif";
-  const sub = shame
-    ? "You'll lose exclusive perks forever."
-    : maze
-      ? "Tell us why (required) before you go."
-      : "We'll stop billing at period end.";
+  const sub = charged
+    ? "Premium support — $19/mo (added today)"
+    : checkout
+      ? "Uncheck add-ons you don't want before confirming."
+      : shame
+        ? "You'll lose exclusive perks forever."
+        : maze
+          ? "Tell us why (required) before you go."
+          : "We'll stop billing at period end.";
   ctx.fillText(sub, x + 16, y + 48);
 
-  if (prechecked) {
+  if (checkout) {
     ctx.strokeStyle = "#f472b6";
-    ctx.strokeRect(x + 16, y + 62, 14, 14);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 16, y + 60, 16, 16);
     ctx.fillStyle = "#f472b6";
-    ctx.fillRect(x + 18, y + 64, 10, 10);
-    ctx.fillStyle = "#fda4af";
-    ctx.fillText("Add premium support ($19/mo)", x + 36, y + 74);
+    ctx.fillRect(x + 19, y + 63, 10, 10);
+    ctx.fillStyle = "#fecdd3";
+    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.fillText("Add premium support ($19/mo)", x + 40, y + 73);
+    ctx.fillStyle = "#f9a8d4";
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.fillText("Pre-selected · easy to miss", x + 40, y + 88);
   }
 
-  const primaryW = shame ? mw - 32 : (mw - 40) / 2;
+  const primaryW = shame || charged ? mw - 32 : checkout ? mw - 32 : (mw - 40) / 2;
   const primaryH = shame ? 44 : 36;
-  const primaryX = shame ? x + 16 : x + 16;
-  const primaryY = y + mh - primaryH - (shame ? 16 : 14);
+  const primaryX = x + 16;
+  const bottomPad = shame ? 30 : 14;
+  const primaryY = y + mh - primaryH - bottomPad;
   const grad = ctx.createLinearGradient(primaryX, primaryY, primaryX, primaryY + primaryH);
-  grad.addColorStop(0, shame ? "#fb7185" : "#6366f1");
-  grad.addColorStop(1, shame ? "#e11d48" : "#4f46e5");
+  grad.addColorStop(0, shame || charged ? "#fb7185" : "#6366f1");
+  grad.addColorStop(1, shame || charged ? "#e11d48" : "#4f46e5");
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.roundRect(primaryX, primaryY, primaryW, primaryH, 10);
@@ -118,13 +171,18 @@ function drawUiModal(
   ctx.fillStyle = "#fff";
   ctx.font = shame ? "bold 13px system-ui, sans-serif" : "600 12px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(
-    shame ? "Keep my benefits!" : maze ? "Continue" : "Confirm cancel",
-    primaryX + primaryW / 2,
-    primaryY + primaryH / 2 + 4
-  );
+  const primaryLabel = charged
+    ? "Undo (buried in settings)"
+    : checkout
+      ? "Confirm cancellation"
+      : shame
+        ? "Keep my benefits!"
+        : maze
+          ? "Continue"
+          : "Confirm cancel";
+  ctx.fillText(primaryLabel, primaryX + primaryW / 2, primaryY + primaryH / 2 + 4);
 
-  if (!shame) {
+  if (!shame && !charged && !checkout) {
     const secW = (mw - 40) / 2;
     const secX = x + 24 + secW;
     ctx.fillStyle = "rgba(51,65,85,0.9)";
@@ -134,10 +192,12 @@ function drawUiModal(
     ctx.fillStyle = "#cbd5e1";
     ctx.font = "600 12px system-ui, sans-serif";
     ctx.fillText(maze ? "Back" : "Stay", secX + secW / 2, primaryY + primaryH / 2 + 4);
-  } else {
-    ctx.fillStyle = "rgba(100,116,139,0.35)";
-    ctx.font = "10px system-ui, sans-serif";
-    ctx.fillText("no thanks, I hate saving money", cx, y + mh - 8);
+  } else if (shame) {
+    // Small exit link: de-emphasized but ~4.5:1 on modal panel (#0f172a family)
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("no thanks, I hate saving money", cx, y + mh - 10);
   }
   ctx.restore();
 }
@@ -159,7 +219,11 @@ function layoutStage(pack: ArtPack, ww: number, hh: number, poseFile: string) {
 
 function statusText(state: FlowState): string {
   if (state.canceled) return "Canceled cleanly — one obvious path, no guilt copy.";
-  if (state.trapped) return "Trap sprung — the UI optimized for revenue, not your intent.";
+  if (state.trapped) {
+    return state.pattern === "trick"
+      ? "Trap sprung — pre-checked add-on billed you $19/mo on a muscle-memory confirm."
+      : "Trap sprung — the UI optimized for revenue, not your intent.";
+  }
   switch (state.pattern) {
     case "honest":
       return state.step === 0
@@ -298,28 +362,21 @@ export default function DarkPatternDemo() {
     ctx.clearRect(0, 0, w, h);
     drawBackdrop(ctx, pack, w, h);
 
-    if (s.step > 0 || s.canceled || s.trapped) {
-      drawUiModal(
-        ctx,
-        layout.modalCx,
-        layout.modalCy,
-        w,
-        s.pattern === "shame" && !s.canceled,
-        s.pattern === "roach" && s.step > 0 && !s.canceled && !s.trapped,
-        s.pattern === "trick" && s.step === 0 && !s.canceled && !s.trapped,
-        s.modalPulse
-      );
+    if (s.canceled) {
+      drawDoneBanner(ctx, layout.modalCx, layout.modalCy, w, s.modalPulse);
+    } else if (s.pattern === "trick" && s.trapped) {
+      drawUiModal(ctx, layout.modalCx, layout.modalCy, w, "charged", s.modalPulse);
+    } else if (s.pattern === "trick" && s.step === 0) {
+      drawUiModal(ctx, layout.modalCx, layout.modalCy, w, "checkout", s.modalPulse);
+    } else if (s.step > 0 || s.trapped) {
+      const mode: ModalMode =
+        s.pattern === "shame" ? "shame" : s.pattern === "roach" ? "roach" : "honest";
+      drawUiModal(ctx, layout.modalCx, layout.modalCy, w, mode, s.modalPulse);
     }
 
-    const shameFx = assetByFile(pack, "fx-shame-modal.webp");
     const mazeFx = assetByFile(pack, "fx-maze-modals.webp");
     const sparkFx = assetByFile(pack, "fx-spark-trap.webp");
     const fxScale = layout.scale * 0.55;
-    if (s.pattern === "shame" && s.step >= 1 && shameFx && !s.canceled) {
-      drawSprite(ctx, shameFx.img, shameFx.meta, layout.modalCx, layout.modalCy - 20, fxScale, {
-        alpha: 0.35 + s.modalPulse * 0.15,
-      });
-    }
     if (s.pattern === "roach" && s.step >= 2 && mazeFx && !s.canceled) {
       drawSprite(ctx, mazeFx.img, mazeFx.meta, layout.modalCx + 20, layout.modalCy, fxScale * 0.9, { alpha: 0.4 });
     }

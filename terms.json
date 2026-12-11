@@ -882,12 +882,12 @@
     "published": false
   },
   {
-    "slug": "error-budget",
-    "term": "Error Budget",
-    "field": "devpractice",
+    "slug": "poison-message",
+    "term": "Poison Message",
+    "field": "distributed",
     "category": "devops-cloud",
     "difficulty": 2,
-    "hook": "The failure quota you spend before reliability work must slow feature launches.",
+    "hook": "A payload that always fails processing and blocks the queue on endless retry.",
     "published": false
   },
   {

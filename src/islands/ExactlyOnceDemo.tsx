@@ -18,9 +18,13 @@ const CHARGE_CENTS = 1000;
 type DeliveryMode = "at-most-once" | "at-least-once" | "exactly-once";
 type WorkerPose = "idle" | "send" | "dup" | "shield";
 
+type PacketKind = "deliver" | "dup" | "lost" | "deduped";
+
 type PacketFx = {
   t: number;
-  kind: "deliver" | "dup" | "lost" | "deduped";
+  kind: PacketKind;
+  eventId: number;
+  settled: boolean;
 };
 
 type SimState = {
@@ -29,6 +33,12 @@ type SimState = {
   packets: PacketFx[];
   pulse: number;
 };
+
+function settleThreshold(kind: PacketKind) {
+  if (kind === "lost") return 0.78;
+  if (kind === "deduped") return 0.96;
+  return 0.92;
+}
 
 function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
   const bg = assetByFile(pack, "bg-1-pipeline.webp");
@@ -39,37 +49,57 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, 
   ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
 }
 
+function layoutLedger(ww: number, hh: number, hudTop: number) {
+  const narrow = ww < 520;
+  if (narrow) {
+    const w = Math.min(122, ww * 0.34);
+    const h = 86;
+    return { x: 10, y: hh - h - 10, w, h, compact: true };
+  }
+  const w = Math.min(148, ww * 0.28);
+  const h = 112;
+  return { x: ww - w - 14, y: hudTop + 6, w, h, compact: false };
+}
+
 function drawLedgerPanel(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
+  box: { x: number; y: number; w: number; h: number; compact: boolean },
   ledgerCents: number,
   applied: number,
   lost: number,
   dupBlocked: number
 ) {
+  const { x, y, w, h, compact } = box;
   ctx.save();
   ctx.fillStyle = "rgba(6,14,26,0.9)";
   ctx.strokeStyle = "rgba(45,212,191,0.45)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 10);
+  ctx.roundRect(x, y, w, h, compact ? 8 : 10);
   ctx.fill();
   ctx.stroke();
+  const labelSize = compact ? 9 : 11;
+  const moneySize = compact ? 17 : 22;
+  const rowSize = compact ? 9 : 11;
   ctx.fillStyle = "#94a3b8";
-  ctx.font = "600 11px ui-monospace, monospace";
+  ctx.font = `600 ${labelSize}px ui-monospace, monospace`;
   ctx.textAlign = "left";
-  ctx.fillText("LEDGER", x + 12, y + 20);
+  ctx.fillText("LEDGER", x + 10, y + (compact ? 16 : 20));
   ctx.fillStyle = "#ecfdf5";
-  ctx.font = "bold 22px ui-monospace, monospace";
-  ctx.fillText(`$${(ledgerCents / 100).toFixed(2)}`, x + 12, y + 46);
+  ctx.font = `bold ${moneySize}px ui-monospace, monospace`;
+  ctx.fillText(`$${(ledgerCents / 100).toFixed(2)}`, x + 10, y + (compact ? 34 : 46));
   ctx.fillStyle = "#cbd5e1";
-  ctx.font = "11px ui-monospace, monospace";
-  ctx.fillText(`Applied: ${applied}`, x + 12, y + 66);
-  ctx.fillText(`Lost: ${lost}`, x + 12, y + 82);
-  ctx.fillText(`Deduped: ${dupBlocked}`, x + 12, y + 98);
+  ctx.font = `${rowSize}px ui-monospace, monospace`;
+  const row1 = y + (compact ? 50 : 66);
+  const row2 = y + (compact ? 62 : 82);
+  const row3 = y + (compact ? 74 : 98);
+  ctx.fillText(`Applied: ${applied}`, x + 10, row1);
+  ctx.fillText(`Lost: ${lost}`, x + 10, row2);
+  if (!compact) {
+    ctx.fillText(`Deduped: ${dupBlocked}`, x + 10, row3);
+  } else {
+    ctx.fillText(`Dedup: ${dupBlocked}`, x + 10, row3);
+  }
   ctx.restore();
 }
 
@@ -93,7 +123,7 @@ function drawPacketTrail(
   toX: number,
   midY: number,
   progress: number,
-  kind: PacketFx["kind"],
+  kind: PacketKind,
   scale: number
 ) {
   const t = Math.max(0, Math.min(1, progress));
@@ -140,6 +170,7 @@ export default function ExactlyOnceDemo() {
   const [applied, setApplied] = useState(0);
   const [lost, setLost] = useState(0);
   const [dupBlocked, setDupBlocked] = useState(0);
+  const [inFlight, setInFlight] = useState(0);
   const [sendSeq, setSendSeq] = useState(0);
   const [status, setStatus] = useState(
     "At-least-once retries keep delivering until ACK — watch duplicates inflate the ledger."
@@ -148,6 +179,9 @@ export default function ExactlyOnceDemo() {
   const packRef = useRef<ArtPack | null>(null);
   const sim = useRef<SimState>({ pose: "idle", poseHold: 0, packets: [], pulse: 0 });
   const seenKeys = useRef<Set<string>>(new Set());
+  const statusEventRef = useRef(0);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
 
   useEffect(() => {
     let cancelled = false;
@@ -161,26 +195,75 @@ export default function ExactlyOnceDemo() {
     };
   }, []);
 
+  const idleStatus = useCallback((m: DeliveryMode) => {
+    if (m === "at-most-once") {
+      return "At-most-once fires and forgets — no retry, so some events vanish on the wire.";
+    }
+    if (m === "exactly-once") {
+      return "Exactly-once dedupes retries with idempotent handlers before touching state.";
+    }
+    return "At-least-once retries keep delivering until ACK — watch duplicates inflate the ledger.";
+  }, []);
+
   const resetSim = useCallback(() => {
     setLedgerCents(0);
     setApplied(0);
     setLost(0);
     setDupBlocked(0);
+    setInFlight(0);
     setSendSeq(0);
     seenKeys.current.clear();
+    statusEventRef.current = 0;
     sim.current = { pose: "idle", poseHold: 0, packets: [], pulse: 0 };
-    setStatus(
-      mode === "at-most-once"
-        ? "At-most-once fires and forgets — no retry, so some events vanish on the wire."
-        : mode === "exactly-once"
-          ? "Exactly-once dedupes retries with idempotent handlers before touching state."
-          : "At-least-once retries keep delivering until ACK — watch duplicates inflate the ledger."
-    );
-  }, [mode]);
+    setStatus(idleStatus(mode));
+  }, [mode, idleStatus]);
 
   useEffect(() => {
     resetSim();
   }, [mode, resetSim]);
+
+  const settlePacket = useCallback((pkt: PacketFx) => {
+    const m = modeRef.current;
+    const id = pkt.eventId;
+
+    const setArrivalStatus = (message: string) => {
+      if (id < statusEventRef.current) return;
+      statusEventRef.current = id;
+      setStatus(message);
+    };
+
+    if (pkt.kind === "deliver") {
+      setLedgerCents((c) => c + CHARGE_CENTS);
+      setApplied((n) => n + 1);
+      if (m === "at-least-once") {
+        setArrivalStatus(`First delivery of event ${id} reached the consumer (+$${(CHARGE_CENTS / 100).toFixed(0)}).`);
+      } else if (m === "at-most-once") {
+        setArrivalStatus(`Event ${id} charged once ($${(CHARGE_CENTS / 100).toFixed(0)}).`);
+      } else {
+        setArrivalStatus(`Event ${id} applied once (+$${(CHARGE_CENTS / 100).toFixed(0)}).`);
+      }
+      return;
+    }
+    if (pkt.kind === "dup") {
+      setLedgerCents((c) => c + CHARGE_CENTS);
+      setApplied((n) => n + 1);
+      setArrivalStatus(`Retry redelivered event ${id} — handler ran twice (+$${((CHARGE_CENTS * 2) / 100).toFixed(0)} total).`);
+      return;
+    }
+    if (pkt.kind === "lost") {
+      setLost((n) => n + 1);
+      setArrivalStatus(`Event ${id} never reached the consumer — no retry, no charge.`);
+      return;
+    }
+    if (pkt.kind === "deduped") {
+      setDupBlocked((n) => n + 1);
+      if (m === "exactly-once") {
+        setArrivalStatus(`Retry for event ${id} hit the idempotency store — ledger unchanged.`);
+      } else {
+        setArrivalStatus(`Duplicate ${id} absorbed.`);
+      }
+    }
+  }, []);
 
   const publishEvent = useCallback(() => {
     const next = sendSeq + 1;
@@ -188,53 +271,41 @@ export default function ExactlyOnceDemo() {
     const key = `pay-${next}`;
     const s = sim.current;
 
+    s.pose = "send";
+    s.poseHold = 24;
+    setStatus(`Event ${next} in flight toward the broker…`);
+
     if (mode === "at-most-once") {
       if (next % 2 === 0) {
-        setLost((n) => n + 1);
-        s.packets.push({ t: 0, kind: "lost" });
-        s.pose = "send";
-        s.poseHold = 28;
-        setStatus(`Event ${next} never reached the consumer — no retry, no charge.`);
+        s.packets.push({ t: 0, kind: "lost", eventId: next, settled: false });
       } else {
-        setLedgerCents((c) => c + CHARGE_CENTS);
-        setApplied((n) => n + 1);
-        s.packets.push({ t: 0, kind: "deliver" });
-        s.pose = "send";
-        s.poseHold = 22;
-        setStatus(`Event ${next} charged once ($${(CHARGE_CENTS / 100).toFixed(0)}).`);
+        s.packets.push({ t: 0, kind: "deliver", eventId: next, settled: false });
       }
+      setInFlight((n) => n + 1);
       return;
     }
 
     if (mode === "at-least-once") {
-      setLedgerCents((c) => c + CHARGE_CENTS * 2);
-      setApplied((n) => n + 2);
-      s.packets.push({ t: 0, kind: "deliver" });
-      s.packets.push({ t: 0.12, kind: "dup" });
-      s.pose = "dup";
-      s.poseHold = 36;
-      setStatus(`Retry redelivered event ${next} — handler ran twice (+$${((CHARGE_CENTS * 2) / 100).toFixed(0)}).`);
+      s.packets.push({ t: 0, kind: "deliver", eventId: next, settled: false });
+      s.packets.push({ t: -0.16, kind: "dup", eventId: next, settled: false });
+      s.poseHold = 30;
+      setInFlight((n) => n + 2);
       return;
     }
 
-    // exactly-once: broker retries, dedupe table blocks second apply
     if (seenKeys.current.has(key)) {
-      setDupBlocked((n) => n + 1);
-      s.packets.push({ t: 0, kind: "deduped" });
+      s.packets.push({ t: 0, kind: "deduped", eventId: next, settled: false });
       s.pose = "shield";
       s.poseHold = 30;
-      setStatus(`Duplicate ${key} absorbed — ledger unchanged.`);
+      setInFlight((n) => n + 1);
       return;
     }
     seenKeys.current.add(key);
-    setLedgerCents((c) => c + CHARGE_CENTS);
-    setApplied((n) => n + 1);
-    setDupBlocked((n) => n + 1);
-    s.packets.push({ t: 0, kind: "deliver" });
-    s.packets.push({ t: 0.15, kind: "deduped" });
+    s.packets.push({ t: 0, kind: "deliver", eventId: next, settled: false });
+    s.packets.push({ t: -0.14, kind: "deduped", eventId: next, settled: false });
+    setInFlight((n) => n + 2);
     s.pose = "shield";
     s.poseHold = 34;
-    setStatus(`Event ${next} applied once; retry hit the idempotency store.`);
   }, [mode, sendSeq]);
 
   const paint = useCallback(() => {
@@ -262,11 +333,8 @@ export default function ExactlyOnceDemo() {
     const layout = layoutWorker(pack, w, h);
     drawBrokerGlow(ctx, layout.brokerX, layout.brokerY, s.pulse, reduced);
 
-    const ledgerW = Math.min(148, w * 0.28);
-    const ledgerH = 112;
-    const ledgerX = w - ledgerW - 14;
-    const ledgerY = layout.hudTop + 6;
-    drawLedgerPanel(ctx, ledgerX, ledgerY, ledgerW, ledgerH, ledgerCents, applied, lost, dupBlocked);
+    const ledgerBox = layoutLedger(w, h, layout.hudTop);
+    drawLedgerPanel(ctx, ledgerBox, ledgerCents, applied, lost, dupBlocked);
 
     const midY = layout.brokerY;
     const fromX = layout.workerX + 40;
@@ -290,13 +358,12 @@ export default function ExactlyOnceDemo() {
     c.dataset.dtEoApplied = String(applied);
     c.dataset.dtEoLost = String(lost);
     c.dataset.dtEoDupBlocked = String(dupBlocked);
-  }, [artReady, ledgerCents, applied, lost, dupBlocked, mode, reduced]);
+    c.dataset.dtEoInFlight = String(inFlight);
+  }, [artReady, ledgerCents, applied, lost, dupBlocked, inFlight, mode, reduced]);
 
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
     const resize = () => {
       const r = c.getBoundingClientRect();
       if (r.width < 2) return;
@@ -312,14 +379,44 @@ export default function ExactlyOnceDemo() {
     const tick = () => {
       const s = sim.current;
       s.pulse += reduced ? 0 : 0.05;
+      const step = reduced ? 0.08 : 0.018;
+
       if (s.poseHold > 0) {
         s.poseHold -= 1;
-        if (s.poseHold === 0 && s.pose !== "idle") s.pose = mode === "exactly-once" ? "shield" : "idle";
+        if (s.poseHold === 0) {
+          const hasDup = s.packets.some((p) => !p.settled && (p.kind === "dup" || p.kind === "deduped"));
+          if (hasDup) {
+            s.pose = s.packets.some((p) => !p.settled && p.kind === "dup") ? "dup" : "shield";
+          } else if (s.pose === "send" && s.packets.length === 0) {
+            s.pose = modeRef.current === "exactly-once" ? "shield" : "idle";
+          } else if (s.pose === "send") {
+            s.pose = "idle";
+          }
+        }
       }
+
       for (const pkt of s.packets) {
-        pkt.t += reduced ? 0.08 : 0.018;
+        const pace =
+          pkt.kind === "dup" || pkt.kind === "deduped" ? step * 0.74 : step;
+        pkt.t += pkt.settled ? step * 1.1 : pace;
+        if (!pkt.settled && pkt.t >= settleThreshold(pkt.kind)) {
+          pkt.settled = true;
+          settlePacket(pkt);
+          if (pkt.kind === "dup") {
+            s.pose = "dup";
+            s.poseHold = 28;
+          } else if (pkt.kind === "deduped") {
+            s.pose = "shield";
+            s.poseHold = 24;
+          }
+        }
       }
-      s.packets = s.packets.filter((p) => p.t < 1.05);
+
+      const flying = s.packets.filter((p) => !p.settled).length;
+      setInFlight((prev) => (prev === flying ? prev : flying));
+
+      s.packets = s.packets.filter((p) => p.t < 1.08);
+
       paint();
       raf = requestAnimationFrame(tick);
     };
@@ -328,7 +425,7 @@ export default function ExactlyOnceDemo() {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [paint, reduced, mode, artReady]);
+  }, [paint, reduced, artReady, settlePacket]);
 
   return (
     <div className="dt-demo-root eo" ref={wrapRef}>

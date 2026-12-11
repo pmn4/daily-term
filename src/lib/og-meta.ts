@@ -30,6 +30,12 @@ export const OG_COPY = {
     accent: "#c084fc",
     titleClass: "dp-title",
   },
+  "exactly-once": {
+    title: "Exactly-Once",
+    sub: "One side effect per event",
+    accent: "#2dd4bf",
+    titleClass: "eo-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

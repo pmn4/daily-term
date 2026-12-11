@@ -1,0 +1,125 @@
+---
+/**
+ * @termData slug=exactly-once term="Exactly-Once Semantics" field=distributed difficulty=3
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import ExactlyOnceDemo from "../islands/ExactlyOnceDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-exactly-once"
+  agentPrompt="Audit this codebase for exactly-once semantics gaps: find event handlers, webhooks, queue consumers, and retry paths that may double-apply side effects (double charge, duplicate rows, repeated emails). List each with file and line, why it matters, and a concrete fix (idempotency keys, dedupe store, outbox, or transactional apply)."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">Distributed systems · <span class="kicker-diff">diff 3</span></p>
+        <h1 class="term-hero__title eo-title">Exactly<br />Once</h1>
+        <p class="lede">
+          Networks give you at-most-once or at-least-once for free — exactly-once is engineered from deduplication,
+          idempotent handlers, and atomic commits.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <ExactlyOnceDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Exactly-once semantics</strong> means each logical event causes one observable side effect, even when
+          transports retry, brokers redeliver, or clients time out and publish again. In practice it is a composition:
+          durable <strong>at-least-once delivery</strong> plus <strong>idempotent processing</strong> (dedupe keys,
+          compare-and-swap, transactional outbox).
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Messaging systems popularized the vocabulary in the 2000s (JMS, AMQP, Kafka docs): vendors promised “once and
+          only once,” engineers learned the broker alone cannot guarantee it across failures — the application must
+          cooperate.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          A payments worker retries a “charge $10” message after a timeout. Without an idempotency key, the second
+          attempt captures another $10; with a dedupe table keyed by <code>payment_id</code>, the retry returns success
+          without touching the ledger.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Microservices, serverless, and sagas all assume redelivery. Exactly-once thinking drives API design (idempotency
+          headers), schema constraints (unique indexes), and observability (per-key processing metrics) — not hopes that
+          TCP will behave.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "idempotency-key", label: "Idempotency" },
+            { slug: "at-least-once", label: "At-least-once" },
+            { slug: "eventual-consistency", label: "Eventual consistency" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #5eead4;
+    text-shadow: 0 0 18px rgba(45, 212, 191, 0.35);
+  }
+  .eo-title {
+    color: #f0fdfa;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(45, 212, 191, 0.22);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-exactly-once) {
+    --dt-cta-accent: #2dd4bf;
+    --dt-cta-accent-dim: rgba(45, 212, 191, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-exactly-once .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-exactly-once .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

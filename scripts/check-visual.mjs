@@ -177,6 +177,12 @@ async function primeDemo(page, slug) {
       () => parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
       { timeout: CANVAS_TIMEOUT_MS }
     );
+  } else if (slug === "exactly-once") {
+    await waitForDemoCanvas(page);
+    await page.waitForFunction(
+      () => document.querySelector("#dt-demo canvas")?.dataset.dtEoMode === "at-least-once",
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
   }
 }
 
@@ -649,6 +655,73 @@ async function checkDarkPatternInteractions(page, width, height) {
   }
 }
 
+async function checkExactlyOnceInteractions(page, width, height) {
+  const url = new URL("t/exactly-once/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "0",
+    { timeout: CANVAS_TIMEOUT_MS }
+  );
+
+  const publishBtn = page.getByRole("button", { name: /Publish payment event/i });
+  const resetBtn = page.getByRole("button", { name: /Reset ledger/i });
+  try {
+    await publishBtn.waitFor({ state: "visible", timeout: 8000 });
+    await resetBtn.waitFor({ state: "visible", timeout: 3000 });
+  } catch {
+    fail(`exactly-once @ ${width}px: Publish/Reset buttons not visible`);
+    return;
+  }
+
+  await publishBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "2000",
+    { timeout: 8000 }
+  );
+  let status = await page.locator(".eo-status").innerText();
+  if (!/twice|duplicate|redelivered/i.test(status)) {
+    fail(`exactly-once @ ${width}px: at-least-once should double-apply (${status})`);
+  }
+
+  await page.getByRole("radio", { name: /Exactly-once/i }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "0",
+    { timeout: 8000 }
+  );
+  await publishBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "1000",
+    { timeout: 8000 }
+  );
+  status = await page.locator(".eo-status").innerText();
+  if (!/once|idempotency|dedup/i.test(status)) {
+    fail(`exactly-once @ ${width}px: exact mode should apply once (${status})`);
+  }
+
+  await page.getByRole("radio", { name: /At-most-once/i }).click();
+  await publishBtn.click();
+  await publishBtn.click();
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector("#dt-demo canvas");
+      return c?.dataset.dtEoLost === "1" && c?.dataset.dtEoLedger === "1000";
+    },
+    { timeout: 8000 }
+  );
+  status = await page.locator(".eo-status").innerText();
+  if (!/never reached|lost|no retry/i.test(status)) {
+    fail(`exactly-once @ ${width}px: at-most-once should lose an event (${status})`);
+  }
+
+  await resetBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "0",
+    { timeout: 8000 }
+  );
+}
+
 async function checkTermFeedbackLink(page, entry) {
   const link = page.locator("#dt-feedback-link");
   if ((await link.count()) === 0) {
@@ -992,6 +1065,12 @@ async function main() {
     const dpPage = await context.newPage();
     await checkDarkPatternInteractions(dpPage, w, w === 390 ? 844 : 900);
     await dpPage.close().catch(() => {});
+  }
+
+  for (const w of CHAR_CHECK_WIDTHS) {
+    const eoPage = await context.newPage();
+    await checkExactlyOnceInteractions(eoPage, w, w === 390 ? 844 : 900);
+    await eoPage.close().catch(() => {});
   }
 
   await browser.close().catch(() => {});

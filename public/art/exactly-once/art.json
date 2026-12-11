@@ -1,0 +1,128 @@
+{
+  "slug": "exactly-once",
+  "style": "isometric retro-futuristic message pipeline, teal amber on deep navy",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 287662,
+  "assets": [
+    {
+      "file": "bg-1-pipeline.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 55120,
+      "parallax": 0.0,
+      "notes": "opaque floor ~ y=0.78 of height"
+    },
+    {
+      "file": "worker-idle.webp",
+      "role": "sprite:idle",
+      "width": 249,
+      "height": 314,
+      "bytes": 14926,
+      "anchor": {
+        "x": 90,
+        "y": 308
+      },
+      "set": "worker"
+    },
+    {
+      "file": "worker-send.webp",
+      "role": "sprite:send",
+      "width": 249,
+      "height": 314,
+      "bytes": 16138,
+      "anchor": {
+        "x": 90,
+        "y": 308
+      },
+      "set": "worker"
+    },
+    {
+      "file": "worker-dup.webp",
+      "role": "sprite:dup",
+      "width": 249,
+      "height": 314,
+      "bytes": 18040,
+      "anchor": {
+        "x": 90,
+        "y": 308
+      },
+      "set": "worker"
+    },
+    {
+      "file": "worker-shield.webp",
+      "role": "sprite:shield",
+      "width": 249,
+      "height": 314,
+      "bytes": 15364,
+      "anchor": {
+        "x": 90,
+        "y": 308
+      },
+      "set": "worker"
+    },
+    {
+      "file": "fx-envelope.webp",
+      "role": "fx",
+      "width": 194,
+      "height": 144,
+      "bytes": 5226,
+      "anchor": {
+        "x": 97,
+        "y": 72
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-dup-stack.webp",
+      "role": "fx",
+      "width": 217,
+      "height": 178,
+      "bytes": 9338,
+      "anchor": {
+        "x": 108,
+        "y": 89
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-lost.webp",
+      "role": "fx",
+      "width": 201,
+      "height": 166,
+      "bytes": 6570,
+      "anchor": {
+        "x": 100,
+        "y": 83
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-dedupe-shield.webp",
+      "role": "fx",
+      "width": 214,
+      "height": 174,
+      "bytes": 14510,
+      "anchor": {
+        "x": 107,
+        "y": 87
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 54610,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 77820
+    }
+  ]
+}

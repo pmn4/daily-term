@@ -43,5 +43,14 @@
     "difficulty": 2,
     "title": "Dark Pattern — UI that tricks more than it helps",
     "description": "Manipulative defaults and guilt-trip copy steer clicks away from what the user meant to do."
+  },
+  {
+    "slug": "exactly-once",
+    "term": "Exactly-Once Semantics",
+    "date": "2026-12-11",
+    "field": "distributed",
+    "difficulty": 3,
+    "title": "Exactly-Once — one side effect per logical event",
+    "description": "Retries are inevitable; dedupe keys and idempotent handlers keep charges and rows from doubling."
   }
 ]

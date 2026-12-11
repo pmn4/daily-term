@@ -195,7 +195,7 @@
     "category": "distributed-systems",
     "difficulty": 3,
     "hook": "The holy grail built from dedupe and transactions.",
-    "published": false
+    "published": true
   },
   {
     "slug": "linearizability",
@@ -879,6 +879,24 @@
     "category": "hardware-performance",
     "difficulty": 2,
     "hook": "CPUs outrun RAM bandwidth — more cores stop helping.",
+    "published": false
+  },
+  {
+    "slug": "poison-message",
+    "term": "Poison Message",
+    "field": "distributed",
+    "category": "devops-cloud",
+    "difficulty": 2,
+    "hook": "A payload that always fails processing and blocks the queue on endless retry.",
+    "published": false
+  },
+  {
+    "slug": "cascading-failure",
+    "term": "Cascading Failure",
+    "field": "devpractice",
+    "category": "devops-cloud",
+    "difficulty": 2,
+    "hook": "One overloaded dependency trips retries that take down its callers in a chain reaction.",
     "published": false
   }
 ]

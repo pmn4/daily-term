@@ -73,4 +73,14 @@ mod = mod.resize((round(mod.width * ms), round(mod.height * ms)), Image.LANCZOS)
 a = meta("dark-pattern")["fx-shame-modal.webp"]["anchor"]
 c.alpha_composite(mod, (int(720 - a["x"] * ms), int(200 - a["y"] * ms)))
 c.convert("RGB").save(os.path.join(out, "dark-pattern-scene.jpg"), quality=85)
+# exactly-once: worker with dedupe shield beside broker
+c = cover(load("exactly-once", "bg-1-pipeline.webp"), W, H)
+floor = 580
+put(c, "exactly-once", "worker-shield.webp", 520, floor, 1.0)
+shield = load("exactly-once", "fx-dedupe-shield.webp")
+ss = 0.5
+shield = shield.resize((round(shield.width * ss), round(shield.height * ss)), Image.LANCZOS)
+a = meta("exactly-once")["fx-dedupe-shield.webp"]["anchor"]
+c.alpha_composite(shield, (int(820 - a["x"] * ss), int(280 - a["y"] * ss)))
+c.convert("RGB").save(os.path.join(out, "exactly-once-scene.jpg"), quality=85)
 print("ok")

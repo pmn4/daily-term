@@ -30,6 +30,12 @@ export const OG_COPY = {
     accent: "#c084fc",
     gradientWidth: 0.55,
   },
+  "exactly-once": {
+    title: "Exactly-Once",
+    sub: "One side effect per event",
+    accent: "#2dd4bf",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

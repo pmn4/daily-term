@@ -177,6 +177,12 @@ async function primeDemo(page, slug) {
       () => parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
       { timeout: CANVAS_TIMEOUT_MS }
     );
+  } else if (slug === "exactly-once") {
+    await waitForDemoCanvas(page);
+    await page.waitForFunction(
+      () => document.querySelector("#dt-demo canvas")?.dataset.dtEoMode === "at-least-once",
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
   }
 }
 
@@ -649,6 +655,133 @@ async function checkDarkPatternInteractions(page, width, height) {
   }
 }
 
+async function assertEoStatusMatchesCounters(page, width, label = "") {
+  const verdict = await page.evaluate(() => {
+    const c = document.querySelector("#dt-demo canvas");
+    if (!c) return "canvas missing";
+    const status = document.querySelector(".eo-status")?.textContent?.trim() ?? "";
+    const ledger = c.dataset.dtEoLedger ?? "0";
+    const applied = c.dataset.dtEoApplied ?? "0";
+    const lost = c.dataset.dtEoLost ?? "0";
+    const dup = c.dataset.dtEoDupBlocked ?? "0";
+    const inflight = c.dataset.dtEoInFlight ?? "0";
+    const canvasStatus = c.dataset.dtEoStatus ?? "";
+    if (status !== canvasStatus) return `dom vs canvas status (${status} vs ${canvasStatus})`;
+    const dollars = (Number(ledger) / 100).toFixed(2);
+    if (!status.includes(`$${dollars} on ledger`)) return `missing $${dollars}`;
+    if (!status.includes(`Applied ${applied}`)) return `missing Applied ${applied}`;
+    if (!status.includes(`Lost ${lost}`)) return `missing Lost ${lost}`;
+    if (!status.includes(`Deduped ${dup}`)) return `missing Deduped ${dup}`;
+    if (Number(inflight) > 0) {
+      if (!status.includes(`${inflight} in flight`)) return `missing ${inflight} in flight`;
+    } else if (/\d+ in flight/.test(status)) {
+      return "stale in-flight count in status";
+    }
+    return null;
+  });
+  if (verdict) fail(`exactly-once status/counters @ ${width}px${label}: ${verdict}`);
+}
+
+async function checkExactlyOnceNarrowLedger(page, width, dpr, height = 844) {
+  const url = new URL("t/exactly-once/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedgerClear === "1",
+    { timeout: CANVAS_TIMEOUT_MS }
+  );
+  const publishBtn = page.getByRole("button", { name: /Publish payment event/i });
+  await publishBtn.click();
+  await page.waitForFunction(
+    () => Number(document.querySelector("#dt-demo canvas")?.dataset.dtEoInFlight || "0") > 0,
+    { timeout: 5000 }
+  );
+  const clearMid = await page.evaluate(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedgerClear === "1"
+  );
+  if (!clearMid) fail(`exactly-once ledger overlaps art @ ${width}px dpr${dpr} (in flight)`);
+  await publishBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoInFlight === "0",
+    { timeout: 12000 }
+  );
+  const clearDone = await page.evaluate(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedgerClear === "1"
+  );
+  if (!clearDone) fail(`exactly-once ledger overlaps art @ ${width}px dpr${dpr} (after arrivals)`);
+}
+
+async function checkExactlyOnceInteractions(page, width, height) {
+  const url = new URL("t/exactly-once/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "0",
+    { timeout: CANVAS_TIMEOUT_MS }
+  );
+
+  const publishBtn = page.getByRole("button", { name: /Publish payment event/i });
+  const resetBtn = page.getByRole("button", { name: /Reset ledger/i });
+  try {
+    await publishBtn.waitFor({ state: "visible", timeout: 8000 });
+    await resetBtn.waitFor({ state: "visible", timeout: 3000 });
+  } catch {
+    fail(`exactly-once @ ${width}px: Publish/Reset buttons not visible`);
+    return;
+  }
+
+  await publishBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "2000",
+    { timeout: 8000 }
+  );
+  await assertEoStatusMatchesCounters(page, width, " after at-least-once publish");
+  const statusAfterAtLeast = await page.locator(".eo-status").innerText();
+  if (!/\$20\.00 on ledger/.test(statusAfterAtLeast) || !/Applied 2/.test(statusAfterAtLeast)) {
+    fail(`exactly-once @ ${width}px: at-least-once should double-apply (${statusAfterAtLeast})`);
+  }
+
+  await page.getByRole("radio", { name: /Exactly-once/i }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "0",
+    { timeout: 8000 }
+  );
+  await publishBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "1000",
+    { timeout: 8000 }
+  );
+  await assertEoStatusMatchesCounters(page, width, " after exactly-once publish");
+  const statusExact = await page.locator(".eo-status").innerText();
+  if (!/\$10\.00 on ledger/.test(statusExact) || !/Applied 1/.test(statusExact)) {
+    fail(`exactly-once @ ${width}px: exact mode should apply once (${statusExact})`);
+  }
+
+  await page.getByRole("radio", { name: /At-most-once/i }).click();
+  await publishBtn.click();
+  await publishBtn.click();
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector("#dt-demo canvas");
+      return c?.dataset.dtEoLost === "1" && c?.dataset.dtEoLedger === "1000";
+    },
+    { timeout: 8000 }
+  );
+  await assertEoStatusMatchesCounters(page, width, " after at-most-once double publish");
+  const statusAtMost = await page.locator(".eo-status").innerText();
+  if (!/\$10\.00 on ledger/.test(statusAtMost) || !/Lost 1/.test(statusAtMost)) {
+    fail(`exactly-once @ ${width}px: at-most-once should lose an event (${statusAtMost})`);
+  }
+
+  await resetBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "0",
+    { timeout: 8000 }
+  );
+}
+
 async function checkTermFeedbackLink(page, entry) {
   const link = page.locator("#dt-feedback-link");
   if ((await link.count()) === 0) {
@@ -992,6 +1125,26 @@ async function main() {
     const dpPage = await context.newPage();
     await checkDarkPatternInteractions(dpPage, w, w === 390 ? 844 : 900);
     await dpPage.close().catch(() => {});
+  }
+
+  for (const w of CHAR_CHECK_WIDTHS) {
+    const eoPage = await context.newPage();
+    await checkExactlyOnceInteractions(eoPage, w, w === 390 ? 844 : 900);
+    await eoPage.close().catch(() => {});
+  }
+
+  const NARROW_LEDGER_WIDTHS = [320, 375, 390, 430, 519];
+  for (const w of NARROW_LEDGER_WIDTHS) {
+    for (const dpr of [1, 3]) {
+      const narrowCtx = await browser.newContext({
+        viewport: { width: w, height: 844 },
+        deviceScaleFactor: dpr,
+      });
+      const narrowPage = await narrowCtx.newPage();
+      await checkExactlyOnceNarrowLedger(narrowPage, w, dpr);
+      await narrowPage.close().catch(() => {});
+      await narrowCtx.close().catch(() => {});
+    }
   }
 
   await browser.close().catch(() => {});

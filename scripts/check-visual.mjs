@@ -674,8 +674,13 @@ async function assertEoStatusMatchesCounters(page, width, label = "") {
     if (!status.includes(`Deduped ${dup}`)) return `missing Deduped ${dup}`;
     if (Number(inflight) > 0) {
       if (!status.includes(`${inflight} in flight`)) return `missing ${inflight} in flight`;
+      if (status.includes("Last:")) return "last-event clause shown while packets in flight";
     } else if (/\d+ in flight/.test(status)) {
       return "stale in-flight count in status";
+    }
+    const sendSeq = Number(c.dataset.dtEoSendSeq ?? "0");
+    if (sendSeq > 0 && Number(inflight) === 0 && !status.includes("Last: pay-")) {
+      return "missing last-event clause after settle";
     }
     return null;
   });
@@ -734,12 +739,19 @@ async function checkExactlyOnceInteractions(page, width, height) {
 
   await publishBtn.click();
   await page.waitForFunction(
-    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "2000",
-    { timeout: 8000 }
+    () => {
+      const c = document.querySelector("#dt-demo canvas");
+      return c?.dataset.dtEoLedger === "2000" && c?.dataset.dtEoInFlight === "0";
+    },
+    { timeout: 12000 }
   );
   await assertEoStatusMatchesCounters(page, width, " after at-least-once publish");
   const statusAfterAtLeast = await page.locator(".eo-status").innerText();
-  if (!/\$20\.00 on ledger/.test(statusAfterAtLeast) || !/Applied 2/.test(statusAfterAtLeast)) {
+  if (
+    !/\$20\.00 on ledger/.test(statusAfterAtLeast) ||
+    !/Applied 2/.test(statusAfterAtLeast) ||
+    !/Last: pay-1 applied twice/.test(statusAfterAtLeast)
+  ) {
     fail(`exactly-once @ ${width}px: at-least-once should double-apply (${statusAfterAtLeast})`);
   }
 
@@ -750,12 +762,19 @@ async function checkExactlyOnceInteractions(page, width, height) {
   );
   await publishBtn.click();
   await page.waitForFunction(
-    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "1000",
-    { timeout: 8000 }
+    () => {
+      const c = document.querySelector("#dt-demo canvas");
+      return c?.dataset.dtEoLedger === "1000" && c?.dataset.dtEoInFlight === "0";
+    },
+    { timeout: 12000 }
   );
   await assertEoStatusMatchesCounters(page, width, " after exactly-once publish");
   const statusExact = await page.locator(".eo-status").innerText();
-  if (!/\$10\.00 on ledger/.test(statusExact) || !/Applied 1/.test(statusExact)) {
+  if (
+    !/\$10\.00 on ledger/.test(statusExact) ||
+    !/Applied 1/.test(statusExact) ||
+    !/Last: pay-1 applied once, retry deduped/.test(statusExact)
+  ) {
     fail(`exactly-once @ ${width}px: exact mode should apply once (${statusExact})`);
   }
 
@@ -765,13 +784,23 @@ async function checkExactlyOnceInteractions(page, width, height) {
   await page.waitForFunction(
     () => {
       const c = document.querySelector("#dt-demo canvas");
-      return c?.dataset.dtEoLost === "1" && c?.dataset.dtEoLedger === "1000";
+      const status = document.querySelector(".eo-status")?.textContent ?? "";
+      return (
+        c?.dataset.dtEoLost === "1" &&
+        c?.dataset.dtEoLedger === "1000" &&
+        c?.dataset.dtEoInFlight === "0" &&
+        status.includes("Last: pay-2 lost on the wire")
+      );
     },
-    { timeout: 8000 }
+    { timeout: 12000 }
   );
   await assertEoStatusMatchesCounters(page, width, " after at-most-once double publish");
   const statusAtMost = await page.locator(".eo-status").innerText();
-  if (!/\$10\.00 on ledger/.test(statusAtMost) || !/Lost 1/.test(statusAtMost)) {
+  if (
+    !/\$10\.00 on ledger/.test(statusAtMost) ||
+    !/Lost 1/.test(statusAtMost) ||
+    !/Last: pay-2 lost on the wire/.test(statusAtMost)
+  ) {
     fail(`exactly-once @ ${width}px: at-most-once should lose an event (${statusAtMost})`);
   }
 

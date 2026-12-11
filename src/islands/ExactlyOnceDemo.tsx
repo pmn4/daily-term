@@ -27,12 +27,67 @@ type PacketFx = {
   settled: boolean;
 };
 
+type LostMarker = { x: number; y: number; life: number };
+
+type EventTrack = {
+  eventId: number;
+  expected: number;
+  settled: number;
+  deliver: boolean;
+  dup: boolean;
+  lost: boolean;
+  deduped: boolean;
+};
+
 type SimState = {
   pose: WorkerPose;
   poseHold: number;
   packets: PacketFx[];
   pulse: number;
+  lostMarkers: LostMarker[];
 };
+
+export type LastEventOutcome =
+  | "applied"
+  | "lost"
+  | "dup-charge"
+  | "deduped-ok"
+  | "deduped-only";
+
+function payLabel(eventId: number) {
+  return `pay-${eventId}`;
+}
+
+function lastEventClause(outcome: LastEventOutcome, eventId: number) {
+  const pay = payLabel(eventId);
+  const charge = (CHARGE_CENTS / 100).toFixed(0);
+  switch (outcome) {
+    case "applied":
+      return `Last: ${pay} applied (+$${charge})`;
+    case "lost":
+      return `Last: ${pay} lost on the wire, ledger unchanged`;
+    case "dup-charge":
+      return `Last: ${pay} applied twice, retry duplicated the charge`;
+    case "deduped-ok":
+      return `Last: ${pay} applied once, retry deduped`;
+    case "deduped-only":
+      return `Last: ${pay} blocked by dedupe, ledger unchanged`;
+    default: {
+      const _exhaustive: never = outcome;
+      return _exhaustive;
+    }
+  }
+}
+
+export function classifyEventOutcome(track: EventTrack): LastEventOutcome | null {
+  if (track.settled < track.expected) return null;
+  if (track.lost && !track.deliver && !track.dup) return "lost";
+  if (track.deliver && track.dup) return "dup-charge";
+  if (track.deliver && track.deduped) return "deduped-ok";
+  if (track.deliver) return "applied";
+  if (track.deduped) return "deduped-only";
+  return null;
+}
 
 type LedgerBox = { x: number; y: number; w: number; h: number; compact: boolean };
 
@@ -60,12 +115,14 @@ export function deriveEoStatus(
   lost: number,
   dupBlocked: number,
   inFlight: number,
-  sendSeq: number
+  sendSeq: number,
+  lastClause: string | null
 ) {
   const dollars = (ledgerCents / 100).toFixed(2);
   const core = `$${dollars} on ledger · Applied ${applied} · Lost ${lost} · Deduped ${dupBlocked}`;
   if (sendSeq === 0 && inFlight === 0) return `${core} — ${idleHint(mode)}`;
   if (inFlight > 0) return `${core} · ${inFlight} in flight`;
+  if (lastClause) return `${core} — ${lastClause}`;
   return core;
 }
 
@@ -183,6 +240,21 @@ function drawPacketTrail(
   ctx.restore();
 }
 
+function drawLostMarker(ctx: CanvasRenderingContext2D, marker: LostMarker, reduced: boolean) {
+  const alpha = Math.max(0, Math.min(1, marker.life));
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = alpha * (reduced ? 0.85 : 1);
+  ctx.font = "bold 11px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fb7185";
+  ctx.strokeStyle = "rgba(15,23,42,0.85)";
+  ctx.lineWidth = 3;
+  ctx.strokeText("lost", marker.x, marker.y - 6);
+  ctx.fillText("lost", marker.x, marker.y - 6);
+  ctx.restore();
+}
+
 function layoutWorker(pack: ArtPack, ww: number, hh: number, ledgerBox: LedgerBox) {
   const idle = assetByFile(pack, "worker-idle.webp");
   const narrow = ww < 520;
@@ -227,8 +299,10 @@ export default function ExactlyOnceDemo() {
   const [sendSeq, setSendSeq] = useState(0);
   const [artReady, setArtReady] = useState(false);
   const packRef = useRef<ArtPack | null>(null);
-  const sim = useRef<SimState>({ pose: "idle", poseHold: 0, packets: [], pulse: 0 });
+  const sim = useRef<SimState>({ pose: "idle", poseHold: 0, packets: [], pulse: 0, lostMarkers: [] });
   const seenKeys = useRef<Set<string>>(new Set());
+  const eventTracks = useRef<Map<number, EventTrack>>(new Map());
+  const lastEventRef = useRef<{ eventId: number; outcome: LastEventOutcome } | null>(null);
   const hudRef = useRef({ ledgerCents: 0, applied: 0, lost: 0, dupBlocked: 0, sendSeq: 0 });
   const modeRef = useRef(mode);
   modeRef.current = mode;
@@ -259,16 +333,37 @@ export default function ExactlyOnceDemo() {
     syncHudState();
     setInFlight(0);
     seenKeys.current.clear();
-    sim.current = { pose: "idle", poseHold: 0, packets: [], pulse: 0 };
+    eventTracks.current.clear();
+    lastEventRef.current = null;
+    sim.current = { pose: "idle", poseHold: 0, packets: [], pulse: 0, lostMarkers: [] };
   }, [syncHudState]);
 
   useEffect(() => {
     resetSim();
   }, [mode, resetSim]);
 
+  const finishEventIfReady = useCallback((eventId: number) => {
+    const track = eventTracks.current.get(eventId);
+    if (!track) return;
+    const outcome = classifyEventOutcome(track);
+    if (!outcome) return;
+    const prev = lastEventRef.current;
+    if (!prev || eventId >= prev.eventId) {
+      lastEventRef.current = { eventId, outcome };
+    }
+  }, []);
+
   const settlePacket = useCallback(
-    (pkt: PacketFx) => {
+    (pkt: PacketFx, layout: { fromX: number; toX: number; midY: number }) => {
       const h = hudRef.current;
+      const track = eventTracks.current.get(pkt.eventId);
+      if (track) {
+        track.settled += 1;
+        if (pkt.kind === "deliver") track.deliver = true;
+        if (pkt.kind === "dup") track.dup = true;
+        if (pkt.kind === "lost") track.lost = true;
+        if (pkt.kind === "deduped") track.deduped = true;
+      }
       if (pkt.kind === "deliver") {
         h.ledgerCents += CHARGE_CENTS;
         h.applied += 1;
@@ -277,12 +372,16 @@ export default function ExactlyOnceDemo() {
         h.applied += 1;
       } else if (pkt.kind === "lost") {
         h.lost += 1;
+        const t = settleThreshold("lost");
+        const x = layout.fromX + (layout.toX - layout.fromX) * t;
+        sim.current.lostMarkers.push({ x, y: layout.midY, life: 1 });
       } else if (pkt.kind === "deduped") {
         h.dupBlocked += 1;
       }
       syncHudState();
+      finishEventIfReady(pkt.eventId);
     },
-    [syncHudState]
+    [syncHudState, finishEventIfReady]
   );
 
   const publishEvent = useCallback(() => {
@@ -298,8 +397,26 @@ export default function ExactlyOnceDemo() {
     if (mode === "at-most-once") {
       if (next % 2 === 0) {
         s.packets.push({ t: 0, kind: "lost", eventId: next, settled: false });
+        eventTracks.current.set(next, {
+          eventId: next,
+          expected: 1,
+          settled: 0,
+          deliver: false,
+          dup: false,
+          lost: false,
+          deduped: false,
+        });
       } else {
         s.packets.push({ t: 0, kind: "deliver", eventId: next, settled: false });
+        eventTracks.current.set(next, {
+          eventId: next,
+          expected: 1,
+          settled: 0,
+          deliver: false,
+          dup: false,
+          lost: false,
+          deduped: false,
+        });
       }
       setInFlight((n) => n + 1);
       return;
@@ -308,6 +425,15 @@ export default function ExactlyOnceDemo() {
     if (mode === "at-least-once") {
       s.packets.push({ t: 0, kind: "deliver", eventId: next, settled: false });
       s.packets.push({ t: -0.16, kind: "dup", eventId: next, settled: false });
+      eventTracks.current.set(next, {
+        eventId: next,
+        expected: 2,
+        settled: 0,
+        deliver: false,
+        dup: false,
+        lost: false,
+        deduped: false,
+      });
       s.poseHold = 30;
       setInFlight((n) => n + 2);
       return;
@@ -315,6 +441,15 @@ export default function ExactlyOnceDemo() {
 
     if (seenKeys.current.has(key)) {
       s.packets.push({ t: 0, kind: "deduped", eventId: next, settled: false });
+      eventTracks.current.set(next, {
+        eventId: next,
+        expected: 1,
+        settled: 0,
+        deliver: false,
+        dup: false,
+        lost: false,
+        deduped: false,
+      });
       s.pose = "shield";
       s.poseHold = 30;
       setInFlight((n) => n + 1);
@@ -323,6 +458,15 @@ export default function ExactlyOnceDemo() {
     seenKeys.current.add(key);
     s.packets.push({ t: 0, kind: "deliver", eventId: next, settled: false });
     s.packets.push({ t: -0.14, kind: "deduped", eventId: next, settled: false });
+    eventTracks.current.set(next, {
+      eventId: next,
+      expected: 2,
+      settled: 0,
+      deliver: false,
+      dup: false,
+      lost: false,
+      deduped: false,
+    });
     setInFlight((n) => n + 2);
     s.pose = "shield";
     s.poseHold = 34;
@@ -360,6 +504,9 @@ export default function ExactlyOnceDemo() {
     for (const pkt of s.packets) {
       drawPacketTrail(ctx, pack, fromX, toX, midY, pkt.t, pkt.kind, layout.scale);
     }
+    for (const marker of s.lostMarkers) {
+      drawLostMarker(ctx, marker, reduced);
+    }
 
     const poseFile = `worker-${s.pose === "idle" ? "idle" : s.pose}.webp`;
     const sprite = assetByFile(pack, poseFile) ?? assetByFile(pack, "worker-idle.webp");
@@ -392,6 +539,10 @@ export default function ExactlyOnceDemo() {
 
     reportStageCharacterMetrics(c, charBounds, w, h);
     const flyingNow = s.packets.filter((p) => !p.settled).length;
+    const last =
+      flyingNow === 0 && lastEventRef.current
+        ? lastEventClause(lastEventRef.current.outcome, lastEventRef.current.eventId)
+        : null;
     const statusNow = deriveEoStatus(
       mode,
       hud.ledgerCents,
@@ -399,7 +550,8 @@ export default function ExactlyOnceDemo() {
       hud.lost,
       hud.dupBlocked,
       flyingNow,
-      hud.sendSeq
+      hud.sendSeq,
+      last
     );
     if (statusElRef.current) statusElRef.current.textContent = statusNow;
     c.dataset.dtEoMode = mode;
@@ -410,6 +562,8 @@ export default function ExactlyOnceDemo() {
     c.dataset.dtEoDupBlocked = String(hud.dupBlocked);
     c.dataset.dtEoInFlight = String(flyingNow);
     c.dataset.dtEoStatus = statusNow;
+    c.dataset.dtEoSendSeq = String(hud.sendSeq);
+    c.dataset.dtEoLastOutcome = lastEventRef.current?.outcome ?? "";
     c.dataset.dtEoLedgerClear = ledgerClear ? "1" : "0";
   }, [artReady, ledgerCents, applied, lost, dupBlocked, sendSeq, mode, reduced]);
 
@@ -447,12 +601,40 @@ export default function ExactlyOnceDemo() {
         }
       }
 
+      const layoutSnapshot = canvasRef.current
+        ? (() => {
+            const pack = packRef.current;
+            const w = canvasRef.current.clientWidth;
+            const h = canvasRef.current.clientHeight;
+            if (!pack?.ready || w < 2) return null;
+            const ledgerBox = layoutLedger(w, h, 8);
+            const layout = layoutWorker(pack, w, h, ledgerBox);
+            return {
+              fromX: layout.workerX + 36,
+              toX: layout.brokerX,
+              midY: layout.brokerY,
+            };
+          })()
+        : null;
+
+      const decay = reduced ? 0.06 : 0.028;
+      s.lostMarkers = s.lostMarkers
+        .map((m) => ({ ...m, life: m.life - decay }))
+        .filter((m) => m.life > 0);
+
       for (const pkt of s.packets) {
         const pace = pkt.kind === "dup" || pkt.kind === "deduped" ? step * 0.74 : step;
         pkt.t += pkt.settled ? step * 1.1 : pace;
         if (!pkt.settled && pkt.t >= settleThreshold(pkt.kind)) {
           pkt.settled = true;
-          settlePacket(pkt);
+          settlePacket(
+            pkt,
+            layoutSnapshot ?? {
+              fromX: (canvasRef.current?.clientWidth ?? 320) * 0.2,
+              toX: (canvasRef.current?.clientWidth ?? 320) * 0.5,
+              midY: (canvasRef.current?.clientHeight ?? 240) * 0.48,
+            }
+          );
           if (pkt.kind === "dup") {
             s.pose = "dup";
             s.poseHold = 28;
@@ -531,13 +713,13 @@ export default function ExactlyOnceDemo() {
         .eo-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
         .eo-actions button { flex: 1 1 auto; min-height: 44px; padding: 0.55rem 0.85rem; border-radius: 10px; border: 1px solid rgba(45,212,191,0.45); background: rgba(15,23,42,0.85); color: #ecfdf5; cursor: pointer; }
         .eo-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
-        .eo-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #cbd5e1; min-height: 2.6em; }
+        .eo-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #cbd5e1; min-height: 2.9em; max-height: 2.9em; overflow: hidden; }
         .eo-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.4); box-shadow: 0 24px 64px rgba(15,118,110,0.28); background: #020617; touch-action: manipulation; }
         @media (max-width: 559px) {
           .eo { gap: 0.4rem; }
           .eo-controls { padding: 0.5rem 0.65rem; gap: 0.45rem; }
           .eo-radio { font-size: 0.82rem; }
-          .eo-status { min-height: 2em; font-size: 0.82rem; }
+          .eo-status { min-height: 2.9em; max-height: 2.9em; font-size: 0.82rem; }
           .eo-canvas { height: min(58vw, 268px); min-height: 220px; }
         }
       `}</style>

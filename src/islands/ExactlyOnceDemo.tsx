@@ -229,8 +229,18 @@ export default function ExactlyOnceDemo() {
   const packRef = useRef<ArtPack | null>(null);
   const sim = useRef<SimState>({ pose: "idle", poseHold: 0, packets: [], pulse: 0 });
   const seenKeys = useRef<Set<string>>(new Set());
+  const hudRef = useRef({ ledgerCents: 0, applied: 0, lost: 0, dupBlocked: 0, sendSeq: 0 });
   const modeRef = useRef(mode);
   modeRef.current = mode;
+
+  const syncHudState = useCallback(() => {
+    const h = hudRef.current;
+    setLedgerCents(h.ledgerCents);
+    setApplied(h.applied);
+    setLost(h.lost);
+    setDupBlocked(h.dupBlocked);
+    setSendSeq(h.sendSeq);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -245,43 +255,40 @@ export default function ExactlyOnceDemo() {
   }, []);
 
   const resetSim = useCallback(() => {
-    setLedgerCents(0);
-    setApplied(0);
-    setLost(0);
-    setDupBlocked(0);
+    hudRef.current = { ledgerCents: 0, applied: 0, lost: 0, dupBlocked: 0, sendSeq: 0 };
+    syncHudState();
     setInFlight(0);
-    setSendSeq(0);
     seenKeys.current.clear();
     sim.current = { pose: "idle", poseHold: 0, packets: [], pulse: 0 };
-  }, []);
+  }, [syncHudState]);
 
   useEffect(() => {
     resetSim();
   }, [mode, resetSim]);
 
-  const settlePacket = useCallback((pkt: PacketFx) => {
-    if (pkt.kind === "deliver") {
-      setLedgerCents((c) => c + CHARGE_CENTS);
-      setApplied((n) => n + 1);
-      return;
-    }
-    if (pkt.kind === "dup") {
-      setLedgerCents((c) => c + CHARGE_CENTS);
-      setApplied((n) => n + 1);
-      return;
-    }
-    if (pkt.kind === "lost") {
-      setLost((n) => n + 1);
-      return;
-    }
-    if (pkt.kind === "deduped") {
-      setDupBlocked((n) => n + 1);
-    }
-  }, []);
+  const settlePacket = useCallback(
+    (pkt: PacketFx) => {
+      const h = hudRef.current;
+      if (pkt.kind === "deliver") {
+        h.ledgerCents += CHARGE_CENTS;
+        h.applied += 1;
+      } else if (pkt.kind === "dup") {
+        h.ledgerCents += CHARGE_CENTS;
+        h.applied += 1;
+      } else if (pkt.kind === "lost") {
+        h.lost += 1;
+      } else if (pkt.kind === "deduped") {
+        h.dupBlocked += 1;
+      }
+      syncHudState();
+    },
+    [syncHudState]
+  );
 
   const publishEvent = useCallback(() => {
-    const next = sendSeq + 1;
-    setSendSeq(next);
+    const next = hudRef.current.sendSeq + 1;
+    hudRef.current.sendSeq = next;
+    syncHudState();
     const key = `pay-${next}`;
     const s = sim.current;
 
@@ -319,7 +326,7 @@ export default function ExactlyOnceDemo() {
     setInFlight((n) => n + 2);
     s.pose = "shield";
     s.poseHold = 34;
-  }, [mode, sendSeq]);
+  }, [mode, syncHudState]);
 
   const paint = useCallback(() => {
     const c = canvasRef.current;
@@ -362,7 +369,8 @@ export default function ExactlyOnceDemo() {
       charBounds = spriteBounds(sprite.img, sprite.meta, layout.workerX, layout.floorY, layout.scale);
     }
 
-    drawLedgerPanel(ctx, ledgerBox, ledgerCents, applied, lost, dupBlocked);
+    const hud = hudRef.current;
+    drawLedgerPanel(ctx, ledgerBox, hud.ledgerCents, hud.applied, hud.lost, hud.dupBlocked);
 
     const ledgerRect = {
       left: ledgerBox.x,
@@ -384,14 +392,22 @@ export default function ExactlyOnceDemo() {
 
     reportStageCharacterMetrics(c, charBounds, w, h);
     const flyingNow = s.packets.filter((p) => !p.settled).length;
-    const statusNow = deriveEoStatus(mode, ledgerCents, applied, lost, dupBlocked, flyingNow, sendSeq);
+    const statusNow = deriveEoStatus(
+      mode,
+      hud.ledgerCents,
+      hud.applied,
+      hud.lost,
+      hud.dupBlocked,
+      flyingNow,
+      hud.sendSeq
+    );
     if (statusElRef.current) statusElRef.current.textContent = statusNow;
     c.dataset.dtEoMode = mode;
-    c.dataset.dtEoLedger = String(ledgerCents);
+    c.dataset.dtEoLedger = String(hud.ledgerCents);
     c.dataset.dtEoPose = s.pose;
-    c.dataset.dtEoApplied = String(applied);
-    c.dataset.dtEoLost = String(lost);
-    c.dataset.dtEoDupBlocked = String(dupBlocked);
+    c.dataset.dtEoApplied = String(hud.applied);
+    c.dataset.dtEoLost = String(hud.lost);
+    c.dataset.dtEoDupBlocked = String(hud.dupBlocked);
     c.dataset.dtEoInFlight = String(flyingNow);
     c.dataset.dtEoStatus = statusNow;
     c.dataset.dtEoLedgerClear = ledgerClear ? "1" : "0";
@@ -504,9 +520,7 @@ export default function ExactlyOnceDemo() {
           </button>
         </div>
       </div>
-      <p className="eo-status" ref={statusElRef} aria-live="polite">
-        {deriveEoStatus(mode, ledgerCents, applied, lost, dupBlocked, inFlight, sendSeq)}
-      </p>
+      <p className="eo-status" ref={statusElRef} aria-live="polite" />
       <canvas ref={canvasRef} className="eo-canvas" aria-label="Exactly-once delivery simulation" />
       <style>{demoChromeCss}{`
         .eo { display: flex; flex-direction: column; gap: 0.55rem; --demo-accent: #2dd4bf; }

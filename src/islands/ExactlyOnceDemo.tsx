@@ -34,10 +34,52 @@ type SimState = {
   pulse: number;
 };
 
+type LedgerBox = { x: number; y: number; w: number; h: number; compact: boolean };
+
 function settleThreshold(kind: PacketKind) {
   if (kind === "lost") return 0.78;
   if (kind === "deduped") return 0.96;
   return 0.92;
+}
+
+function idleHint(m: DeliveryMode) {
+  if (m === "at-most-once") {
+    return "At-most-once: no retry — some events vanish on the wire.";
+  }
+  if (m === "exactly-once") {
+    return "Exactly-once: dedupe + idempotent apply before touching state.";
+  }
+  return "At-least-once: retries until ACK — duplicates can inflate the ledger.";
+}
+
+/** Status is always derived from the same counters shown in the ledger HUD. */
+export function deriveEoStatus(
+  mode: DeliveryMode,
+  ledgerCents: number,
+  applied: number,
+  lost: number,
+  dupBlocked: number,
+  inFlight: number,
+  sendSeq: number
+) {
+  const dollars = (ledgerCents / 100).toFixed(2);
+  const core = `$${dollars} on ledger · Applied ${applied} · Lost ${lost} · Deduped ${dupBlocked}`;
+  if (sendSeq === 0 && inFlight === 0) return `${core} — ${idleHint(mode)}`;
+  if (inFlight > 0) return `${core} · ${inFlight} in flight`;
+  return core;
+}
+
+function rectsOverlap(
+  a: { left: number; top: number; right: number; bottom: number },
+  b: { left: number; top: number; right: number; bottom: number },
+  pad = 4
+) {
+  return (
+    a.left < b.right + pad &&
+    a.right > b.left - pad &&
+    a.top < b.bottom + pad &&
+    a.bottom > b.top - pad
+  );
 }
 
 function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
@@ -49,12 +91,12 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, 
   ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
 }
 
-function layoutLedger(ww: number, hh: number, hudTop: number) {
+function layoutLedger(ww: number, hh: number, hudTop: number): LedgerBox {
   const narrow = ww < 520;
   if (narrow) {
-    const w = Math.min(122, ww * 0.34);
-    const h = 86;
-    return { x: 10, y: hh - h - 10, w, h, compact: true };
+    const w = Math.min(116, Math.max(100, ww * 0.34));
+    const h = 82;
+    return { x: ww - w - 6, y: hh - h - 6, w, h, compact: true };
   }
   const w = Math.min(148, ww * 0.28);
   const h = 112;
@@ -63,7 +105,7 @@ function layoutLedger(ww: number, hh: number, hudTop: number) {
 
 function drawLedgerPanel(
   ctx: CanvasRenderingContext2D,
-  box: { x: number; y: number; w: number; h: number; compact: boolean },
+  box: LedgerBox,
   ledgerCents: number,
   applied: number,
   lost: number,
@@ -71,7 +113,7 @@ function drawLedgerPanel(
 ) {
   const { x, y, w, h, compact } = box;
   ctx.save();
-  ctx.fillStyle = "rgba(6,14,26,0.9)";
+  ctx.fillStyle = "rgba(6,14,26,0.92)";
   ctx.strokeStyle = "rgba(45,212,191,0.45)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -79,32 +121,28 @@ function drawLedgerPanel(
   ctx.fill();
   ctx.stroke();
   const labelSize = compact ? 9 : 11;
-  const moneySize = compact ? 17 : 22;
+  const moneySize = compact ? 16 : 22;
   const rowSize = compact ? 9 : 11;
   ctx.fillStyle = "#94a3b8";
   ctx.font = `600 ${labelSize}px ui-monospace, monospace`;
   ctx.textAlign = "left";
-  ctx.fillText("LEDGER", x + 10, y + (compact ? 16 : 20));
+  ctx.fillText("LEDGER", x + 8, y + (compact ? 14 : 20));
   ctx.fillStyle = "#ecfdf5";
   ctx.font = `bold ${moneySize}px ui-monospace, monospace`;
-  ctx.fillText(`$${(ledgerCents / 100).toFixed(2)}`, x + 10, y + (compact ? 34 : 46));
+  ctx.fillText(`$${(ledgerCents / 100).toFixed(2)}`, x + 8, y + (compact ? 32 : 46));
   ctx.fillStyle = "#cbd5e1";
   ctx.font = `${rowSize}px ui-monospace, monospace`;
-  const row1 = y + (compact ? 50 : 66);
-  const row2 = y + (compact ? 62 : 82);
-  const row3 = y + (compact ? 74 : 98);
-  ctx.fillText(`Applied: ${applied}`, x + 10, row1);
-  ctx.fillText(`Lost: ${lost}`, x + 10, row2);
-  if (!compact) {
-    ctx.fillText(`Deduped: ${dupBlocked}`, x + 10, row3);
-  } else {
-    ctx.fillText(`Dedup: ${dupBlocked}`, x + 10, row3);
-  }
+  const row1 = y + (compact ? 48 : 66);
+  const row2 = y + (compact ? 60 : 82);
+  const row3 = y + (compact ? 72 : 98);
+  ctx.fillText(`Applied: ${applied}`, x + 8, row1);
+  ctx.fillText(`Lost: ${lost}`, x + 8, row2);
+  ctx.fillText(compact ? `Dedup: ${dupBlocked}` : `Deduped: ${dupBlocked}`, x + 8, row3);
   ctx.restore();
 }
 
 function drawBrokerGlow(ctx: CanvasRenderingContext2D, cx: number, cy: number, pulse: number, reduced: boolean) {
-  const r = 38 + (reduced ? 0 : Math.sin(pulse) * 4);
+  const r = 34 + (reduced ? 0 : Math.sin(pulse) * 4);
   ctx.save();
   const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
   g.addColorStop(0, "rgba(251,191,36,0.55)");
@@ -141,28 +179,43 @@ function drawPacketTrail(
   const alpha = kind === "lost" ? 1 - t * 0.85 : 0.95;
   ctx.save();
   ctx.globalAlpha = alpha;
-  drawSprite(ctx, fx.img, fx.meta, x, midY, scale * 0.55);
+  drawSprite(ctx, fx.img, fx.meta, x, midY, scale * 0.5);
   ctx.restore();
 }
 
-function layoutWorker(pack: ArtPack, ww: number, hh: number) {
+function layoutWorker(pack: ArtPack, ww: number, hh: number, ledgerBox: LedgerBox) {
   const idle = assetByFile(pack, "worker-idle.webp");
+  const narrow = ww < 520;
   const hudTop = 8;
-  const floorY = hh * 0.82;
-  let scale = idle ? (hh * 0.42) / idle.img.height : 0.45;
-  const workerX = ww * 0.18;
+  const floorY = hh * (narrow ? 0.84 : 0.82);
+  let scale = idle ? (hh * (narrow ? 0.32 : 0.42)) / idle.img.height : 0.4;
+  const workerX = ww * (narrow ? 0.11 : 0.18);
+  const brokerX = ww * (narrow ? 0.48 : 0.52);
+  const brokerY = hh * (narrow ? 0.44 : 0.48);
+
   if (idle) {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       const b = spriteBounds(idle.img, idle.meta, workerX, floorY, scale);
-      if (b.right < ww * 0.42 && b.top >= hudTop + 4 && b.bottom <= hh - 8) break;
-      scale *= 0.94;
+      const maxRight = narrow ? ww * 0.36 : ww * 0.42;
+      const ledgerRect = {
+        left: ledgerBox.x,
+        top: ledgerBox.y,
+        right: ledgerBox.x + ledgerBox.w,
+        bottom: ledgerBox.y + ledgerBox.h,
+      };
+      const workerOk =
+        b.right < maxRight && b.top >= hudTop + 2 && b.bottom <= hh - 6 && !rectsOverlap(b, ledgerRect, 8);
+      if (workerOk) break;
+      scale *= 0.93;
     }
   }
-  return { workerX, floorY, scale, brokerX: ww * 0.52, brokerY: hh * 0.48, hudTop };
+
+  return { workerX, floorY, scale, brokerX, brokerY, hudTop };
 }
 
 export default function ExactlyOnceDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const statusElRef = useRef<HTMLParagraphElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion() ?? false;
   const [mode, setMode] = useState<DeliveryMode>("at-least-once");
@@ -172,14 +225,10 @@ export default function ExactlyOnceDemo() {
   const [dupBlocked, setDupBlocked] = useState(0);
   const [inFlight, setInFlight] = useState(0);
   const [sendSeq, setSendSeq] = useState(0);
-  const [status, setStatus] = useState(
-    "At-least-once retries keep delivering until ACK — watch duplicates inflate the ledger."
-  );
   const [artReady, setArtReady] = useState(false);
   const packRef = useRef<ArtPack | null>(null);
   const sim = useRef<SimState>({ pose: "idle", poseHold: 0, packets: [], pulse: 0 });
   const seenKeys = useRef<Set<string>>(new Set());
-  const statusEventRef = useRef(0);
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
@@ -195,16 +244,6 @@ export default function ExactlyOnceDemo() {
     };
   }, []);
 
-  const idleStatus = useCallback((m: DeliveryMode) => {
-    if (m === "at-most-once") {
-      return "At-most-once fires and forgets — no retry, so some events vanish on the wire.";
-    }
-    if (m === "exactly-once") {
-      return "Exactly-once dedupes retries with idempotent handlers before touching state.";
-    }
-    return "At-least-once retries keep delivering until ACK — watch duplicates inflate the ledger.";
-  }, []);
-
   const resetSim = useCallback(() => {
     setLedgerCents(0);
     setApplied(0);
@@ -213,55 +252,30 @@ export default function ExactlyOnceDemo() {
     setInFlight(0);
     setSendSeq(0);
     seenKeys.current.clear();
-    statusEventRef.current = 0;
     sim.current = { pose: "idle", poseHold: 0, packets: [], pulse: 0 };
-    setStatus(idleStatus(mode));
-  }, [mode, idleStatus]);
+  }, []);
 
   useEffect(() => {
     resetSim();
   }, [mode, resetSim]);
 
   const settlePacket = useCallback((pkt: PacketFx) => {
-    const m = modeRef.current;
-    const id = pkt.eventId;
-
-    const setArrivalStatus = (message: string) => {
-      if (id < statusEventRef.current) return;
-      statusEventRef.current = id;
-      setStatus(message);
-    };
-
     if (pkt.kind === "deliver") {
       setLedgerCents((c) => c + CHARGE_CENTS);
       setApplied((n) => n + 1);
-      if (m === "at-least-once") {
-        setArrivalStatus(`First delivery of event ${id} reached the consumer (+$${(CHARGE_CENTS / 100).toFixed(0)}).`);
-      } else if (m === "at-most-once") {
-        setArrivalStatus(`Event ${id} charged once ($${(CHARGE_CENTS / 100).toFixed(0)}).`);
-      } else {
-        setArrivalStatus(`Event ${id} applied once (+$${(CHARGE_CENTS / 100).toFixed(0)}).`);
-      }
       return;
     }
     if (pkt.kind === "dup") {
       setLedgerCents((c) => c + CHARGE_CENTS);
       setApplied((n) => n + 1);
-      setArrivalStatus(`Retry redelivered event ${id} — handler ran twice (+$${((CHARGE_CENTS * 2) / 100).toFixed(0)} total).`);
       return;
     }
     if (pkt.kind === "lost") {
       setLost((n) => n + 1);
-      setArrivalStatus(`Event ${id} never reached the consumer — no retry, no charge.`);
       return;
     }
     if (pkt.kind === "deduped") {
       setDupBlocked((n) => n + 1);
-      if (m === "exactly-once") {
-        setArrivalStatus(`Retry for event ${id} hit the idempotency store — ledger unchanged.`);
-      } else {
-        setArrivalStatus(`Duplicate ${id} absorbed.`);
-      }
     }
   }, []);
 
@@ -273,7 +287,6 @@ export default function ExactlyOnceDemo() {
 
     s.pose = "send";
     s.poseHold = 24;
-    setStatus(`Event ${next} in flight toward the broker…`);
 
     if (mode === "at-most-once") {
       if (next % 2 === 0) {
@@ -330,14 +343,12 @@ export default function ExactlyOnceDemo() {
 
     const s = sim.current;
     drawBackdrop(ctx, pack, w, h);
-    const layout = layoutWorker(pack, w, h);
+    const ledgerBox = layoutLedger(w, h, 8);
+    const layout = layoutWorker(pack, w, h, ledgerBox);
     drawBrokerGlow(ctx, layout.brokerX, layout.brokerY, s.pulse, reduced);
 
-    const ledgerBox = layoutLedger(w, h, layout.hudTop);
-    drawLedgerPanel(ctx, ledgerBox, ledgerCents, applied, lost, dupBlocked);
-
     const midY = layout.brokerY;
-    const fromX = layout.workerX + 40;
+    const fromX = layout.workerX + 36;
     const toX = layout.brokerX;
     for (const pkt of s.packets) {
       drawPacketTrail(ctx, pack, fromX, toX, midY, pkt.t, pkt.kind, layout.scale);
@@ -351,15 +362,40 @@ export default function ExactlyOnceDemo() {
       charBounds = spriteBounds(sprite.img, sprite.meta, layout.workerX, layout.floorY, layout.scale);
     }
 
+    drawLedgerPanel(ctx, ledgerBox, ledgerCents, applied, lost, dupBlocked);
+
+    const ledgerRect = {
+      left: ledgerBox.x,
+      top: ledgerBox.y,
+      right: ledgerBox.x + ledgerBox.w,
+      bottom: ledgerBox.y + ledgerBox.h,
+    };
+    let ledgerClear = ledgerBox.x >= 4 && ledgerBox.y >= 4 && ledgerBox.x + ledgerBox.w <= w - 4;
+    if (charBounds) ledgerClear &&= !rectsOverlap(charBounds, ledgerRect, 6);
+    for (const pkt of s.packets) {
+      if (pkt.settled) continue;
+      const t = Math.max(0, Math.min(1, pkt.t));
+      const px = fromX + (toX - fromX) * t;
+      const fxHalf = 28 * layout.scale * 0.5;
+      if (rectsOverlap({ left: px - fxHalf, right: px + fxHalf, top: midY - fxHalf, bottom: midY + fxHalf }, ledgerRect, 2)) {
+        ledgerClear = false;
+      }
+    }
+
     reportStageCharacterMetrics(c, charBounds, w, h);
+    const flyingNow = s.packets.filter((p) => !p.settled).length;
+    const statusNow = deriveEoStatus(mode, ledgerCents, applied, lost, dupBlocked, flyingNow, sendSeq);
+    if (statusElRef.current) statusElRef.current.textContent = statusNow;
     c.dataset.dtEoMode = mode;
     c.dataset.dtEoLedger = String(ledgerCents);
     c.dataset.dtEoPose = s.pose;
     c.dataset.dtEoApplied = String(applied);
     c.dataset.dtEoLost = String(lost);
     c.dataset.dtEoDupBlocked = String(dupBlocked);
-    c.dataset.dtEoInFlight = String(inFlight);
-  }, [artReady, ledgerCents, applied, lost, dupBlocked, inFlight, mode, reduced]);
+    c.dataset.dtEoInFlight = String(flyingNow);
+    c.dataset.dtEoStatus = statusNow;
+    c.dataset.dtEoLedgerClear = ledgerClear ? "1" : "0";
+  }, [artReady, ledgerCents, applied, lost, dupBlocked, sendSeq, mode, reduced]);
 
   useEffect(() => {
     const c = canvasRef.current;
@@ -396,8 +432,7 @@ export default function ExactlyOnceDemo() {
       }
 
       for (const pkt of s.packets) {
-        const pace =
-          pkt.kind === "dup" || pkt.kind === "deduped" ? step * 0.74 : step;
+        const pace = pkt.kind === "dup" || pkt.kind === "deduped" ? step * 0.74 : step;
         pkt.t += pkt.settled ? step * 1.1 : pace;
         if (!pkt.settled && pkt.t >= settleThreshold(pkt.kind)) {
           pkt.settled = true;
@@ -469,8 +504,8 @@ export default function ExactlyOnceDemo() {
           </button>
         </div>
       </div>
-      <p className="eo-status" aria-live="polite">
-        {status}
+      <p className="eo-status" ref={statusElRef} aria-live="polite">
+        {deriveEoStatus(mode, ledgerCents, applied, lost, dupBlocked, inFlight, sendSeq)}
       </p>
       <canvas ref={canvasRef} className="eo-canvas" aria-label="Exactly-once delivery simulation" />
       <style>{demoChromeCss}{`

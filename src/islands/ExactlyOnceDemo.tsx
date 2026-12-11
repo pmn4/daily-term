@@ -65,13 +65,13 @@ function lastEventClause(outcome: LastEventOutcome, eventId: number) {
     case "applied":
       return `Last: ${pay} applied (+$${charge})`;
     case "lost":
-      return `Last: ${pay} lost on the wire, ledger unchanged`;
+      return `Last: ${pay} lost on wire, ledger unchanged`;
     case "dup-charge":
-      return `Last: ${pay} applied twice, retry duplicated the charge`;
+      return `Last: ${pay} retry duplicated the charge`;
     case "deduped-ok":
       return `Last: ${pay} applied once, retry deduped`;
     case "deduped-only":
-      return `Last: ${pay} blocked by dedupe, ledger unchanged`;
+      return `Last: ${pay} deduped, ledger unchanged`;
     default: {
       const _exhaustive: never = outcome;
       return _exhaustive;
@@ -99,12 +99,12 @@ function settleThreshold(kind: PacketKind) {
 
 function idleHint(m: DeliveryMode) {
   if (m === "at-most-once") {
-    return "At-most-once: no retry — some events vanish on the wire.";
+    return "No retry — events can vanish on the wire.";
   }
   if (m === "exactly-once") {
-    return "Exactly-once: dedupe + idempotent apply before touching state.";
+    return "Dedupe + idempotent apply before state changes.";
   }
-  return "At-least-once: retries until ACK — duplicates can inflate the ledger.";
+  return "Retries until ACK; duplicates can inflate the ledger.";
 }
 
 /** Status is always derived from the same counters shown in the ledger HUD. */
@@ -713,14 +713,17 @@ export default function ExactlyOnceDemo() {
         .eo-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
         .eo-actions button { flex: 1 1 auto; min-height: 44px; padding: 0.55rem 0.85rem; border-radius: 10px; border: 1px solid rgba(45,212,191,0.45); background: rgba(15,23,42,0.85); color: #ecfdf5; cursor: pointer; }
         .eo-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
-        .eo-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #cbd5e1; min-height: 2.9em; max-height: 2.9em; overflow: hidden; }
+        .eo-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #cbd5e1; min-height: calc(2 * 1.45em); }
         .eo-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.4); box-shadow: 0 24px 64px rgba(15,118,110,0.28); background: #020617; touch-action: manipulation; }
         @media (max-width: 559px) {
           .eo { gap: 0.4rem; }
           .eo-controls { padding: 0.5rem 0.65rem; gap: 0.45rem; }
           .eo-radio { font-size: 0.82rem; }
-          .eo-status { min-height: 2.9em; max-height: 2.9em; font-size: 0.82rem; }
+          .eo-status { font-size: 0.82rem; min-height: calc(3 * 1.45em); }
           .eo-canvas { height: min(58vw, 268px); min-height: 220px; }
+        }
+        @media (min-width: 390px) and (max-width: 559px) {
+          .eo-status { min-height: calc(2 * 1.45em); }
         }
       `}</style>
     </div>

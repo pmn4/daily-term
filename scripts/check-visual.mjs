@@ -687,6 +687,80 @@ async function assertEoStatusMatchesCounters(page, width, label = "") {
   if (verdict) fail(`exactly-once status/counters @ ${width}px${label}: ${verdict}`);
 }
 
+async function assertEoStatusNotClipped(page, width, label) {
+  const verdict = await page.evaluate(() => {
+    const el = document.querySelector(".eo-status");
+    if (!el) return "status element missing";
+    if (el.scrollHeight > el.clientHeight + 2) {
+      return `scroll ${el.scrollHeight} > client ${el.clientHeight}: ${(el.textContent || "").slice(0, 120)}`;
+    }
+    if (document.body.scrollWidth > window.innerWidth + 2) {
+      return `horizontal overflow ${document.body.scrollWidth} > ${window.innerWidth}`;
+    }
+    return null;
+  });
+  if (verdict) fail(`exactly-once status clipped @ ${width}px (${label}): ${verdict}`);
+}
+
+async function checkExactlyOnceStatusOverflow(page, width, dpr = 1) {
+  const url = new URL("t/exactly-once/", PREVIEW_BASE).href;
+  const height = width <= 360 ? 568 : 844;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForTimeout(1000);
+
+  const publishBtn = page.getByRole("button", { name: /Publish payment event/i });
+  const resetBtn = page.getByRole("button", { name: /Reset ledger/i });
+  const modes = [
+    ["at-most-once", /At-most-once/i],
+    ["at-least-once", /At-least-once/i],
+    ["exactly-once", /Exactly-once/i],
+  ];
+
+  for (const [modeLabel, radio] of modes) {
+    await page.getByRole("radio", { name: radio }).click();
+    await page.waitForFunction(
+      () => document.querySelector("#dt-demo canvas")?.dataset.dtEoInFlight === "0",
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
+    await assertEoStatusNotClipped(page, width, `${modeLabel} idle dpr${dpr}`);
+
+    await publishBtn.click();
+    await page.waitForFunction(
+      () => Number(document.querySelector("#dt-demo canvas")?.dataset.dtEoInFlight || "0") > 0,
+      { timeout: 5000 }
+    );
+    await assertEoStatusNotClipped(page, width, `${modeLabel} in-flight dpr${dpr}`);
+
+    for (let n = 1; n <= 3; n++) {
+      await page.waitForFunction(
+        () => document.querySelector("#dt-demo canvas")?.dataset.dtEoInFlight === "0",
+        { timeout: 15000 }
+      );
+      await assertEoStatusNotClipped(page, width, `${modeLabel} publish-${n} settled dpr${dpr}`);
+      if (n < 3) await publishBtn.click();
+    }
+  }
+
+  await resetBtn.click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtEoLedger === "0",
+    { timeout: 8000 }
+  );
+  await assertEoStatusNotClipped(page, width, `reset dpr${dpr}`);
+
+  if (width === 390) {
+    const h1Ok = await page.evaluate(() => {
+      const h1 = document.querySelector("h1");
+      if (!h1) return false;
+      const r = h1.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= window.innerHeight;
+    });
+    if (!h1Ok) fail(`exactly-once @ 390px: h1 not fully in first screen`);
+  }
+}
+
 async function checkExactlyOnceNarrowLedger(page, width, dpr, height = 844) {
   const url = new URL("t/exactly-once/", PREVIEW_BASE).href;
   await page.setViewportSize({ width, height });
@@ -750,7 +824,7 @@ async function checkExactlyOnceInteractions(page, width, height) {
   if (
     !/\$20\.00 on ledger/.test(statusAfterAtLeast) ||
     !/Applied 2/.test(statusAfterAtLeast) ||
-    !/Last: pay-1 applied twice/.test(statusAfterAtLeast)
+    !/Last: pay-1 retry duplicated the charge/.test(statusAfterAtLeast)
   ) {
     fail(`exactly-once @ ${width}px: at-least-once should double-apply (${statusAfterAtLeast})`);
   }
@@ -789,7 +863,7 @@ async function checkExactlyOnceInteractions(page, width, height) {
         c?.dataset.dtEoLost === "1" &&
         c?.dataset.dtEoLedger === "1000" &&
         c?.dataset.dtEoInFlight === "0" &&
-        status.includes("Last: pay-2 lost on the wire")
+        status.includes("Last: pay-2 lost on wire")
       );
     },
     { timeout: 12000 }
@@ -799,7 +873,7 @@ async function checkExactlyOnceInteractions(page, width, height) {
   if (
     !/\$10\.00 on ledger/.test(statusAtMost) ||
     !/Lost 1/.test(statusAtMost) ||
-    !/Last: pay-2 lost on the wire/.test(statusAtMost)
+    !/Last: pay-2 lost on wire/.test(statusAtMost)
   ) {
     fail(`exactly-once @ ${width}px: at-most-once should lose an event (${statusAtMost})`);
   }
@@ -1160,6 +1234,21 @@ async function main() {
     const eoPage = await context.newPage();
     await checkExactlyOnceInteractions(eoPage, w, w === 390 ? 844 : 900);
     await eoPage.close().catch(() => {});
+  }
+
+  const STATUS_OVERFLOW_WIDTHS = [320, 360, 375, 390];
+  for (const w of STATUS_OVERFLOW_WIDTHS) {
+    const dprs = w === 320 ? [1, 3] : [1];
+    for (const dpr of dprs) {
+      const statusCtx = await browser.newContext({
+        viewport: { width: w, height: w <= 360 ? 568 : 844 },
+        deviceScaleFactor: dpr,
+      });
+      const statusPage = await statusCtx.newPage();
+      await checkExactlyOnceStatusOverflow(statusPage, w, dpr);
+      await statusPage.close().catch(() => {});
+      await statusCtx.close().catch(() => {});
+    }
   }
 
   const NARROW_LEDGER_WIDTHS = [320, 375, 390, 430, 519];

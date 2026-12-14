@@ -20,7 +20,7 @@ const PREVIEW_PORT = Number(process.env.PREVIEW_PORT ?? "4321");
 const PREVIEW_BASE = process.env.PREVIEW_URL ?? `http://${PREVIEW_HOST}:${PREVIEW_PORT}/daily-term/`;
 const MANAGE_PREVIEW = process.env.SKIP_PREVIEW !== "1";
 
-const SCRIPT_BUDGET_MS = 3 * 60 * 1000;
+const SCRIPT_BUDGET_MS = 3 * 60 * 1000 + 30_000;
 const PREVIEW_READY_MS = 45_000;
 const PAGE_TIMEOUT_MS = 25_000;
 const CANVAS_TIMEOUT_MS = 18_000;
@@ -891,6 +891,67 @@ async function checkExactlyOnceInteractions(page, width, height) {
   );
 }
 
+async function getPhantomStepIndex(page) {
+  return page.evaluate(() => {
+    const order = ["idle", "a-open", "a-count-1", "b-insert", "a-count-2", "done"];
+    const step = document.querySelector("#dt-demo canvas")?.dataset.dtPrStep ?? "idle";
+    const i = order.indexOf(step);
+    return i < 0 ? 0 : i;
+  });
+}
+
+async function assertPhantomCountersMatchStage(page, width, label = "") {
+  const verdict = await page.evaluate(() => {
+    const c = document.querySelector("#dt-demo canvas");
+    if (!c) return "canvas missing";
+    const step = c.dataset.dtPrStep ?? "idle";
+    const order = ["idle", "a-open", "a-count-1", "b-insert", "a-count-2", "done"];
+    const idx = order.indexOf(step);
+  const c1 = c.dataset.dtPrCount1 ?? "";
+    const c2 = c.dataset.dtPrCount2 ?? "";
+    if (idx < 2 && c1) return `COUNT1 set before a-count-1 (step=${step})`;
+    if (idx < 4 && c2) return `COUNT2 set before a-count-2 (step=${step}, c2=${c2})`;
+    return null;
+  });
+  if (verdict) fail(`phantom-read counters vs stage @ ${width}px${label}: ${verdict}`);
+}
+
+async function assertPhantomStatusNotClipped(page, width, label) {
+  const verdict = await page.evaluate(() => {
+    const el = document.querySelector(".pr-status");
+    if (!el) return "status element missing";
+    if (el.scrollHeight > el.clientHeight + 2) {
+      return `scroll ${el.scrollHeight} > client ${el.clientHeight}: ${(el.textContent || "").slice(0, 120)}`;
+    }
+    if (document.body.scrollWidth > window.innerWidth + 2) {
+      return `horizontal overflow ${document.body.scrollWidth} > ${window.innerWidth}`;
+    }
+    return null;
+  });
+  if (verdict) fail(`phantom-read status clipped @ ${width}px (${label}): ${verdict}`);
+}
+
+async function checkPhantomReadStatusOverflow(page, width, dpr = 1) {
+  const url = new URL("t/phantom-read/", PREVIEW_BASE).href;
+  const height = width <= 360 ? 568 : width >= 1280 ? 900 : 844;
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForTimeout(400);
+
+  await page.getByRole("radio", { name: /READ COMMITTED/i }).click();
+  await assertPhantomStatusNotClipped(page, width, `RC idle dpr${dpr}`);
+  const stepBtn = page.getByRole("button", { name: /Step scenario/i });
+  for (let i = 0; i < 5; i++) {
+    await stepBtn.click();
+    await page.waitForTimeout(40);
+  }
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "done",
+    { timeout: 8000 }
+  );
+  await assertPhantomStatusNotClipped(page, width, `RC done dpr${dpr}`);
+}
+
 async function checkPhantomReadInteractions(page, width, height) {
   const url = new URL("t/phantom-read/", PREVIEW_BASE).href;
   await page.setViewportSize({ width, height });
@@ -911,6 +972,53 @@ async function checkPhantomReadInteractions(page, width, height) {
     return;
   }
 
+  await runBtn.click();
+  await page.waitForTimeout(1000);
+  await runBtn.click();
+  let lastIdx = await getPhantomStepIndex(page);
+  for (let t = 0; t < 18; t++) {
+    await page.waitForTimeout(150);
+    const idx = await getPhantomStepIndex(page);
+    if (idx < lastIdx) fail(`phantom-read @ ${width}px: double Run made step go backwards (${idx} < ${lastIdx})`);
+    lastIdx = Math.max(lastIdx, idx);
+    await assertPhantomCountersMatchStage(page, width, " (double Run)");
+  }
+
+  await page.getByRole("button", { name: /Reset/i }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "idle",
+    { timeout: 8000 }
+  );
+
+  await runBtn.click();
+  await page.waitForTimeout(4000);
+  await page.getByRole("button", { name: /Reset/i }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "idle",
+    { timeout: 8000 }
+  );
+  const afterReset = await page.evaluate(() => document.querySelector("#dt-demo canvas")?.dataset ?? {});
+  if (afterReset.dtPrStep !== "idle" || afterReset.dtPrCount2) {
+    fail(`phantom-read @ ${width}px: Reset mid-run should idle and clear COUNT2 (${JSON.stringify(afterReset)})`);
+  }
+
+  await runBtn.click();
+  await page.waitForTimeout(1200);
+  await page.getByRole("radio", { name: /SERIALIZABLE/i }).click();
+  await page.waitForTimeout(400);
+  await assertPhantomCountersMatchStage(page, width, " (isolation switch mid-run)");
+  let mono = await getPhantomStepIndex(page);
+  await page.waitForTimeout(2000);
+  const monoAfter = await getPhantomStepIndex(page);
+  if (monoAfter < mono) fail(`phantom-read @ ${width}px: step went backwards after isolation switch`);
+
+  await page.getByRole("button", { name: /Reset/i }).click();
+  await page.getByRole("radio", { name: /READ COMMITTED/i }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "idle",
+    { timeout: 8000 }
+  );
+
   for (let i = 0; i < 5; i++) {
     await stepBtn.click();
     await page.waitForTimeout(60);
@@ -919,6 +1027,7 @@ async function checkPhantomReadInteractions(page, width, height) {
     () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "done",
     { timeout: 8000 }
   );
+  await assertPhantomCountersMatchStage(page, width, " (RC stepped)");
   let ds = await page.evaluate(() => document.querySelector("#dt-demo canvas")?.dataset ?? {});
   if (ds.dtPrPhantom !== "1" || ds.dtPrCount1 !== "3" || ds.dtPrCount2 !== "4") {
     fail(
@@ -935,6 +1044,7 @@ async function checkPhantomReadInteractions(page, width, height) {
     () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "idle",
     { timeout: 8000 }
   );
+  await page.getByRole("button", { name: /Reset/i }).click();
   for (let i = 0; i < 5; i++) {
     await stepBtn.click();
     await page.waitForTimeout(60);
@@ -944,11 +1054,14 @@ async function checkPhantomReadInteractions(page, width, height) {
     { timeout: 8000 }
   );
   ds = await page.evaluate(() => document.querySelector("#dt-demo canvas")?.dataset ?? {});
-  if (ds.dtPrPhantom !== "0" || ds.dtPrCount2 !== ds.dtPrCount1) {
-    fail(`phantom-read @ ${width}px: REPEATABLE READ should keep counts equal (c1=${ds.dtPrCount1}, c2=${ds.dtPrCount2})`);
+  if (ds.dtPrPhantom !== "1" || ds.dtPrCount2 !== "4" || ds.dtPrCount1 !== "3") {
+    fail(
+      `phantom-read @ ${width}px: ANSI REPEATABLE READ should still phantom in demo (c1=${ds.dtPrCount1}, c2=${ds.dtPrCount2}, phantom=${ds.dtPrPhantom})`
+    );
   }
 
   await page.getByRole("radio", { name: /SERIALIZABLE/i }).click();
+  await page.getByRole("button", { name: /Reset/i }).click();
   for (let i = 0; i < 5; i++) {
     await stepBtn.click();
     await page.waitForTimeout(60);
@@ -965,6 +1078,7 @@ async function checkPhantomReadInteractions(page, width, height) {
   if (!/blocked|abort|prevented|serialization|SSI/i.test(status)) {
     fail(`phantom-read @ ${width}px: serializable status should mention block (${status})`);
   }
+  await assertPhantomStatusNotClipped(page, width, "after interactions");
 }
 
 async function checkTermFeedbackLink(page, entry) {
@@ -1322,6 +1436,12 @@ async function main() {
     const prPage = await context.newPage();
     await checkPhantomReadInteractions(prPage, w, w === 390 ? 844 : 900);
     await prPage.close().catch(() => {});
+  }
+
+  for (const w of [320, 360, 375]) {
+    const narrowPage = await context.newPage();
+    await checkPhantomReadStatusOverflow(narrowPage, w, 1);
+    await narrowPage.close().catch(() => {});
   }
 
   const STATUS_OVERFLOW_WIDTHS = [320, 360, 375, 390];

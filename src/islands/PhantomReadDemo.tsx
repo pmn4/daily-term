@@ -27,10 +27,20 @@ export type ScenarioStep =
   | "a-count-2"
   | "done";
 
+const STEP_ORDER: ScenarioStep[] = ["idle", "a-open", "a-count-1", "b-insert", "a-count-2", "done"];
+
+export function stepIndex(step: ScenarioStep): number {
+  const i = STEP_ORDER.indexOf(step);
+  return i < 0 ? 0 : i;
+}
+
+function allowsPhantom(iso: IsolationLevel): boolean {
+  return iso === "read-committed" || iso === "repeatable-read";
+}
+
 function poseForA(step: ScenarioStep, level: IsolationLevel, phantomShown: boolean): string {
-  if (step === "a-count-2" && level === "read-committed" && phantomShown) return "shock";
+  if (phantomShown && allowsPhantom(level) && (step === "a-count-2" || step === "done")) return "shock";
   if (step === "a-count-1" || step === "a-count-2" || step === "a-open") return "count";
-  if (step === "done" && level === "read-committed" && phantomShown) return "shock";
   return "idle";
 }
 
@@ -59,7 +69,9 @@ export function derivePhantomStatus(
   if (step === "idle") {
     return `${iso} — Tx A will COUNT pending rows twice; Tx B INSERTs mid-flight.`;
   }
-  if (step === "a-open") return `${iso} — Tx A BEGIN · snapshot ${level === "repeatable-read" ? "frozen" : "live"}.`;
+  if (step === "a-open") {
+    return `${iso} — Tx A BEGIN${level === "repeatable-read" ? " (row snapshots fixed; ANSI still allows phantoms)" : ""}.`;
+  }
   if (step === "a-count-1" && count1 != null) {
     return `${iso} — Tx A first COUNT → ${count1} pending rows in range.`;
   }
@@ -71,27 +83,33 @@ export function derivePhantomStatus(
   }
   if (step === "a-count-2") {
     if (count2 == null) return `${iso} — Tx A runs second COUNT…`;
-    if (phantom) return `${iso} — Tx A second COUNT → ${count2} · phantom row appeared (+1).`;
+    if (phantom) {
+      const note =
+        level === "repeatable-read"
+          ? " (ANSI allows this; Postgres/InnoDB RR often hide it via MVCC snapshots)."
+          : "";
+      return `${iso} — Tx A second COUNT → ${count2} · phantom row appeared (+1)${note}`;
+    }
     if (level === "serializable" && blocked) {
       return `${iso} — Tx B held back; Tx A second COUNT → ${count2} (unchanged).`;
-    }
-    if (level === "repeatable-read") {
-      return `${iso} — Tx A second COUNT → ${count2} (MVCC snapshot — SQL-92 RR allows phantoms; Postgres/InnoDB hide them).`;
     }
     return `${iso} — Tx A second COUNT → ${count2}.`;
   }
   if (step === "done") {
     const c1 = count1 != null ? String(count1) : "—";
     const c2 = count2 != null ? String(count2) : "—";
-    if (level === "read-committed") {
-      if (phantom) return `${iso} — done: phantom read (${c1} → ${c2}). Tighten isolation or range locks.`;
+    if (allowsPhantom(level)) {
+      if (phantom) {
+        const note =
+          level === "repeatable-read"
+            ? " Postgres/InnoDB REPEATABLE READ often suppresses phantoms in practice."
+            : "";
+        return `${iso} — done: phantom read (${c1} → ${c2}). SERIALIZABLE is what forbids it.${note}`;
+      }
       return `${iso} — done: second COUNT (${c1} → ${c2}).`;
     }
-    if (level === "repeatable-read") {
-      return `${iso} — done: counts stayed ${c1} = ${c2} — engine snapshot hid B's insert (not guaranteed by SQL-92 RR alone).`;
-    }
     if (level === "serializable") {
-      return `${iso} — done: conflicting insert prevented (${c1} = ${c2}); real engines block (InnoDB) or abort at commit (Postgres SSI).`;
+      return `${iso} — done: conflicting insert prevented (${c1} = ${c2}); engines block (InnoDB) or abort at commit (Postgres SSI).`;
     }
     return `${iso} — done.`;
   }
@@ -175,10 +193,11 @@ function drawShelf(
       ctx.fillRect(slot.x - slot.w / 2 + 4, slot.y - slot.h / 2 + 6, slot.w - 8, 3);
     }
     if (isPhantom && phantomFx) {
-      const glow = 0.55 + 0.35 * Math.sin(phantomPulse);
+      const glow = 0.6 + 0.35 * Math.sin(phantomPulse);
       ctx.globalAlpha = glow;
-      const scale = (slot.h * 1.1) / phantomFx.img.height;
-      drawSprite(ctx, phantomFx.img, phantomFx.meta, slot.x, slot.y - slot.h * 0.15, scale);
+      const scale =
+        (Math.max(slot.w, slot.h) * 1.55) / Math.max(phantomFx.img.width, phantomFx.img.height);
+      drawSprite(ctx, phantomFx.img, phantomFx.meta, slot.x, slot.y - slot.h * 0.05, scale);
       ctx.globalAlpha = 1;
     }
   });
@@ -237,13 +256,17 @@ export default function PhantomReadDemo() {
   const count1Ref = useRef<number | null>(null);
   const count2Ref = useRef<number | null>(null);
   const runTimersRef = useRef<number[]>([]);
-  const runGenRef = useRef(0);
+  const runEpochRef = useRef(0);
 
   const clearRunTimers = useCallback(() => {
     for (const id of runTimersRef.current) window.clearTimeout(id);
     runTimersRef.current = [];
-    runGenRef.current += 1;
   }, []);
+
+  const cancelAutomation = useCallback(() => {
+    clearRunTimers();
+    runEpochRef.current += 1;
+  }, [clearRunTimers]);
 
   useEffect(() => {
     levelRef.current = level;
@@ -277,44 +300,53 @@ export default function PhantomReadDemo() {
   const insertBlocked =
     level === "serializable" && (step === "b-insert" || step === "a-count-2" || (step === "done" && serialNoInsert));
 
+  const hudCount2 =
+    step === "a-count-2" || step === "done" ? count2 : null;
+
   const phantomReadHappened =
-    level === "read-committed" &&
+    allowsPhantom(level) &&
     count1 != null &&
-    count2 != null &&
-    count2 > count1;
+    hudCount2 != null &&
+    hudCount2 > count1;
+
+  const commitStep = useCallback((target: ScenarioStep, iso: IsolationLevel, epoch: number) => {
+    if (epoch !== runEpochRef.current) return;
+    setStep((prev) => {
+      if (stepIndex(target) < stepIndex(prev)) return prev;
+      if (target === "a-count-1") setCount1(BASE_PENDING);
+      if (target === "a-count-2") {
+        const c1 = count1Ref.current ?? BASE_PENDING;
+        setCount2(iso === "serializable" ? c1 : c1 + 1);
+      }
+      return target;
+    });
+  }, []);
 
   const reset = useCallback(() => {
-    clearRunTimers();
+    cancelAutomation();
     setStep("idle");
     setCount1(null);
     setCount2(null);
-  }, [clearRunTimers]);
-
-  const applyStepEffects = useCallback((s: ScenarioStep, iso: IsolationLevel) => {
-    if (s === "a-count-1") {
-      setCount1(BASE_PENDING);
-    }
-    if (s === "b-insert" && iso === "serializable") {
-      /* insert blocked — counts unchanged */
-    }
-    if (s === "a-count-2") {
-      const c1 = count1Ref.current ?? BASE_PENDING;
-      if (iso === "read-committed") setCount2(c1 + 1);
-      else setCount2(c1);
-    }
-  }, []);
+  }, [cancelAutomation]);
 
   const advance = useCallback(() => {
+    cancelAutomation();
     setStep((prev) => {
-      const n = nextStep(prev);
-      if (n !== prev) applyStepEffects(n, levelRef.current);
-      return n;
+      const target = nextStep(prev);
+      if (stepIndex(target) < stepIndex(prev)) return prev;
+      if (target === "a-count-1") setCount1(BASE_PENDING);
+      if (target === "a-count-2") {
+        const c1 = count1Ref.current ?? BASE_PENDING;
+        const iso = levelRef.current;
+        setCount2(iso === "serializable" ? c1 : c1 + 1);
+      }
+      return target;
     });
-  }, [applyStepEffects]);
+  }, [cancelAutomation]);
 
   const runScenario = useCallback(() => {
-    clearRunTimers();
-    const gen = runGenRef.current;
+    cancelAutomation();
+    const epoch = runEpochRef.current;
     setStep("idle");
     setCount1(null);
     setCount2(null);
@@ -322,15 +354,13 @@ export default function PhantomReadDemo() {
     const gap = reduced ? 140 : 820;
     sequence.forEach((s, i) => {
       const id = window.setTimeout(() => {
-        if (gen !== runGenRef.current) return;
-        setStep(s);
-        applyStepEffects(s, levelRef.current);
+        commitStep(s, levelRef.current, epoch);
       }, gap * (i + 1));
       runTimersRef.current.push(id);
     });
-  }, [applyStepEffects, clearRunTimers, reduced]);
+  }, [cancelAutomation, commitStep, reduced]);
 
-  useEffect(() => () => clearRunTimers(), [clearRunTimers]);
+  useEffect(() => () => cancelAutomation(), [cancelAutomation]);
 
   useEffect(() => {
     let cancelled = false;
@@ -403,16 +433,14 @@ export default function PhantomReadDemo() {
 
     if (insertBlocked) {
       const lock = assetByFile(pack, "fx-serial-lock.webp");
-      const { slots: lockSlots } = shelfLayout(w, h);
-      const emptySlot = lockSlots[BASE_PENDING];
-      if (lock && emptySlot) {
-        const ls = (emptySlot.h * 1.35) / lock.img.height;
-        drawSprite(ctx, lock.img, lock.meta, emptySlot.x, emptySlot.y - emptySlot.h * 0.55, ls);
+      if (lock) {
+        const ls = (h * 0.16) / lock.img.height;
+        drawSprite(ctx, lock.img, lock.meta, bX - scale * 42, floorY - h * 0.56, ls);
       }
     }
 
     const hudTop = Math.max(8, h * 0.06);
-    drawHud(ctx, w * 0.5 - 80, hudTop, w, count1, count2);
+    drawHud(ctx, w * 0.5 - 80, hudTop, w, count1, hudCount2);
 
     reportStageCharacterMetrics(c, charBounds, w, h);
 
@@ -420,7 +448,7 @@ export default function PhantomReadDemo() {
       level,
       step,
       count1,
-      count2,
+      hudCount2,
       phantomReadHappened,
       insertBlocked
     );
@@ -429,7 +457,7 @@ export default function PhantomReadDemo() {
     c.dataset.dtPrIsolation = level;
     c.dataset.dtPrStep = step;
     c.dataset.dtPrCount1 = count1 == null ? "" : String(count1);
-    c.dataset.dtPrCount2 = count2 == null ? "" : String(count2);
+    c.dataset.dtPrCount2 = hudCount2 == null ? "" : String(hudCount2);
     c.dataset.dtPrPhantom = phantomReadHappened ? "1" : "0";
     c.dataset.dtPrBlocked = insertBlocked ? "1" : "0";
     c.dataset.dtPrStatus = statusNow;
@@ -438,6 +466,7 @@ export default function PhantomReadDemo() {
     artReady,
     count1,
     count2,
+    hudCount2,
     filledSlots,
     insertBlocked,
     level,
@@ -500,7 +529,7 @@ export default function PhantomReadDemo() {
                 reset();
               }}
             />
-            REPEATABLE READ — Postgres/InnoDB snapshot (phantom-free in practice)
+            REPEATABLE READ — ANSI still allows phantoms (Postgres/InnoDB often hide them)
           </label>
           <label className="pr-radio">
             <input

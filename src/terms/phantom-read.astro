@@ -1,0 +1,127 @@
+---
+/**
+ * @termData slug=phantom-read term="Phantom Read" field=databases difficulty=3
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import PhantomReadDemo from "../islands/PhantomReadDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-phantom-read"
+  agentPrompt="Audit this codebase for phantom-read risk in long transactions: find SELECT/COUNT queries over a range or filter that run while other code INSERTs matching rows (reports, batch jobs, inventory tallies, orphan cleanups). List each with file and line, why a second read could see new rows, and a concrete fix (stricter isolation, SELECT FOR UPDATE, snapshot/version column, or shorten the transaction)."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">Databases · <span class="kicker-diff">diff 3</span></p>
+        <h1 class="term-hero__title pr-title">Phantom<br />Read</h1>
+        <p class="lede">
+          Your transaction counted matching rows once — then someone inserted into that range, and your second COUNT grew a
+          ghost row you never saw insert.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <PhantomReadDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          A <strong>phantom read</strong> happens when the same transaction runs the same qualifying query twice and gets
+          different row sets because another transaction <strong>inserted or deleted</strong> rows that now match the filter.
+          Unlike a non-repeatable read (one row changed), the phantom row was not there before — it appeared in the range.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          SQL-92 named the anomaly: READ COMMITTED allows phantoms. REPEATABLE READ only promises row versions won't
+          change — the standard still permits phantoms. Only SERIALIZABLE is defined to forbid them. Postgres and MySQL
+          InnoDB often hide phantoms at REPEATABLE READ anyway via MVCC snapshots; Postgres SERIALIZABLE uses SSI and may
+          abort a transaction at commit instead of blocking.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          A nightly job opens a transaction, <code>SELECT COUNT(*) FROM orders WHERE status='pending'</code> for a dashboard,
+          then processes pending rows. Mid-flight a webhook inserts another pending order. The job’s closing COUNT is higher —
+          finance reconciles two different numbers from one run. In the demo above, step that story on the shelf: Tx A counts
+          gold “pending” cards twice while Tx B slips in a new card — then flip isolation level.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Session defaults come from the database (Postgres READ COMMITTED, MySQL InnoDB REPEATABLE READ) — your driver/ORM
+          usually inherits that. Long “unit of work” methods still hold transactions open across awaits. Phantom
+          reads break idempotent batching, double-apply safeguards, and any logic that assumes “rows I counted are the rows
+          I’ll process.” Fix with shorter transactions, key-range locks, materialized counts, or an isolation bump — not hope.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "write-skew", label: "Write skew" },
+            { slug: "read-your-writes", label: "Read your writes" },
+            { slug: "eventual-consistency", label: "Eventual consistency" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #c4b5fd;
+    text-shadow: 0 0 18px rgba(167, 139, 250, 0.35);
+  }
+  .pr-title {
+    color: #faf5ff;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(167, 139, 250, 0.22);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-phantom-read) {
+    --dt-cta-accent: #a78bfa;
+    --dt-cta-accent-dim: rgba(167, 139, 250, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-phantom-read .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-phantom-read .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

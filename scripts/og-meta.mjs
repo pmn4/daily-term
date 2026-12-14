@@ -36,6 +36,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     gradientWidth: 0.52,
   },
+  "phantom-read": {
+    title: "Phantom Read",
+    sub: "The range query grew a row",
+    accent: "#a78bfa",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

@@ -10,6 +10,7 @@ npm run dev
 npm run check
 npm run build
 npm run check:visual   # Playwright layout gate (starts preview automatically)
+npm run check:demos    # Demo gate: tap/layout/status hooks per demo
 ```
 
 Deployed from `main` via GitHub Actions (see `.github/workflows/pages.yml`).

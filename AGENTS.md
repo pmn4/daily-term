@@ -33,6 +33,18 @@ Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No serve
 
 Nav, archive, root redirect, prev/next, and OG URLs are derived from `manifest.json` — do not edit routing by hand.
 
+## Demo gate (`npm run check:demos`)
+
+Every published page's demo **must opt in** by adding `scripts/demo-gate/hooks/<slug>.mjs`; CI fails a published slug with no hook (only the slugs in `scripts/demo-gate/legacy.json` warn instead — never add a new slug there). The runner (`scripts/demo-gate/run.mjs`; chained into `npm run check:visual`, so `pages.yml` runs it on every PR) drives each hook at widths 320/360/375/390/1440 × DPR 1 and DPR 3 (DPR 3 = touch emulation) and checks every frame for clipped status/HUD text, height changes between states, canvas layout shift, and status text that disagrees with the stage.
+
+Contract for a new demo (a hook is ~30 lines; copy `hooks/dark-pattern.mjs` or `hooks/exactly-once.mjs`):
+
+- Put the status line in `#dt-demo` as `aria-live` text (or add `data-dt-gate` to any HUD/counter element; hook `gated: [selectors]` adds more). Reserve its **maximum** line count so its height never changes, including below 390px.
+- Publish stage state as `data-dt-*` on `#dt-demo canvas` (counters, step, mode, in-flight) — the same state the status text is derived from.
+- If the canvas draws tappable controls (modal buttons, links, checkboxes), publish their rects each paint as `canvas.dataset.dtHits = JSON.stringify([{id, x, y, w, h}])` in canvas CSS px. The hook taps them with `ctx.tapHit(id)` (real touch/mouse events) and asserts the resulting state: Continue moves exactly one step forward, Back goes backward, nothing cancels by accident.
+- Export `invariant({status, data})` (self-contained, runs in the page): return a message when the status contradicts or runs ahead of `data` (counters, step, outcome). Use `ctx.expectStatusClause({strip, match, what})` to require that, after a settled run, the status *names* what happened (e.g. the lost event) instead of only repeating counters.
+- `canvasMayShift: "reason"` exempts a demo from the canvas shift check and prints a warning; use it only with a reason and a plan to remove it.
+
 ## Term backlog and daily pick
 
 `terms.json` is the running list of terms. It grows over time and should cover **all of computer science and software engineering**, not mostly games. Each entry has `slug`, `term`, `field` (legacy), `category`, `difficulty` (1–3), `hook` (one-line definition) and `published`.
@@ -119,7 +131,8 @@ npm run check          # manifest, terms rules, sections, public og dimensions
 npm run build          # output to dist/
 npm run capture:og     # Playwright ?og=1 → dist/t/<slug>/og.png (1200×630)
 REQUIRE_DIST_OG=1 npm run check   # after capture:og — verifies dist og.png
-npm run check:visual   # Playwright layout + demo gates (spawns preview)
+npm run check:visual   # Playwright layout gates, then the demo gate (spawns previews)
+npm run check:demos     # Demo gate alone (also chained into check:visual)
 npm run preview        # local preview with base /daily-term/
 npm run terms:generate # legacy generator; keeps terms.json order and fields, never resurrects PRUNED_SLUGS
 npm run pick-term      # random unpublished term for today's page (-- --seed <value>)
@@ -128,4 +141,4 @@ node scripts/generate-og.mjs <slug>   # static fallback from og-hero art
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` runs on **push to `main` and on pull requests**: `npm ci`, `npm run check`, `npm run build`, `npx playwright install chromium`, `npm run capture:og`, `REQUIRE_DIST_OG=1 npm run check`, `npm run check:visual`. PRs upload `og-pngs` artifacts. On push to `main` only: `upload-pages-artifact` (includes captured `og.png`) and `deploy-pages`. `og:image` uses `?v=<short sha>` from `GITHUB_SHA` at build time.
+`.github/workflows/pages.yml` runs on **push to `main` and on pull requests**: `npm ci`, `npm run check`, `npm run build`, `npx playwright install chromium`, `npm run capture:og`, `REQUIRE_DIST_OG=1 npm run check`, `npm run check:visual` (which also runs the demo gate, `npm run check:demos`). PRs upload `og-pngs` artifacts. On push to `main` only: `upload-pages-artifact` (includes captured `og.png`) and `deploy-pages`. `og:image` uses `?v=<short sha>` from `GITHUB_SHA` at build time.

@@ -47,6 +47,18 @@ function reportDpMetrics(canvas: HTMLCanvasElement, state: FlowState, poseFile: 
   canvas.dataset.dtDpPose = poseFile.replace("user-", "").replace(".webp", "");
 }
 
+/** Publishes drawn modal hit rects (canvas CSS px) so scripts/demo-gate can tap the real controls. */
+function reportDpHits(canvas: HTMLCanvasElement, layout: ModalLayout | null) {
+  const ids = ["primary", "secondary", "shameLink", "checkbox"] as const;
+  const hits = layout
+    ? ids.flatMap((id) => {
+        const r = layout[id];
+        return r ? [{ id, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }] : [];
+      })
+    : [];
+  canvas.dataset.dtHits = JSON.stringify(hits);
+}
+
 function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
   const bg = assetByFile(pack, "bg-1-desk.webp");
   if (!bg) return;
@@ -859,6 +871,7 @@ export default function DarkPatternDemo() {
       modalLayoutRef.current = null;
     }
     if (modalLayout) modalLayoutRef.current = modalLayout;
+    reportDpHits(c, modalLayoutRef.current);
 
     const userAsset = assetByFile(pack, poseFile);
     let stageUnion: SpriteBounds | null = null;
@@ -976,12 +989,15 @@ export default function DarkPatternDemo() {
         .dp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
         .dp-actions button { flex: 1 1 auto; padding: 0.55rem 0.85rem; border-radius: 10px; border: 1px solid rgba(192,132,252,0.45); background: rgba(30,27,75,0.88); color: #f5f3ff; cursor: pointer; }
         .dp-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
-        .dp-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #cbd5e1; min-height: 2.6em; max-height: 2.6em; overflow: hidden; }
+        .dp-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #cbd5e1; min-height: 2.9em; max-height: 2.9em; overflow: hidden; }
         .dp-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(192,132,252,0.45); box-shadow: 0 24px 64px rgba(76,29,149,0.35); background: #0f0720; touch-action: none; }
         @media (max-width: 559px) {
           .dp-controls { padding: 0.5rem 0.65rem; }
           .dp-radio { font-size: 0.82rem; }
           .dp-canvas { height: min(58vw, 268px); min-height: 220px; }
+        }
+        @media (max-width: 389px) {
+          .dp-status { min-height: 4.35em; max-height: 4.35em; }
         }
       `}</style>
     </div>

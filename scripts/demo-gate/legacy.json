@@ -1,0 +1,4 @@
+{
+  "_comment": "Demos published before the demo gate existed. They get generic overflow checks and a warning, not interaction hooks. NEVER add a new slug here: write scripts/demo-gate/hooks/<slug>.mjs instead (see AGENTS.md).",
+  "slugs": ["coyote-time", "hitstop", "impact-frame", "cap-theorem"]
+}

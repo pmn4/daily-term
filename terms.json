@@ -456,7 +456,7 @@
     "category": "databases",
     "difficulty": 3,
     "hook": "A range query grows new rows mid-transaction.",
-    "published": false
+    "published": true
   },
   {
     "slug": "optimistic-ui",
@@ -897,6 +897,24 @@
     "category": "devops-cloud",
     "difficulty": 2,
     "hook": "One overloaded dependency trips retries that take down its callers in a chain reaction.",
+    "published": false
+  },
+  {
+    "slug": "lexical-closure",
+    "term": "Lexical Closure",
+    "field": "languages",
+    "category": "programming-languages",
+    "difficulty": 2,
+    "hook": "Inner functions remember outer variables even after the outer call returns.",
+    "published": false
+  },
+  {
+    "slug": "convoy-effect",
+    "term": "Convoy Effect",
+    "field": "os",
+    "category": "operating-systems",
+    "difficulty": 2,
+    "hook": "One slow holder of a lock makes everyone behind them wait in a pile-up.",
     "published": false
   }
 ]

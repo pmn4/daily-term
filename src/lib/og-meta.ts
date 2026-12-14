@@ -36,6 +36,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     titleClass: "eo-title",
   },
+  "phantom-read": {
+    title: "Phantom Read",
+    sub: "The range query grew a row",
+    accent: "#a78bfa",
+    titleClass: "pr-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

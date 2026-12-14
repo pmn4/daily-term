@@ -52,5 +52,14 @@
     "difficulty": 3,
     "title": "Exactly-Once — one side effect per logical event",
     "description": "Retries are inevitable; dedupe keys and idempotent handlers keep charges and rows from doubling."
+  },
+  {
+    "slug": "phantom-read",
+    "term": "Phantom Read",
+    "date": "2026-12-14",
+    "field": "databases",
+    "difficulty": 3,
+    "title": "Phantom Read — when COUNT grows a ghost row",
+    "description": "A second range query in the same transaction sees rows someone else just inserted."
   }
 ]

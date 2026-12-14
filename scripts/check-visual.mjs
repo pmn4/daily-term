@@ -183,6 +183,12 @@ async function primeDemo(page, slug) {
       () => document.querySelector("#dt-demo canvas")?.dataset.dtEoMode === "at-least-once",
       { timeout: CANVAS_TIMEOUT_MS }
     );
+  } else if (slug === "phantom-read") {
+    await waitForDemoCanvas(page);
+    await page.waitForFunction(
+      () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "idle",
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
   }
 }
 
@@ -885,6 +891,82 @@ async function checkExactlyOnceInteractions(page, width, height) {
   );
 }
 
+async function checkPhantomReadInteractions(page, width, height) {
+  const url = new URL("t/phantom-read/", PREVIEW_BASE).href;
+  await page.setViewportSize({ width, height });
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await waitForDemoCanvas(page);
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "idle",
+    { timeout: CANVAS_TIMEOUT_MS }
+  );
+
+  const runBtn = page.getByRole("button", { name: /Run full scenario/i });
+  const stepBtn = page.getByRole("button", { name: /Step scenario/i });
+  try {
+    await runBtn.waitFor({ state: "visible", timeout: 8000 });
+    await stepBtn.waitFor({ state: "visible", timeout: 3000 });
+  } catch {
+    fail(`phantom-read @ ${width}px: scenario buttons not visible`);
+    return;
+  }
+
+  for (let i = 0; i < 5; i++) {
+    await stepBtn.click();
+    await page.waitForTimeout(60);
+  }
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "done",
+    { timeout: 8000 }
+  );
+  let ds = await page.evaluate(() => document.querySelector("#dt-demo canvas")?.dataset ?? {});
+  if (ds.dtPrPhantom !== "1" || ds.dtPrCount1 !== "3" || ds.dtPrCount2 !== "4") {
+    fail(
+      `phantom-read @ ${width}px: READ COMMITTED should phantom (phantom=${ds.dtPrPhantom}, c1=${ds.dtPrCount1}, c2=${ds.dtPrCount2})`
+    );
+  }
+  let status = await page.locator(".pr-status").innerText();
+  if (!/phantom read|phantom row/i.test(status)) {
+    fail(`phantom-read @ ${width}px: status should mention phantom (${status})`);
+  }
+
+  await page.getByRole("radio", { name: /REPEATABLE READ/i }).click();
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "idle",
+    { timeout: 8000 }
+  );
+  for (let i = 0; i < 5; i++) {
+    await stepBtn.click();
+    await page.waitForTimeout(60);
+  }
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "done",
+    { timeout: 8000 }
+  );
+  ds = await page.evaluate(() => document.querySelector("#dt-demo canvas")?.dataset ?? {});
+  if (ds.dtPrPhantom !== "0" || ds.dtPrCount2 !== ds.dtPrCount1) {
+    fail(`phantom-read @ ${width}px: REPEATABLE READ should keep counts equal (c1=${ds.dtPrCount1}, c2=${ds.dtPrCount2})`);
+  }
+
+  await page.getByRole("radio", { name: /SERIALIZABLE/i }).click();
+  for (let i = 0; i < 5; i++) {
+    await stepBtn.click();
+    await page.waitForTimeout(60);
+  }
+  await page.waitForFunction(
+    () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "done",
+    { timeout: 8000 }
+  );
+  ds = await page.evaluate(() => document.querySelector("#dt-demo canvas")?.dataset ?? {});
+  if (ds.dtPrBlocked !== "1" || ds.dtPrFilled !== "3") {
+    fail(`phantom-read @ ${width}px: SERIALIZABLE should block insert (blocked=${ds.dtPrBlocked}, filled=${ds.dtPrFilled})`);
+  }
+  status = await page.locator(".pr-status").innerText();
+  if (!/blocked|serialization|writer blocked/i.test(status)) {
+    fail(`phantom-read @ ${width}px: serializable status should mention block (${status})`);
+  }
+}
+
 async function checkTermFeedbackLink(page, entry) {
   const link = page.locator("#dt-feedback-link");
   if ((await link.count()) === 0) {
@@ -1234,6 +1316,12 @@ async function main() {
     const eoPage = await context.newPage();
     await checkExactlyOnceInteractions(eoPage, w, w === 390 ? 844 : 900);
     await eoPage.close().catch(() => {});
+  }
+
+  for (const w of CHAR_CHECK_WIDTHS) {
+    const prPage = await context.newPage();
+    await checkPhantomReadInteractions(prPage, w, w === 390 ? 844 : 900);
+    await prPage.close().catch(() => {});
   }
 
   const STATUS_OVERFLOW_WIDTHS = [320, 360, 375, 390];

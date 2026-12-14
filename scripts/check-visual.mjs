@@ -931,25 +931,72 @@ async function assertPhantomStatusNotClipped(page, width, label) {
   if (verdict) fail(`phantom-read status clipped @ ${width}px (${label}): ${verdict}`);
 }
 
+async function measurePhantomDemoLayout(page) {
+  return page.evaluate(() => {
+    const status = document.querySelector(".pr-status");
+    const canvas = document.querySelector("#dt-demo canvas");
+    return {
+      statusH: status?.clientHeight ?? 0,
+      statusScroll: status?.scrollHeight ?? 0,
+      canvasTop: canvas?.getBoundingClientRect().top ?? 0,
+      step: document.querySelector("#dt-demo canvas")?.dataset.dtPrStep ?? "",
+    };
+  });
+}
+
 async function checkPhantomReadStatusOverflow(page, width, dpr = 1) {
   const url = new URL("t/phantom-read/", PREVIEW_BASE).href;
-  const height = width <= 360 ? 568 : width >= 1280 ? 900 : 844;
+  const height = width <= 360 ? 568 : 844;
+  await page.setViewportSize({ width, height });
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
   await waitForDemoCanvas(page);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(300);
 
-  await page.getByRole("radio", { name: /READ COMMITTED/i }).click();
-  await assertPhantomStatusNotClipped(page, width, `RC idle dpr${dpr}`);
+  const levels = [
+    ["READ COMMITTED", /READ COMMITTED/i],
+    ["REPEATABLE READ", /REPEATABLE READ/i],
+    ["SERIALIZABLE", /SERIALIZABLE/i],
+  ];
   const stepBtn = page.getByRole("button", { name: /Step scenario/i });
-  for (let i = 0; i < 5; i++) {
-    await stepBtn.click();
-    await page.waitForTimeout(40);
+
+  for (const [name, radio] of levels) {
+    await page.getByRole("radio", { name: radio }).click();
+    await page.waitForFunction(
+      () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "idle",
+      { timeout: 8000 }
+    );
+    await page.getByRole("button", { name: /Reset/i }).click();
+    await page.waitForTimeout(80);
+    const baseline = await measurePhantomDemoLayout(page);
+    if (baseline.statusScroll > baseline.statusH + 2) {
+      fail(
+        `phantom-read status clipped @ ${width}px dpr${dpr} ${name} idle (scroll ${baseline.statusScroll} > ${baseline.statusH})`
+      );
+    }
+    const baseStatusH = baseline.statusH;
+    const baseCanvasTop = baseline.canvasTop;
+
+    for (let i = 0; i < 5; i++) {
+      await stepBtn.click();
+      await page.waitForTimeout(60);
+      const cur = await measurePhantomDemoLayout(page);
+      if (cur.statusH !== baseStatusH) {
+        fail(
+          `phantom-read status height shifted @ ${width}px dpr${dpr} ${name} step=${cur.step} (${baseStatusH}px → ${cur.statusH}px)`
+        );
+      }
+      if (Math.abs(cur.canvasTop - baseCanvasTop) > 1.5) {
+        fail(
+          `phantom-read canvas shifted @ ${width}px dpr${dpr} ${name} step=${cur.step} (top ${baseCanvasTop.toFixed(1)} → ${cur.canvasTop.toFixed(1)})`
+        );
+      }
+      if (cur.statusScroll > cur.statusH + 2) {
+        fail(
+          `phantom-read status clipped @ ${width}px dpr${dpr} ${name} step=${cur.step} (scroll ${cur.statusScroll} > ${cur.statusH})`
+        );
+      }
+    }
   }
-  await page.waitForFunction(
-    () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "done",
-    { timeout: 8000 }
-  );
-  await assertPhantomStatusNotClipped(page, width, `RC done dpr${dpr}`);
 }
 
 async function checkPhantomReadInteractions(page, width, height) {
@@ -1035,7 +1082,7 @@ async function checkPhantomReadInteractions(page, width, height) {
     );
   }
   let status = await page.locator(".pr-status").innerText();
-  if (!/phantom read|phantom row/i.test(status)) {
+  if (!/phantom \(\+1\)|phantom 3/i.test(status)) {
     fail(`phantom-read @ ${width}px: status should mention phantom (${status})`);
   }
 
@@ -1438,7 +1485,7 @@ async function main() {
     await prPage.close().catch(() => {});
   }
 
-  for (const w of [320, 360, 375]) {
+  for (const w of [320, 360, 375, 390, 430]) {
     const narrowPage = await context.newPage();
     await checkPhantomReadStatusOverflow(narrowPage, w, 1);
     await narrowPage.close().catch(() => {});

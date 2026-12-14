@@ -69,9 +69,7 @@ export function derivePhantomStatus(
   if (step === "idle") {
     return `${iso} — Tx A will COUNT pending rows twice; Tx B INSERTs mid-flight.`;
   }
-  if (step === "a-open") {
-    return `${iso} — Tx A BEGIN${level === "repeatable-read" ? " (row snapshots fixed; ANSI still allows phantoms)" : ""}.`;
-  }
+  if (step === "a-open") return `${iso} — Tx A BEGIN.`;
   if (step === "a-count-1" && count1 != null) {
     return `${iso} — Tx A first COUNT → ${count1} pending rows in range.`;
   }
@@ -83,13 +81,7 @@ export function derivePhantomStatus(
   }
   if (step === "a-count-2") {
     if (count2 == null) return `${iso} — Tx A runs second COUNT…`;
-    if (phantom) {
-      const note =
-        level === "repeatable-read"
-          ? " (ANSI allows this; Postgres/InnoDB RR often hide it via MVCC snapshots)."
-          : "";
-      return `${iso} — Tx A second COUNT → ${count2} · phantom row appeared (+1)${note}`;
-    }
+    if (phantom) return `${iso} — Tx A second COUNT → ${count2} · phantom (+1).`;
     if (level === "serializable" && blocked) {
       return `${iso} — Tx B held back; Tx A second COUNT → ${count2} (unchanged).`;
     }
@@ -100,16 +92,15 @@ export function derivePhantomStatus(
     const c2 = count2 != null ? String(count2) : "—";
     if (allowsPhantom(level)) {
       if (phantom) {
-        const note =
-          level === "repeatable-read"
-            ? " Postgres/InnoDB REPEATABLE READ often suppresses phantoms in practice."
-            : "";
-        return `${iso} — done: phantom read (${c1} → ${c2}). SERIALIZABLE is what forbids it.${note}`;
+        if (level === "repeatable-read") {
+          return `${iso} — done: phantom ${c1}→${c2} (ANSI allows; Postgres/InnoDB RR often hides via MVCC).`;
+        }
+        return `${iso} — done: phantom ${c1}→${c2}. Only SERIALIZABLE forbids it.`;
       }
-      return `${iso} — done: second COUNT (${c1} → ${c2}).`;
+      return `${iso} — done: COUNT ${c1}→${c2}.`;
     }
     if (level === "serializable") {
-      return `${iso} — done: conflicting insert prevented (${c1} = ${c2}); engines block (InnoDB) or abort at commit (Postgres SSI).`;
+      return `${iso} — done: insert blocked (${c1}=${c2}); InnoDB blocks, Postgres SSI may abort.`;
     }
     return `${iso} — done.`;
   }
@@ -193,12 +184,16 @@ function drawShelf(
       ctx.fillRect(slot.x - slot.w / 2 + 4, slot.y - slot.h / 2 + 6, slot.w - 8, 3);
     }
     if (isPhantom && phantomFx) {
-      const glow = 0.6 + 0.35 * Math.sin(phantomPulse);
-      ctx.globalAlpha = glow;
-      const scale =
-        (Math.max(slot.w, slot.h) * 1.55) / Math.max(phantomFx.img.width, phantomFx.img.height);
-      drawSprite(ctx, phantomFx.img, phantomFx.meta, slot.x, slot.y - slot.h * 0.05, scale);
-      ctx.globalAlpha = 1;
+      const pulse = 0.5 + 0.5 * Math.sin(phantomPulse);
+      const scale = (slot.h * 1.08) / Math.max(phantomFx.img.width, phantomFx.img.height);
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(slot.x, slot.y, slot.w * 0.42, slot.h * 0.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(34,211,238,${0.12 + 0.18 * pulse})`;
+      ctx.fill();
+      ctx.globalAlpha = 0.82 + 0.15 * pulse;
+      drawSprite(ctx, phantomFx.img, phantomFx.meta, slot.x, slot.y, scale);
+      ctx.restore();
     }
   });
 }
@@ -309,18 +304,24 @@ export default function PhantomReadDemo() {
     hudCount2 != null &&
     hudCount2 > count1;
 
-  const commitStep = useCallback((target: ScenarioStep, iso: IsolationLevel, epoch: number) => {
-    if (epoch !== runEpochRef.current) return;
-    setStep((prev) => {
-      if (stepIndex(target) < stepIndex(prev)) return prev;
-      if (target === "a-count-1") setCount1(BASE_PENDING);
-      if (target === "a-count-2") {
-        const c1 = count1Ref.current ?? BASE_PENDING;
-        setCount2(iso === "serializable" ? c1 : c1 + 1);
-      }
-      return target;
-    });
+  const applyCountsForStep = useCallback((target: ScenarioStep, iso: IsolationLevel) => {
+    if (target === "a-count-1") setCount1(BASE_PENDING);
+    if (target === "a-count-2") {
+      const c1 = count1Ref.current ?? BASE_PENDING;
+      setCount2(iso === "serializable" ? c1 : c1 + 1);
+    }
   }, []);
+
+  const commitStep = useCallback(
+    (target: ScenarioStep, iso: IsolationLevel, epoch: number) => {
+      if (epoch !== runEpochRef.current) return;
+      const prev = stepRef.current;
+      if (stepIndex(target) < stepIndex(prev)) return;
+      applyCountsForStep(target, iso);
+      setStep(target);
+    },
+    [applyCountsForStep]
+  );
 
   const reset = useCallback(() => {
     cancelAutomation();
@@ -331,18 +332,12 @@ export default function PhantomReadDemo() {
 
   const advance = useCallback(() => {
     cancelAutomation();
-    setStep((prev) => {
-      const target = nextStep(prev);
-      if (stepIndex(target) < stepIndex(prev)) return prev;
-      if (target === "a-count-1") setCount1(BASE_PENDING);
-      if (target === "a-count-2") {
-        const c1 = count1Ref.current ?? BASE_PENDING;
-        const iso = levelRef.current;
-        setCount2(iso === "serializable" ? c1 : c1 + 1);
-      }
-      return target;
-    });
-  }, [cancelAutomation]);
+    const prev = stepRef.current;
+    const target = nextStep(prev);
+    if (stepIndex(target) < stepIndex(prev)) return;
+    applyCountsForStep(target, levelRef.current);
+    setStep(target);
+  }, [applyCountsForStep, cancelAutomation]);
 
   const runScenario = useCallback(() => {
     cancelAutomation();
@@ -567,17 +562,14 @@ export default function PhantomReadDemo() {
         .pr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
         .pr-actions button { flex: 1 1 auto; min-height: 44px; padding: 0.55rem 0.85rem; border-radius: 10px; border: 1px solid rgba(167,139,250,0.45); background: rgba(15,23,42,0.85); color: #f5f3ff; cursor: pointer; }
         .pr-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
-        .pr-status { margin: 0; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(2 * 1.45em); }
+        .pr-status { margin: 0; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(3 * 1.45em); }
         .pr-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(167,139,250,0.4); box-shadow: 0 24px 64px rgba(76,29,149,0.28); background: #0c0618; touch-action: manipulation; }
         @media (max-width: 559px) {
           .pr { gap: 0.4rem; }
           .pr-controls { padding: 0.5rem 0.65rem; gap: 0.45rem; }
           .pr-radio { font-size: 0.8rem; }
-          .pr-status { font-size: 0.8rem; min-height: calc(3 * 1.45em); }
+          .pr-status { font-size: 0.8rem; }
           .pr-canvas { height: min(58vw, 268px); min-height: 220px; }
-        }
-        @media (min-width: 390px) and (max-width: 559px) {
-          .pr-status { min-height: calc(2 * 1.45em); }
         }
       `}</style>
     </div>

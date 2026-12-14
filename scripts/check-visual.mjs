@@ -962,7 +962,7 @@ async function checkPhantomReadInteractions(page, width, height) {
     fail(`phantom-read @ ${width}px: SERIALIZABLE should block insert (blocked=${ds.dtPrBlocked}, filled=${ds.dtPrFilled})`);
   }
   status = await page.locator(".pr-status").innerText();
-  if (!/blocked|serialization|writer blocked/i.test(status)) {
+  if (!/blocked|abort|prevented|serialization|SSI/i.test(status)) {
     fail(`phantom-read @ ${width}px: serializable status should mention block (${status})`);
   }
 }

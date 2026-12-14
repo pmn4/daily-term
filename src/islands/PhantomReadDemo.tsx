@@ -61,22 +61,39 @@ export function derivePhantomStatus(
   }
   if (step === "a-open") return `${iso} — Tx A BEGIN · snapshot ${level === "repeatable-read" ? "frozen" : "live"}.`;
   if (step === "a-count-1" && count1 != null) {
-    return `${iso} — Tx A first COUNT → ${count1} pending (range locked in app mind).`;
+    return `${iso} — Tx A first COUNT → ${count1} pending rows in range.`;
   }
   if (step === "b-insert") {
-    if (blocked) return `${iso} — Tx B INSERT blocked (serialization conflict).`;
+    if (blocked) {
+      return `${iso} — Tx B INSERT stopped (locks or SSI would block/abort here).`;
+    }
     return `${iso} — Tx B INSERT adds 1 pending row on the shelf.`;
   }
   if (step === "a-count-2") {
     if (count2 == null) return `${iso} — Tx A runs second COUNT…`;
     if (phantom) return `${iso} — Tx A second COUNT → ${count2} · phantom row appeared (+1).`;
-    if (blocked) return `${iso} — Tx B still blocked; Tx A COUNT → ${count2} (unchanged).`;
-    return `${iso} — Tx A second COUNT → ${count2} (same snapshot).`;
+    if (level === "serializable" && blocked) {
+      return `${iso} — Tx B held back; Tx A second COUNT → ${count2} (unchanged).`;
+    }
+    if (level === "repeatable-read") {
+      return `${iso} — Tx A second COUNT → ${count2} (MVCC snapshot — SQL-92 RR allows phantoms; Postgres/InnoDB hide them).`;
+    }
+    return `${iso} — Tx A second COUNT → ${count2}.`;
   }
   if (step === "done") {
-    if (phantom) return `${iso} — done: phantom read (${count1} → ${count2}). Pick stricter isolation or locking.`;
-    if (blocked) return `${iso} — done: writer blocked on insert; no phantom, higher conflict rate.`;
-    return `${iso} — done: repeatable snapshot hid the new row (${count1} = ${count2}).`;
+    const c1 = count1 != null ? String(count1) : "—";
+    const c2 = count2 != null ? String(count2) : "—";
+    if (level === "read-committed") {
+      if (phantom) return `${iso} — done: phantom read (${c1} → ${c2}). Tighten isolation or range locks.`;
+      return `${iso} — done: second COUNT (${c1} → ${c2}).`;
+    }
+    if (level === "repeatable-read") {
+      return `${iso} — done: counts stayed ${c1} = ${c2} — engine snapshot hid B's insert (not guaranteed by SQL-92 RR alone).`;
+    }
+    if (level === "serializable") {
+      return `${iso} — done: conflicting insert prevented (${c1} = ${c2}); real engines block (InnoDB) or abort at commit (Postgres SSI).`;
+    }
+    return `${iso} — done.`;
   }
   return iso;
 }
@@ -103,17 +120,24 @@ function nextStep(step: ScenarioStep): ScenarioStep {
 }
 
 function shelfLayout(w: number, h: number) {
+  const gap = 6;
+  const panelPad = 8;
   const margin = Math.max(12, w * 0.04);
   const shelfY = h * 0.38;
   const shelfH = h * 0.09;
-  const slotW = (w - margin * 2) / SLOT_COUNT - 6;
+  const innerW = w - margin * 2;
+  const slotW = (innerW - panelPad * 2 - gap * (SLOT_COUNT - 1)) / SLOT_COUNT;
+  const rowW = slotW * SLOT_COUNT + gap * (SLOT_COUNT - 1);
+  const rowLeft = margin + panelPad + (innerW - panelPad * 2 - rowW) / 2;
   const slots = Array.from({ length: SLOT_COUNT }, (_, i) => ({
-    x: margin + i * (slotW + 6) + slotW / 2,
+    x: rowLeft + i * (slotW + gap) + slotW / 2,
     y: shelfY + shelfH / 2,
     w: slotW,
     h: shelfH * 0.82,
   }));
-  return { shelfY, shelfH, slots, floorY: h * 0.9 };
+  const panelLeft = rowLeft - panelPad;
+  const panelW = rowW + panelPad * 2;
+  return { shelfY, shelfH, slots, panelLeft, panelW, floorY: h * 0.9 };
 }
 
 function drawShelf(
@@ -125,10 +149,10 @@ function drawShelf(
   phantomPulse: number,
   pack: ArtPack | null
 ) {
-  const { shelfY, shelfH, slots } = shelfLayout(w, h);
+  const { shelfY, shelfH, slots, panelLeft, panelW } = shelfLayout(w, h);
   ctx.fillStyle = "rgba(15,23,42,0.55)";
   ctx.beginPath();
-  ctx.roundRect(slots[0].x - slots[0].w / 2 - 8, shelfY - 6, w * 0.92, shelfH + 20, 8);
+  ctx.roundRect(panelLeft, shelfY - 6, panelW, shelfH + 20, 8);
   ctx.fill();
   ctx.strokeStyle = "rgba(167,139,250,0.35)";
   ctx.lineWidth = 2;
@@ -212,6 +236,14 @@ export default function PhantomReadDemo() {
   const [count2, setCount2] = useState<number | null>(null);
   const count1Ref = useRef<number | null>(null);
   const count2Ref = useRef<number | null>(null);
+  const runTimersRef = useRef<number[]>([]);
+  const runGenRef = useRef(0);
+
+  const clearRunTimers = useCallback(() => {
+    for (const id of runTimersRef.current) window.clearTimeout(id);
+    runTimersRef.current = [];
+    runGenRef.current += 1;
+  }, []);
 
   useEffect(() => {
     levelRef.current = level;
@@ -252,10 +284,11 @@ export default function PhantomReadDemo() {
     count2 > count1;
 
   const reset = useCallback(() => {
+    clearRunTimers();
     setStep("idle");
     setCount1(null);
     setCount2(null);
-  }, []);
+  }, [clearRunTimers]);
 
   const applyStepEffects = useCallback((s: ScenarioStep, iso: IsolationLevel) => {
     if (s === "a-count-1") {
@@ -280,18 +313,24 @@ export default function PhantomReadDemo() {
   }, [applyStepEffects]);
 
   const runScenario = useCallback(() => {
+    clearRunTimers();
+    const gen = runGenRef.current;
     setStep("idle");
     setCount1(null);
     setCount2(null);
     const sequence: ScenarioStep[] = ["a-open", "a-count-1", "b-insert", "a-count-2", "done"];
     const gap = reduced ? 140 : 820;
     sequence.forEach((s, i) => {
-      window.setTimeout(() => {
+      const id = window.setTimeout(() => {
+        if (gen !== runGenRef.current) return;
         setStep(s);
         applyStepEffects(s, levelRef.current);
       }, gap * (i + 1));
+      runTimersRef.current.push(id);
     });
-  }, [applyStepEffects, reduced]);
+  }, [applyStepEffects, clearRunTimers, reduced]);
+
+  useEffect(() => () => clearRunTimers(), [clearRunTimers]);
 
   useEffect(() => {
     let cancelled = false;
@@ -364,9 +403,11 @@ export default function PhantomReadDemo() {
 
     if (insertBlocked) {
       const lock = assetByFile(pack, "fx-serial-lock.webp");
-      if (lock) {
-        const ls = (h * 0.18) / lock.img.height;
-        drawSprite(ctx, lock.img, lock.meta, bX, h * 0.52, ls);
+      const { slots: lockSlots } = shelfLayout(w, h);
+      const emptySlot = lockSlots[BASE_PENDING];
+      if (lock && emptySlot) {
+        const ls = (emptySlot.h * 1.35) / lock.img.height;
+        drawSprite(ctx, lock.img, lock.meta, emptySlot.x, emptySlot.y - emptySlot.h * 0.55, ls);
       }
     }
 
@@ -459,7 +500,7 @@ export default function PhantomReadDemo() {
                 reset();
               }}
             />
-            REPEATABLE READ — snapshot hides new rows (no phantom)
+            REPEATABLE READ — Postgres/InnoDB snapshot (phantom-free in practice)
           </label>
           <label className="pr-radio">
             <input
@@ -471,7 +512,7 @@ export default function PhantomReadDemo() {
                 reset();
               }}
             />
-            SERIALIZABLE — blocks conflicting insert
+            SERIALIZABLE — conflicting insert blocked or aborted (engine-dependent)
           </label>
         </fieldset>
         <div className="pr-actions">

@@ -900,12 +900,12 @@
     "published": false
   },
   {
-    "slug": "lexical-closure",
-    "term": "Lexical Closure",
-    "field": "languages",
-    "category": "programming-languages",
+    "slug": "simpsons-paradox",
+    "term": "Simpson's Paradox",
+    "field": "algorithms",
+    "category": "theory",
     "difficulty": 2,
-    "hook": "Inner functions remember outer variables even after the outer call returns.",
+    "hook": "A metric improves overall but worsens inside every subgroup you slice by.",
     "published": false
   },
   {

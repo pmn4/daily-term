@@ -473,6 +473,7 @@ const PRUNED_SLUGS = new Set([
   "base",
   "frame-data",
   "closure",
+  "lexical-closure",
   "skeuomorphism",
   "two-phase-commit",
   "peephole-optimization",

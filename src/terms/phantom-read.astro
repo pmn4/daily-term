@@ -50,9 +50,10 @@ const { entry, prev, next } = Astro.props;
       <section id="dt-origin" class="panel">
         <h2>Origin</h2>
         <p>
-          SQL-92 isolation levels formalized the anomaly: READ COMMITTED allows phantoms; REPEATABLE READ and SERIALIZABLE
-          were defined precisely to prevent them (with database-specific nuance — MySQL/InnoDB repeatable read uses MVCC
-          snapshots; PostgreSQL serializable uses SSI).
+          SQL-92 named the anomaly: READ COMMITTED allows phantoms. REPEATABLE READ only promises row versions won't
+          change — the standard still permits phantoms. Only SERIALIZABLE is defined to forbid them. Postgres and MySQL
+          InnoDB often hide phantoms at REPEATABLE READ anyway via MVCC snapshots; Postgres SERIALIZABLE uses SSI and may
+          abort a transaction at commit instead of blocking.
         </p>
       </section>
       <section id="dt-example" class="panel">
@@ -67,7 +68,8 @@ const { entry, prev, next } = Astro.props;
       <section id="dt-why" class="panel">
         <h2>Why it matters today</h2>
         <p>
-          ORMs default to READ COMMITTED; long “unit of work” methods still hold DB transactions open across awaits. Phantom
+          Session defaults come from the database (Postgres READ COMMITTED, MySQL InnoDB REPEATABLE READ) — your driver/ORM
+          usually inherits that. Long “unit of work” methods still hold transactions open across awaits. Phantom
           reads break idempotent batching, double-apply safeguards, and any logic that assumes “rows I counted are the rows
           I’ll process.” Fix with shorter transactions, key-range locks, materialized counts, or an isolation bump — not hope.
         </p>

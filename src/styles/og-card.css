@@ -59,6 +59,8 @@ html.og-card-doc body {
 }
 
 .og-card__sub {
+  /* balance line lengths so a wrapped subtitle never leaves one word alone on the last line */
+  text-wrap: balance;
   margin: 0;
   font-family: var(--og-font);
   font-size: 1.75rem;

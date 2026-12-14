@@ -1,0 +1,128 @@
+{
+  "slug": "phantom-read",
+  "style": "art-deco archive reading room; cel-shaded curator clerks, teal violet",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 424584,
+  "assets": [
+    {
+      "file": "bg-1-archive.webp",
+      "role": "bg-layer-1",
+      "width": 1216,
+      "height": 684,
+      "bytes": 135486,
+      "parallax": 0.0,
+      "notes": "opaque reading room; floor near y=0.88"
+    },
+    {
+      "file": "curator-a-idle.webp",
+      "role": "sprite:idle",
+      "width": 253,
+      "height": 463,
+      "bytes": 18738,
+      "anchor": {
+        "x": 74,
+        "y": 457
+      },
+      "set": "curator-a"
+    },
+    {
+      "file": "curator-a-count.webp",
+      "role": "sprite:count",
+      "width": 253,
+      "height": 463,
+      "bytes": 19226,
+      "anchor": {
+        "x": 74,
+        "y": 457
+      },
+      "set": "curator-a"
+    },
+    {
+      "file": "curator-a-shock.webp",
+      "role": "sprite:shock",
+      "width": 253,
+      "height": 463,
+      "bytes": 20778,
+      "anchor": {
+        "x": 74,
+        "y": 457
+      },
+      "set": "curator-a"
+    },
+    {
+      "file": "curator-b-carry.webp",
+      "role": "sprite:carry",
+      "width": 361,
+      "height": 461,
+      "bytes": 19506,
+      "anchor": {
+        "x": 92,
+        "y": 455
+      },
+      "set": "curator-b"
+    },
+    {
+      "file": "curator-b-insert.webp",
+      "role": "sprite:insert",
+      "width": 361,
+      "height": 461,
+      "bytes": 21652,
+      "anchor": {
+        "x": 92,
+        "y": 455
+      },
+      "set": "curator-b"
+    },
+    {
+      "file": "fx-phantom-card.webp",
+      "role": "fx",
+      "width": 186,
+      "height": 211,
+      "bytes": 7160,
+      "anchor": {
+        "x": 93,
+        "y": 105
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-serial-lock.webp",
+      "role": "fx",
+      "width": 272,
+      "height": 252,
+      "bytes": 16970,
+      "anchor": {
+        "x": 136,
+        "y": 126
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-warn.webp",
+      "role": "fx",
+      "width": 230,
+      "height": 198,
+      "bytes": 15172,
+      "anchor": {
+        "x": 115,
+        "y": 99
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 61154,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 88742
+    }
+  ]
+}

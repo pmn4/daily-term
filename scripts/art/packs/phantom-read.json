@@ -1,0 +1,58 @@
+{
+  "slug": "phantom-read",
+  "style": "art-deco archive reading room; cel-shaded curator clerks, teal violet",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-archive",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.95,
+      "notes": "opaque reading room; floor near y=0.88"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-curator-a.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 22,
+      "minIsland": 120,
+      "scale": 0.72,
+      "set": "curator-a",
+      "prefix": "curator-a-",
+      "poses": ["idle", "count", "shock"]
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-curator-b.jpg",
+      "key": "magenta",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 16,
+      "minIsland": 80,
+      "scale": 0.72,
+      "set": "curator-b",
+      "prefix": "curator-b-",
+      "poses": ["carry", "insert"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.8,
+      "names": ["fx-phantom-card", "fx-serial-lock", "fx-warn"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.62,
+      "focusY": 0.5
+    }
+  ]
+}

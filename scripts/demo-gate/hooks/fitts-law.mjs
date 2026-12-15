@@ -29,14 +29,14 @@ export default {
 
     await ctx.tap(run);
     await ctx.waitData((d) => d.dtFlPhase === "hit" && d.dtFlInFlight === "0", "cramped trial finished");
-    ctx.expectStatusClause({ strip: /ID|est\.|ms/g, match: /Slow path|tiny/i, what: "the slow cramped outcome" });
+    await ctx.expectStatusClause({ strip: /ID|est\.|ms/g, match: /Slow path|tiny/i, what: "the slow cramped outcome" });
 
     await ctx.tap(fitts);
     await ctx.waitData((d) => d.dtFlMode === "fitts" && d.dtFlPhase === "idle", "fitts mode idle");
     const fittsId = Number((await ctx.data()).dtFlId);
     await ctx.tap(run);
     await ctx.waitData((d) => d.dtFlPhase === "hit", "fitts trial hit");
-    ctx.expectStatusClause({ strip: /ID|est\.|ms/g, match: /thumb zone|Fast tap/i, what: "the fast fitts outcome" });
+    await ctx.expectStatusClause({ strip: /ID|est\.|ms/g, match: /thumb zone|Fast tap/i, what: "the fast fitts outcome" });
 
     await ctx.tap(cramped);
     await ctx.waitData((d) => d.dtFlMode === "cramped" && d.dtFlPhase === "idle", "back to cramped");

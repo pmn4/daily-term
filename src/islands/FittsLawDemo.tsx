@@ -30,6 +30,7 @@ export function estimateMs(index: number) {
 type TargetRect = { x: number; y: number; w: number; h: number; cx: number; cy: number };
 
 type SceneLayout = {
+  mode: FlLayoutMode;
   start: { x: number; y: number };
   target: TargetRect;
   panel: { x: number; y: number; w: number; h: number };
@@ -41,26 +42,30 @@ type SceneLayout = {
 };
 
 function layoutScene(ww: number, hh: number, mode: FlLayoutMode): SceneLayout {
-  const panelW = Math.min(ww * 0.52, 280);
-  const panelH = Math.min(hh * 0.58, 220);
-  const panelX = ww * 0.46;
-  const panelY = hh * 0.14;
-  const start = { x: panelX + panelW * 0.22, y: panelY + panelH * 0.78 };
+  const panelW = Math.min(ww * 0.5, 268);
+  const panelH = Math.min(hh * 0.56, 210);
+  const panelX = Math.max(ww * 0.4, Math.min(ww * 0.46, ww - panelW - 10));
+  const panelY = hh * 0.16;
+  const headerH = 34;
+  const start = { x: panelX + panelW * 0.24, y: panelY + panelH * 0.82 };
+  const closeSize = Math.max(20, Math.min(26, ww * 0.052));
   const cramped: TargetRect = {
-    w: Math.max(22, ww * 0.06),
-    h: Math.max(22, ww * 0.06),
-    x: panelX + panelW - Math.max(22, ww * 0.06) - 8,
-    y: panelY + 10,
+    w: closeSize,
+    h: closeSize,
+    x: panelX + panelW - closeSize - 10,
+    y: panelY + 8 + (headerH - closeSize) / 2,
     cx: 0,
     cy: 0,
   };
   cramped.cx = cramped.x + cramped.w / 2;
   cramped.cy = cramped.y + cramped.h / 2;
+  const saveW = Math.max(58, Math.min(ww * 0.17, 92));
+  const saveH = Math.max(40, Math.min(ww * 0.1, 48));
   const fitts: TargetRect = {
-    w: Math.max(56, ww * 0.16),
-    h: Math.max(44, ww * 0.11),
-    x: start.x - Math.max(56, ww * 0.16) * 0.35,
-    y: start.y - Math.max(44, ww * 0.11) - 12,
+    w: saveW,
+    h: saveH,
+    x: start.x - saveW * 0.42,
+    y: start.y - saveH - 14,
     cx: 0,
     cy: 0,
   };
@@ -70,12 +75,13 @@ function layoutScene(ww: number, hh: number, mode: FlLayoutMode): SceneLayout {
   const dist = Math.hypot(target.cx - start.x, target.cy - start.y);
   const id = fittsIndex(dist, target.w);
   return {
+    mode,
     start,
     target,
     panel: { x: panelX, y: panelY, w: panelW, h: panelH },
-    charX: ww * 0.12,
+    charX: ww * 0.1,
     charFloor: hh * 0.92,
-    charScale: Math.min(0.95, (hh * 0.42) / 244),
+    charScale: Math.min(0.92, (hh * 0.4) / 244),
     id,
     estMs: estimateMs(id),
   };
@@ -101,9 +107,44 @@ export function deriveFlStatus(
 }
 
 function poseFor(phase: "idle" | "moving" | "hit", mode: FlLayoutMode): string {
-  if (phase === "hit") return mode === "cramped" ? "user-reach.webp" : "user-relieved.webp";
+  if (phase === "hit") return "user-tap.webp";
   if (phase === "moving") return mode === "cramped" ? "user-reach.webp" : "user-tap.webp";
   return "user-calm.webp";
+}
+
+/** Pointer hotspot as a fraction of sprite pixels (top-left of arrow). */
+const POINTER_TIP = { x: 0.2, y: 0.14 };
+
+function drawPointerAtTip(
+  ctx: CanvasRenderingContext2D,
+  pack: ArtPack,
+  tipX: number,
+  tipY: number,
+  scale: number
+) {
+  const asset = assetByFile(pack, "fx-cursor.webp");
+  if (!asset) return;
+  const { img, meta } = asset;
+  const ax = meta.anchor?.x ?? img.width / 2;
+  const ay = meta.anchor?.y ?? img.height / 2;
+  const tpx = img.width * POINTER_TIP.x;
+  const tpy = img.height * POINTER_TIP.y;
+  const anchorX = tipX + (ax - tpx) * scale;
+  const anchorY = tipY + (ay - tpy) * scale;
+  drawSprite(ctx, img, meta, anchorX, anchorY, scale);
+}
+
+function tapRingScale(target: TargetRect) {
+  const diam = Math.max(target.w, target.h) + 10;
+  return Math.min(0.28, diam / 192);
+}
+
+function clampRingCenter(cx: number, cy: number, scale: number, ww: number, hh: number) {
+  const r = 96 * scale;
+  return {
+    x: Math.min(ww - r - 4, Math.max(r + 4, cx)),
+    y: Math.min(hh - r - 4, Math.max(r + 4, cy)),
+  };
 }
 
 function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
@@ -115,32 +156,125 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, 
   ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
 }
 
-function drawPanel(ctx: CanvasRenderingContext2D, layout: SceneLayout) {
-  const { panel, target, mode } = layout;
-  ctx.fillStyle = "rgba(15,23,42,0.72)";
-  ctx.strokeStyle = "rgba(45,212,191,0.45)";
-  ctx.lineWidth = 2;
-  roundRect(ctx, panel.x, panel.y, panel.w, panel.h, 14);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "rgba(148,163,184,0.35)";
-  for (let i = 0; i < 3; i++) {
-    const barW = panel.w * (0.35 + i * 0.12);
-    roundRect(ctx, panel.x + 14, panel.y + 38 + i * 22, barW, 10, 4);
-    ctx.fill();
+function fitLabelFont(ctx: CanvasRenderingContext2D, label: string, maxW: number, maxH: number) {
+  let size = Math.min(maxH * 0.42, maxW * 0.22);
+  size = Math.max(9, size);
+  ctx.font = `700 ${size}px system-ui,sans-serif`;
+  while (size > 8 && ctx.measureText(label).width > maxW * 0.85) {
+    size -= 1;
+    ctx.font = `700 ${size}px system-ui,sans-serif`;
   }
-  const label = mode === "cramped" ? "×" : "Save";
-  ctx.fillStyle = mode === "cramped" ? "rgba(248,113,113,0.92)" : "rgba(45,212,191,0.95)";
-  roundRect(ctx, target.x, target.y, target.w, target.h, mode === "cramped" ? 6 : 12);
+}
+
+function drawTargetControl(ctx: CanvasRenderingContext2D, layout: SceneLayout) {
+  const { target, mode } = layout;
+  const isClose = mode === "cramped";
+  const label = isClose ? "×" : "Save";
+  ctx.fillStyle = isClose ? "rgba(251,113,133,0.95)" : "rgba(45,212,191,0.96)";
+  roundRect(ctx, target.x, target.y, target.w, target.h, isClose ? 6 : 11);
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.65)";
+  ctx.strokeStyle = isClose ? "rgba(127,29,29,0.55)" : "rgba(13,94,88,0.65)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  ctx.fillStyle = "#0f172a";
-  ctx.font = `700 ${Math.max(12, target.h * 0.42)}px system-ui,sans-serif`;
+  ctx.fillStyle = isClose ? "#fff7f7" : "#042f2e";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(label, target.cx, target.cy + 1);
+  if (isClose) {
+    ctx.font = `700 ${Math.min(target.w * 0.75, target.h * 0.75)}px system-ui,sans-serif`;
+    ctx.fillText(label, target.cx, target.cy + 1);
+  } else {
+    fitLabelFont(ctx, label, target.w, target.h);
+    ctx.fillText(label, target.cx, target.cy + 1);
+  }
+}
+
+function drawPanel(ctx: CanvasRenderingContext2D, layout: SceneLayout) {
+  const { panel, mode } = layout;
+  const px = panel.x;
+  const py = panel.y;
+  const pw = panel.w;
+  const ph = panel.h;
+  const r = 18;
+
+  ctx.fillStyle = "#0b1220";
+  roundRect(ctx, px - 3, py - 3, pw + 6, ph + 6, r + 4);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(148,163,184,0.35)";
+  ctx.lineWidth = 2;
+  roundRect(ctx, px - 3, py - 3, pw + 6, ph + 6, r + 4);
+  ctx.stroke();
+
+  const screenGrad = ctx.createLinearGradient(px, py, px, py + ph);
+  screenGrad.addColorStop(0, "#1e293b");
+  screenGrad.addColorStop(1, "#0f172a");
+  ctx.fillStyle = screenGrad;
+  roundRect(ctx, px, py, pw, ph, r);
+  ctx.fill();
+
+  const barH = 32;
+  ctx.fillStyle = "rgba(15,23,42,0.9)";
+  roundRect(ctx, px, py, pw, barH, r);
+  ctx.fill();
+  ctx.fillRect(px, py + barH - r, pw, r);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.beginPath();
+  ctx.arc(px + 16, py + 16, 3, 0, Math.PI * 2);
+  ctx.arc(px + 26, py + 16, 3, 0, Math.PI * 2);
+  ctx.arc(px + 36, py + 16, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(45,212,191,0.85)";
+  roundRect(ctx, px + pw - 48, py + 10, 32, 6, 3);
+  ctx.fill();
+
+  const headerH = 34;
+  ctx.strokeStyle = "rgba(51,65,85,0.9)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(px + 10, py + barH + headerH);
+  ctx.lineTo(px + pw - 10, py + barH + headerH);
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(148,163,184,0.55)";
+  ctx.beginPath();
+  ctx.moveTo(px + 14, py + barH + 14);
+  ctx.lineTo(px + 22, py + barH + 22);
+  ctx.lineTo(px + 14, py + barH + 22);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "600 12px system-ui,sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Edit draft", px + 28, py + barH + 17);
+
+  const rowsTop = py + barH + headerH + 12;
+  for (let i = 0; i < 3; i++) {
+    const ry = rowsTop + i * 36;
+    ctx.fillStyle = "rgba(30,41,59,0.85)";
+    roundRect(ctx, px + 12, ry, pw - 24, 28, 8);
+    ctx.fill();
+    ctx.fillStyle = mode === "fitts" && i === 1 ? "rgba(45,212,191,0.35)" : "rgba(251,146,60,0.32)";
+    roundRect(ctx, px + 18, ry + 7, 14, 14, 4);
+    ctx.fill();
+    ctx.fillStyle = "rgba(203,213,225,0.7)";
+    roundRect(ctx, px + 40, ry + 10, pw * (0.45 - i * 0.05), 8, 4);
+    ctx.fill();
+  }
+
+  drawTargetControl(ctx, layout);
+
+  if (mode === "fitts") {
+    ctx.fillStyle = "rgba(45,212,191,0.12)";
+    roundRect(ctx, px + 10, py + ph - 34, pw - 20, 24, 8);
+    ctx.fill();
+    ctx.fillStyle = "rgba(94,234,212,0.75)";
+    ctx.font = "500 10px system-ui,sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("Thumb reach zone", px + 18, py + ph - 22);
+  }
 }
 
 function roundRect(
@@ -149,9 +283,9 @@ function roundRect(
   y: number,
   w: number,
   h: number,
-  r: number
+  radius: number
 ) {
-  const rr = Math.min(r, w / 2, h / 2);
+  const rr = Math.min(radius, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + rr, y);
   ctx.arcTo(x + w, y, x + w, y + h, rr);
@@ -174,7 +308,15 @@ function publishData(
   if (layout) {
     canvas.dataset.dtFlId = String(Math.round(layout.id * 100));
     canvas.dataset.dtFlEstMs = String(layout.estMs);
-    const hits = [{ id: "target", x: Math.round(layout.target.x), y: Math.round(layout.target.y), w: Math.round(layout.target.w), h: Math.round(layout.target.h) }];
+    const hits = [
+      {
+        id: "target",
+        x: Math.round(layout.target.x),
+        y: Math.round(layout.target.y),
+        w: Math.round(layout.target.w),
+        h: Math.round(layout.target.h),
+      },
+    ];
     canvas.dataset.dtHits = JSON.stringify(hits);
   }
 }
@@ -247,6 +389,8 @@ export default function FittsLawDemo() {
     sim.current.phase = "hit";
     sim.current.inFlight = false;
     sim.current.pulse = 1;
+    sim.current.cursor.x = layoutRef.current?.target.cx ?? sim.current.cursor.x;
+    sim.current.cursor.y = layoutRef.current?.target.cy ?? sim.current.cursor.y;
     setPhase("hit");
     syncStatus(sim.current.mode, "hit", false);
   }, [syncStatus]);
@@ -289,35 +433,31 @@ export default function FittsLawDemo() {
       const arc = assetByFile(pack, "fx-path-arc.webp");
       if (arc) {
         const t = sim.current.moveT / sim.current.moveDur;
-        const alpha = 0.35 + 0.25 * Math.sin(t * Math.PI);
+        const alpha = 0.32 + 0.22 * Math.sin(t * Math.PI);
         ctx.globalAlpha = alpha;
         drawSprite(
           ctx,
           arc.img,
           arc.meta,
           (layout.start.x + layout.target.cx) / 2,
-          (layout.start.y + layout.target.cy) / 2 - 20,
-          0.55
+          (layout.start.y + layout.target.cy) / 2 - 16,
+          Math.min(0.42, ww / 680)
         );
         ctx.globalAlpha = 1;
       }
     }
-    const cursorFx = assetByFile(pack, "fx-cursor.webp");
-    if (cursorFx) {
-      drawSprite(ctx, cursorFx.img, cursorFx.meta, sim.current.cursor.x, sim.current.cursor.y, 0.38);
-    }
+    const pointerScale = 0.2;
+    const tipX = sim.current.phase === "hit" ? layout.target.cx : sim.current.cursor.x;
+    const tipY = sim.current.phase === "hit" ? layout.target.cy : sim.current.cursor.y;
+    drawPointerAtTip(ctx, pack, tipX, tipY, pointerScale);
+
     if (sim.current.pulse > 0.02) {
       const ring = assetByFile(pack, "fx-tap-ring.webp");
       if (ring) {
-        ctx.globalAlpha = sim.current.pulse;
-        drawSprite(
-          ctx,
-          ring.img,
-          ring.meta,
-          layout.target.cx,
-          layout.target.cy,
-          0.35 + (1 - sim.current.pulse) * 0.2
-        );
+        const rs = tapRingScale(layout.target) * (0.85 + (1 - sim.current.pulse) * 0.15);
+        const center = clampRingCenter(layout.target.cx, layout.target.cy, rs, ww, hh);
+        ctx.globalAlpha = sim.current.pulse * 0.9;
+        drawSprite(ctx, ring.img, ring.meta, center.x, center.y, rs);
         ctx.globalAlpha = 1;
       }
     }

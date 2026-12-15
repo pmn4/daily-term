@@ -2,7 +2,7 @@
   "slug": "fitts-law",
   "style": "editorial flat UX illustration, teal and coral accents",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 171359,
+  "totalBytes": 190317,
   "assets": [
     {
       "file": "bg-1-desk.webp",
@@ -16,48 +16,48 @@
     {
       "file": "user-calm.webp",
       "role": "sprite:calm",
-      "width": 296,
-      "height": 244,
-      "bytes": 9102,
+      "width": 227,
+      "height": 238,
+      "bytes": 15424,
       "anchor": {
-        "x": 100,
-        "y": 238
+        "x": 105,
+        "y": 232
       },
       "set": "user"
     },
     {
       "file": "user-reach.webp",
       "role": "sprite:reach",
-      "width": 296,
-      "height": 244,
-      "bytes": 11986,
+      "width": 227,
+      "height": 238,
+      "bytes": 16290,
       "anchor": {
-        "x": 100,
-        "y": 238
+        "x": 105,
+        "y": 232
       },
       "set": "user"
     },
     {
       "file": "user-tap.webp",
       "role": "sprite:tap",
-      "width": 296,
-      "height": 244,
-      "bytes": 11974,
+      "width": 227,
+      "height": 238,
+      "bytes": 15700,
       "anchor": {
-        "x": 100,
-        "y": 238
+        "x": 105,
+        "y": 232
       },
       "set": "user"
     },
     {
       "file": "user-relieved.webp",
       "role": "sprite:relieved",
-      "width": 296,
-      "height": 244,
-      "bytes": 10612,
+      "width": 227,
+      "height": 238,
+      "bytes": 15218,
       "anchor": {
-        "x": 100,
-        "y": 238
+        "x": 105,
+        "y": 232
       },
       "set": "user"
     },

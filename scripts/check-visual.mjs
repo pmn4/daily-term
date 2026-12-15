@@ -20,7 +20,15 @@ const PREVIEW_PORT = Number(process.env.PREVIEW_PORT ?? "4321");
 const PREVIEW_BASE = process.env.PREVIEW_URL ?? `http://${PREVIEW_HOST}:${PREVIEW_PORT}/daily-term/`;
 const MANAGE_PREVIEW = process.env.SKIP_PREVIEW !== "1";
 
-const SCRIPT_BUDGET_MS = 3 * 60 * 1000 + 30_000;
+/** CI wall time scales ~linearly with manifest size; keep ≥40% headroom (see pages.yml). */
+const VISUAL_BUDGET_BASE_MS = 52_000;
+const VISUAL_BUDGET_PER_PAGE_MS = 22_000;
+const VISUAL_BUDGET_HEADROOM = 1.4;
+const SCRIPT_BUDGET_MS = Math.ceil(
+  (VISUAL_BUDGET_BASE_MS + manifest.length * VISUAL_BUDGET_PER_PAGE_MS) * VISUAL_BUDGET_HEADROOM
+);
+const VISUAL_PAGE_WORKERS = Math.min(4, Math.max(1, Number(process.env.VISUAL_PAGE_WORKERS ?? "4")));
+
 const PREVIEW_READY_MS = 45_000;
 const PAGE_TIMEOUT_MS = 25_000;
 const CANVAS_TIMEOUT_MS = 18_000;
@@ -122,11 +130,28 @@ function cleanup(exitCode = errors.length ? 1 : 0) {
   process.exit(exitCode);
 }
 
+console.log(
+  `check:visual budget ${(SCRIPT_BUDGET_MS / 1000).toFixed(0)}s (${manifest.length} pages, headroom ${VISUAL_BUDGET_HEADROOM}x)`
+);
 let budgetTimer = setTimeout(() => {
   fail(`check:visual exceeded ${SCRIPT_BUDGET_MS / 1000}s budget`);
   cleanup(1);
 }, SCRIPT_BUDGET_MS);
 budgetTimer.unref?.();
+
+/** Run async jobs with a fixed worker count (shared BrowserContext, one Page per job). */
+async function runPool(workers, jobs) {
+  if (!jobs.length) return;
+  let next = 0;
+  async function worker() {
+    for (;;) {
+      const i = next++;
+      if (i >= jobs.length) return;
+      await jobs[i]();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(workers, jobs.length) }, () => worker()));
+}
 
 async function waitForDemoCanvas(page) {
   await page.locator("#dt-demo").scrollIntoViewIfNeeded({ timeout: CANVAS_TIMEOUT_MS });
@@ -1386,7 +1411,45 @@ async function checkPage(page, slug, width, height) {
   }
 }
 
+async function withPage(context, fn) {
+  const page = await context.newPage();
+  try {
+    await fn(page);
+  } finally {
+    await page.close().catch(() => {});
+  }
+}
+
+/** Every layout/assertion gate that runs once per manifest entry (all slugs). */
+async function checkManifestEntry(context, entry) {
+  for (const w of MOBILE_WIDTHS) {
+    await withPage(context, (page) => checkPage(page, entry.slug, w, 844));
+  }
+  for (const w of DESKTOP_WIDTHS) {
+    await withPage(context, (page) => checkPage(page, entry.slug, w, 900));
+  }
+  for (const w of CHAR_CHECK_WIDTHS) {
+    await withPage(context, (page) => checkDemoCharacter(page, entry.slug, w, w === 390 ? 844 : 900));
+  }
+  for (const w of CHAR_CHECK_WIDTHS) {
+    await withPage(context, (page) => checkTermH1Font(page, entry.slug, w));
+  }
+  await withPage(context, async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(new URL(`t/${entry.slug}/`, PREVIEW_BASE).href, {
+      waitUntil: "domcontentloaded",
+      timeout: PAGE_TIMEOUT_MS,
+    });
+    await checkTermFeedbackLink(page, entry);
+  });
+  await withPage(context, (page) => checkShareMobileNoOverlap(page, entry.slug));
+  await withPage(context, (page) => checkNavSingleRow360(page, entry.slug));
+  await withPage(context, (page) => checkOgCardPage(page, entry.slug));
+}
+
 async function main() {
+  const visualStarted = Date.now();
+
   if (MANAGE_PREVIEW) {
     await assertPortFree(PREVIEW_HOST, PREVIEW_PORT);
     previewProc = startPreview();
@@ -1401,139 +1464,95 @@ async function main() {
   });
   context.setDefaultTimeout(PAGE_TIMEOUT_MS);
 
-  for (const entry of manifest) {
-    for (const w of MOBILE_WIDTHS) {
-      const page = await context.newPage();
-      await checkPage(page, entry.slug, w, 844);
-      await page.close().catch(() => {});
-    }
-    for (const w of DESKTOP_WIDTHS) {
-      const page = await context.newPage();
-      await checkPage(page, entry.slug, w, 900);
-      await page.close().catch(() => {});
-    }
-    for (const w of CHAR_CHECK_WIDTHS) {
-      const page = await context.newPage();
-      await checkDemoCharacter(page, entry.slug, w, w === 390 ? 844 : 900);
-      await page.close().catch(() => {});
-    }
-    for (const w of CHAR_CHECK_WIDTHS) {
-      const page = await context.newPage();
-      await checkTermH1Font(page, entry.slug, w);
-      await page.close().catch(() => {});
-    }
-    {
-      const page = await context.newPage();
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto(new URL(`t/${entry.slug}/`, PREVIEW_BASE).href, {
-        waitUntil: "domcontentloaded",
-        timeout: PAGE_TIMEOUT_MS,
-      });
-      await checkTermFeedbackLink(page, entry);
-      await page.close().catch(() => {});
-    }
-    {
-      const page = await context.newPage();
-      await checkShareMobileNoOverlap(page, entry.slug);
-      await page.close().catch(() => {});
-    }
-    {
-      const page = await context.newPage();
-      await checkNavSingleRow360(page, entry.slug);
-      await page.close().catch(() => {});
-    }
-    {
-      const page = await context.newPage();
-      await checkOgCardPage(page, entry.slug);
-      await page.close().catch(() => {});
-    }
-  }
+  const slugsChecked = manifest.map((e) => e.slug);
+  console.log(
+    `check:visual running ${manifest.length} manifest pages (${slugsChecked.join(", ")}) with ${VISUAL_PAGE_WORKERS} workers`
+  );
 
+  await runPool(
+    VISUAL_PAGE_WORKERS,
+    manifest.map((entry) => () => checkManifestEntry(context, entry))
+  );
+
+  const slugInteractionJobs = [];
   for (const w of CHAR_CHECK_WIDTHS) {
-    const page = await context.newPage();
-    await checkCoyoteIdleHeight(page, w, w === 390 ? 844 : 900);
-    await page.close().catch(() => {});
-
-    const jump = await context.newPage();
-    await checkCoyoteJumpApex(jump, w, w === 390 ? 844 : 900);
-    await jump.close().catch(() => {});
-
-    const hs = await context.newPage();
-    await checkHitstopSpark(hs, w, w === 390 ? 844 : 900);
-    await hs.close().catch(() => {});
+    slugInteractionJobs.push(() =>
+      withPage(context, (page) => checkCoyoteIdleHeight(page, w, w === 390 ? 844 : 900))
+    );
+    slugInteractionJobs.push(() =>
+      withPage(context, (page) => checkCoyoteJumpApex(page, w, w === 390 ? 844 : 900))
+    );
+    slugInteractionJobs.push(() =>
+      withPage(context, (page) => checkHitstopSpark(page, w, w === 390 ? 844 : 900))
+    );
+    slugInteractionJobs.push(() =>
+      withPage(context, (page) => checkImpactPlayStrike(page, w, w === 390 ? 844 : 900))
+    );
+    slugInteractionJobs.push(() =>
+      withPage(context, (page) => checkCapTheoremInteractions(page, w, w === 390 ? 844 : 900))
+    );
+    slugInteractionJobs.push(() =>
+      withPage(context, (page) => checkDarkPatternInteractions(page, w, w === 390 ? 844 : 900))
+    );
+    slugInteractionJobs.push(() =>
+      withPage(context, (page) => checkExactlyOnceInteractions(page, w, w === 390 ? 844 : 900))
+    );
+    slugInteractionJobs.push(() =>
+      withPage(context, (page) => checkPhantomReadInteractions(page, w, w === 390 ? 844 : 900))
+    );
   }
-
-  {
-    const impMotion = await context.newPage();
-    await checkImpactFrameMotion(impMotion);
-    await impMotion.close().catch(() => {});
-  }
-  for (const w of CHAR_CHECK_WIDTHS) {
-    const impPlay = await context.newPage();
-    await checkImpactPlayStrike(impPlay, w, w === 390 ? 844 : 900);
-    await impPlay.close().catch(() => {});
-  }
-
-  for (const w of CHAR_CHECK_WIDTHS) {
-    const capPage = await context.newPage();
-    await checkCapTheoremInteractions(capPage, w, w === 390 ? 844 : 900);
-    await capPage.close().catch(() => {});
-  }
-
-  for (const w of CHAR_CHECK_WIDTHS) {
-    const dpPage = await context.newPage();
-    await checkDarkPatternInteractions(dpPage, w, w === 390 ? 844 : 900);
-    await dpPage.close().catch(() => {});
-  }
-
-  for (const w of CHAR_CHECK_WIDTHS) {
-    const eoPage = await context.newPage();
-    await checkExactlyOnceInteractions(eoPage, w, w === 390 ? 844 : 900);
-    await eoPage.close().catch(() => {});
-  }
-
-  for (const w of CHAR_CHECK_WIDTHS) {
-    const prPage = await context.newPage();
-    await checkPhantomReadInteractions(prPage, w, w === 390 ? 844 : 900);
-    await prPage.close().catch(() => {});
-  }
-
+  slugInteractionJobs.push(() => withPage(context, (page) => checkImpactFrameMotion(page)));
   for (const w of [320, 360, 375, 390, 430]) {
-    const narrowPage = await context.newPage();
-    await checkPhantomReadStatusOverflow(narrowPage, w, 1);
-    await narrowPage.close().catch(() => {});
+    slugInteractionJobs.push(() => withPage(context, (page) => checkPhantomReadStatusOverflow(page, w, 1)));
   }
 
+  await runPool(VISUAL_PAGE_WORKERS, slugInteractionJobs);
+
+  const statusOverflowJobs = [];
   const STATUS_OVERFLOW_WIDTHS = [320, 360, 375, 390];
   for (const w of STATUS_OVERFLOW_WIDTHS) {
     const dprs = w === 320 ? [1, 3] : [1];
     for (const dpr of dprs) {
-      const statusCtx = await browser.newContext({
-        viewport: { width: w, height: w <= 360 ? 568 : 844 },
-        deviceScaleFactor: dpr,
+      statusOverflowJobs.push(async () => {
+        const statusCtx = await browser.newContext({
+          viewport: { width: w, height: w <= 360 ? 568 : 844 },
+          deviceScaleFactor: dpr,
+        });
+        try {
+          await withPage(statusCtx, (page) => checkExactlyOnceStatusOverflow(page, w, dpr));
+        } finally {
+          await statusCtx.close().catch(() => {});
+        }
       });
-      const statusPage = await statusCtx.newPage();
-      await checkExactlyOnceStatusOverflow(statusPage, w, dpr);
-      await statusPage.close().catch(() => {});
-      await statusCtx.close().catch(() => {});
     }
   }
 
+  const narrowLedgerJobs = [];
   const NARROW_LEDGER_WIDTHS = [320, 375, 390, 430, 519];
   for (const w of NARROW_LEDGER_WIDTHS) {
     for (const dpr of [1, 3]) {
-      const narrowCtx = await browser.newContext({
-        viewport: { width: w, height: 844 },
-        deviceScaleFactor: dpr,
+      narrowLedgerJobs.push(async () => {
+        const narrowCtx = await browser.newContext({
+          viewport: { width: w, height: 844 },
+          deviceScaleFactor: dpr,
+        });
+        try {
+          await withPage(narrowCtx, (page) => checkExactlyOnceNarrowLedger(page, w, dpr));
+        } finally {
+          await narrowCtx.close().catch(() => {});
+        }
       });
-      const narrowPage = await narrowCtx.newPage();
-      await checkExactlyOnceNarrowLedger(narrowPage, w, dpr);
-      await narrowPage.close().catch(() => {});
-      await narrowCtx.close().catch(() => {});
     }
   }
 
+  await runPool(VISUAL_PAGE_WORKERS, [...statusOverflowJobs, ...narrowLedgerJobs]);
+
   await browser.close().catch(() => {});
+
+  const visualWallMs = Date.now() - visualStarted;
+  console.log(
+    `check:visual wall ${(visualWallMs / 1000).toFixed(1)}s for ${manifest.length} published page(s) (checked: ${slugsChecked.join(", ")})`
+  );
 
   if (errors.length) {
     console.error(`\n${errors.length} visual check(s) failed.`);

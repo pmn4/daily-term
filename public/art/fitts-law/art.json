@@ -1,0 +1,116 @@
+{
+  "slug": "fitts-law",
+  "style": "editorial flat UX illustration, teal and coral accents",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 190317,
+  "assets": [
+    {
+      "file": "bg-1-desk.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 37042,
+      "parallax": 0.0,
+      "notes": "opaque desk scene"
+    },
+    {
+      "file": "user-calm.webp",
+      "role": "sprite:calm",
+      "width": 227,
+      "height": 238,
+      "bytes": 15424,
+      "anchor": {
+        "x": 105,
+        "y": 232
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-reach.webp",
+      "role": "sprite:reach",
+      "width": 227,
+      "height": 238,
+      "bytes": 16290,
+      "anchor": {
+        "x": 105,
+        "y": 232
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-tap.webp",
+      "role": "sprite:tap",
+      "width": 227,
+      "height": 238,
+      "bytes": 15700,
+      "anchor": {
+        "x": 105,
+        "y": 232
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-relieved.webp",
+      "role": "sprite:relieved",
+      "width": 227,
+      "height": 238,
+      "bytes": 15218,
+      "anchor": {
+        "x": 105,
+        "y": 232
+      },
+      "set": "user"
+    },
+    {
+      "file": "fx-cursor.webp",
+      "role": "fx",
+      "width": 190,
+      "height": 198,
+      "bytes": 13094,
+      "anchor": {
+        "x": 95,
+        "y": 99
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-tap-ring.webp",
+      "role": "fx",
+      "width": 192,
+      "height": 191,
+      "bytes": 18364,
+      "anchor": {
+        "x": 96,
+        "y": 95
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-path-arc.webp",
+      "role": "fx",
+      "width": 262,
+      "height": 183,
+      "bytes": 5450,
+      "anchor": {
+        "x": 131,
+        "y": 91
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 18210,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 35525
+    }
+  ]
+}

@@ -189,6 +189,12 @@ async function primeDemo(page, slug) {
       () => document.querySelector("#dt-demo canvas")?.dataset.dtPrStep === "idle",
       { timeout: CANVAS_TIMEOUT_MS }
     );
+  } else if (slug === "fitts-law") {
+    await waitForDemoCanvas(page);
+    await page.waitForFunction(
+      () => parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
   }
 }
 
@@ -1147,9 +1153,16 @@ async function checkTermFeedbackLink(page, entry) {
   if (!href.includes("template=feedback.yml") && !href.includes("template%3Dfeedback.yml")) {
     fail(`${entry.slug}: feedback href missing feedback.yml template`);
   }
-  const termEnc = encodeURIComponent(entry.term);
-  const termPlus = entry.term.replace(/ /g, "+");
-  if (!href.includes(termEnc) && !href.includes(termPlus) && !href.includes(entry.term)) {
+  let termInHref = href.includes(entry.term);
+  try {
+    const termParam = new URL(href).searchParams.get("term");
+    termInHref = termInHref || termParam === entry.term;
+  } catch {
+    const termEnc = encodeURIComponent(entry.term);
+    const termPlus = entry.term.replace(/ /g, "+");
+    termInHref = termInHref || href.includes(termEnc) || href.includes(termPlus);
+  }
+  if (!termInHref) {
     fail(`${entry.slug}: feedback href missing term query`);
   }
   if (!href.includes(encodeURIComponent(expectedPage)) && !href.includes(expectedPage)) {

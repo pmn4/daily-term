@@ -42,6 +42,12 @@ export const OG_COPY = {
     accent: "#a78bfa",
     gradientWidth: 0.52,
   },
+  "fitts-law": {
+    title: "Fitts's Law",
+    sub: "Bigger, closer targets",
+    accent: "#2dd4bf",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

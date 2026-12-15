@@ -42,6 +42,12 @@ export const OG_COPY = {
     accent: "#a78bfa",
     titleClass: "pr-title",
   },
+  "fitts-law": {
+    title: "Fitts's Law",
+    sub: "Bigger, closer targets",
+    accent: "#2dd4bf",
+    titleClass: "fl-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

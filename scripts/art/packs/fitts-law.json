@@ -1,0 +1,46 @@
+{
+  "slug": "fitts-law",
+  "style": "editorial flat UX illustration, teal and coral accents",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-desk",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque desk scene"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-user.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 14,
+      "split": "components",
+      "minIsland": 80,
+      "scale": 0.72,
+      "set": "user",
+      "prefix": "user-",
+      "poses": ["calm", "reach", "tap", "relieved"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 40,
+      "scale": 0.82,
+      "names": ["fx-cursor", "fx-tap-ring", "fx-path-arc"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.58,
+      "focusY": 0.45
+    }
+  ]
+}

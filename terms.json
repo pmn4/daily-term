@@ -159,7 +159,7 @@
     "category": "ux-design",
     "difficulty": 1,
     "hook": "Bigger, closer targets are faster to hit.",
-    "published": false
+    "published": true
   },
   {
     "slug": "crdt",
@@ -915,6 +915,24 @@
     "category": "operating-systems",
     "difficulty": 2,
     "hook": "One slow holder of a lock makes everyone behind them wait in a pile-up.",
+    "published": false
+  },
+  {
+    "slug": "temporal-dead-zone",
+    "term": "Temporal Dead Zone",
+    "field": "languages",
+    "category": "programming-languages",
+    "difficulty": 2,
+    "hook": "let and const exist but cannot be read until their declaration line runs.",
+    "published": false
+  },
+  {
+    "slug": "hysteresis",
+    "term": "Hysteresis",
+    "field": "ux",
+    "category": "ux-design",
+    "difficulty": 2,
+    "hook": "Turn on and turn off thresholds differ so jitter does not flip state.",
     "published": false
   }
 ]

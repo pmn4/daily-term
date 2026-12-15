@@ -107,9 +107,9 @@ function layoutScene(ww: number, hh: number, mode: FlLayoutMode): SceneLayout {
   const target = mode === "cramped" ? cramped : fitts;
   const dist = Math.hypot(target.cx - start.x, target.cy - start.y);
   const id = fittsIndex(dist, target.w);
-  const charScale = Math.min(0.66, (hh * 0.34) / 238, (ww * 0.32) / 227);
+  const charScale = Math.min(0.62, (hh * 0.32) / 244, (ww * 0.34) / 296);
   const anchorX = 105;
-  const charX = Math.max(anchorX * charScale + 6, ww * 0.16);
+  const charX = Math.max(anchorX * charScale + 10, ww * 0.14);
 
   return {
     mode,

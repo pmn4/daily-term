@@ -61,5 +61,14 @@
     "difficulty": 3,
     "title": "Phantom Read — when COUNT grows a ghost row",
     "description": "A second range query in the same transaction sees rows someone else just inserted."
+  },
+  {
+    "slug": "fitts-law",
+    "term": "Fitts's Law",
+    "date": "2026-12-15",
+    "field": "ux",
+    "difficulty": 1,
+    "title": "Fitts's Law — bigger, closer targets are faster",
+    "description": "Movement time grows with distance and shrinks with width — why tiny corner buttons frustrate thumbs."
   }
 ]

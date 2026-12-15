@@ -1,0 +1,126 @@
+---
+/**
+ * @termData slug=fitts-law term="Fitts's Law" field=ux difficulty=1
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import FittsLawDemo from "../islands/FittsLawDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-fitts-law"
+  agentPrompt="Audit this codebase for Fitts's Law violations in interactive UI: find touch targets and clickable controls that are too small and/or too far from where the user's pointer or thumb naturally starts (corner close buttons, icon-only toolbar actions, nested menus, modal primaries). List each instance with file and line, why the distance/size tradeoff slows or mis-aims real use, and a concrete fix (increase target size, padding hit area, or reposition nearer the cursor/thumb zone)."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">UX design · <span class="kicker-diff">diff 1</span></p>
+        <h1 class="term-hero__title fl-title">Fitts's<br />Law</h1>
+        <p class="lede">
+          Movement time grows with distance and shrinks with target width — the math behind why tiny corner buttons feel
+          hostile on touch screens.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <FittsLawDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Fitts's law</strong> models how long it takes to point at a target: movement time is roughly linear in the
+          <em>index of difficulty</em> ID = log₂(D/W + 1), where <strong>D</strong> is the distance to the target and
+          <strong>W</strong> is the target's width along the movement axis. Paul Fitts published the relationship in 1954 for
+          human motor control; HCI adopted it for mice, trackpads, and thumbs.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Fitts ran tapping experiments with styluses and discovered the logarithmic tradeoff: halving distance helps, but
+          doubling target width helps just as much in log space. Decades later, interface guidelines (Apple HIG, Material)
+          codify minimum touch sizes because the law predicts error rate and time together.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          A mobile app tucks a 24×24 px “×” flush in the top-right while your thumb rests on a bottom nav bar — high D, tiny
+          W. The same action as a full-width “Save” chip above the keyboard is faster and less error-prone. In the demo,
+          compare ID and estimated milliseconds for both layouts.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Design systems specify 44×44 pt minimums, yet production UIs still ship dense data tables, map overlays, and
+          designer-perfect icons that ignore thumb reach. When you add a floating action, dock contextual tools near the
+          cursor, expand hit slop in CSS, or promote frequent actions to large primaries, you are engineering Fitts — not
+          just aesthetics.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "affordance", label: "Affordance" },
+            { slug: "dark-pattern", label: "Dark pattern" },
+            { slug: "cognitive-load", label: "Cognitive load" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #99f6e4;
+    text-shadow: 0 0 18px rgba(45, 212, 191, 0.35);
+  }
+  .fl-title {
+    color: #f0fdfa;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(45, 212, 191, 0.28);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-fitts-law) {
+    --dt-cta-accent: #2dd4bf;
+    --dt-cta-accent-dim: rgba(45, 212, 191, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-fitts-law .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-fitts-law .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

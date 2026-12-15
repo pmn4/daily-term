@@ -83,4 +83,14 @@ shield = shield.resize((round(shield.width * ss), round(shield.height * ss)), Im
 a = meta("exactly-once")["fx-dedupe-shield.webp"]["anchor"]
 c.alpha_composite(shield, (int(820 - a["x"] * ss), int(280 - a["y"] * ss)))
 c.convert("RGB").save(os.path.join(out, "exactly-once-scene.jpg"), quality=85)
+# fitts-law: designer reaching toward UI targets
+c = cover(load("fitts-law", "bg-1-desk.webp"), W, H)
+floor = 560
+put(c, "fitts-law", "user-reach.webp", 400, floor, 1.0)
+ring = load("fitts-law", "fx-tap-ring.webp")
+rs = 0.42
+ring = ring.resize((round(ring.width * rs), round(ring.height * rs)), Image.LANCZOS)
+a = meta("fitts-law")["fx-tap-ring.webp"]["anchor"]
+c.alpha_composite(ring, (int(780 - a["x"] * rs), int(240 - a["y"] * rs)))
+c.convert("RGB").save(os.path.join(out, "fitts-law-scene.jpg"), quality=85)
 print("ok")

@@ -16,6 +16,9 @@ import {
 const SLUG = "fitts-law";
 export type FlLayoutMode = "cramped" | "fitts";
 
+/** Minimum primary control height (matches HIG / page copy). */
+export const MIN_FITTS_SAVE_HEIGHT_PX = 44;
+
 /** Index of difficulty per Fitts (1954): ID = log2(D/W + 1). */
 export function fittsIndex(distance: number, width: number) {
   return Math.log2(distance / width + 1);
@@ -58,15 +61,17 @@ function layoutScene(ww: number, hh: number, mode: FlLayoutMode): SceneLayout {
   const barH = Math.round(Math.min(28, hh * 0.1));
   const headerH = 28;
   const thumbStripH = mode === "fitts" ? 26 : 0;
-  const panelW = Math.min(Math.max(ww * 0.54, 148), 256);
+  const panelW = Math.min(Math.max(ww * 0.54, 148), 272);
   const panelY = Math.max(8, hh * 0.13);
-  const panelH = Math.min(hh - panelY - 8, Math.max(128, hh * 0.5));
+  const panelHMin = mode === "fitts" ? 172 : 128;
+  const panelH = Math.min(hh - panelY - 8, Math.max(panelHMin, hh * (mode === "fitts" ? 0.54 : 0.5)));
   const panelX = Math.max(8, Math.min(ww - panelW - 6, ww * 0.34));
 
   const titleY = panelY + barH + headerH * 0.52;
   const rowsTop = panelY + barH + headerH + 6;
   const footerPad = thumbStripH + 6;
-  const actionBandH = mode === "fitts" ? Math.min(38, Math.max(30, panelH * 0.17)) : 0;
+  const actionBandH =
+    mode === "fitts" ? Math.max(MIN_FITTS_SAVE_HEIGHT_PX + 8, Math.min(58, panelH * 0.24)) : 0;
   const listBottom = panelY + panelH - footerPad - actionBandH;
   const listH = Math.max(0, listBottom - rowsTop);
   const rowGap = 4;
@@ -85,9 +90,12 @@ function layoutScene(ww: number, hh: number, mode: FlLayoutMode): SceneLayout {
   cramped.cx = cramped.x + cramped.w / 2;
   cramped.cy = cramped.y + cramped.h / 2;
 
-  const saveW = Math.min(panelW - 24, Math.max(52, ww * 0.2));
-  const saveH = actionBandH > 0 ? Math.min(actionBandH - 4, 36) : 36;
-  const saveY = listBottom + 4;
+  const saveW = Math.min(panelW - 20, Math.max(MIN_FITTS_SAVE_HEIGHT_PX + 12, ww * 0.22));
+  const saveH =
+    mode === "fitts"
+      ? Math.max(MIN_FITTS_SAVE_HEIGHT_PX, Math.min(actionBandH - 6, 50))
+      : MIN_FITTS_SAVE_HEIGHT_PX;
+  const saveY = listBottom + Math.max(2, (actionBandH - saveH) / 2);
   const fitts: TargetRect = {
     w: saveW,
     h: saveH,
@@ -133,7 +141,7 @@ export function deriveFlStatus(
 ) {
   const modeLabel = mode === "cramped" ? "Cramped chrome" : "Fitts-friendly";
   if (!layout) return `${modeLabel} — loading scene…`;
-  const idStr = layout.id.toFixed(1);
+  const idStr = (Math.round(layout.id * 100) / 100).toFixed(1);
   const core = `ID ${idStr} · est. ${layout.estMs} ms`;
   if (phase === "hit") {
     return `${core} — Hit! ${mode === "cramped" ? "Slow path to tiny control" : "Fast tap in thumb zone"}`;
@@ -387,6 +395,9 @@ export default function FittsLawDemo() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const packRef = useRef<ArtPack | null>(null);
   const layoutRef = useRef<SceneLayout | null>(null);
+  /** Frozen layout for the current pointer trial so ID/hits do not drift mid-flight. */
+  const moveLayoutRef = useRef<SceneLayout | null>(null);
+  const statusElRef = useRef<HTMLParagraphElement>(null);
   const sim = useRef({
     mode: "cramped" as FlLayoutMode,
     phase: "idle" as "idle" | "moving" | "hit",
@@ -398,7 +409,6 @@ export default function FittsLawDemo() {
   });
   const [mode, setMode] = useState<FlLayoutMode>("cramped");
   const [phase, setPhase] = useState<"idle" | "moving" | "hit">("idle");
-  const [status, setStatus] = useState("");
   const [artReady, setArtReady] = useState(false);
   const [canvasCursor, setCanvasCursor] = useState("default");
 
@@ -411,7 +421,8 @@ export default function FittsLawDemo() {
 
   const syncStatus = useCallback((m: FlLayoutMode, ph: "idle" | "moving" | "hit", inflight: boolean) => {
     const text = deriveFlStatus(m, ph, layoutRef.current, inflight);
-    setStatus(text);
+    // Keep aria-live text in sync with canvas dataset on the same frame (demo-gate invariant).
+    if (statusElRef.current) statusElRef.current.textContent = text;
   }, []);
 
   const resetTrial = useCallback(
@@ -422,6 +433,7 @@ export default function FittsLawDemo() {
       sim.current.inFlight = false;
       sim.current.moveT = 0;
       sim.current.pulse = 0;
+      moveLayoutRef.current = null;
       if (layoutRef.current) {
         sim.current.cursor.x = layoutRef.current.start.x;
         sim.current.cursor.y = layoutRef.current.start.y;
@@ -439,6 +451,7 @@ export default function FittsLawDemo() {
     sim.current.inFlight = true;
     sim.current.moveT = 0;
     sim.current.moveDur = reduced ? 0.01 : Math.max(0.35, layout.estMs / 1000);
+    moveLayoutRef.current = layout;
     sim.current.cursor.x = layout.start.x;
     sim.current.cursor.y = layout.start.y;
     setPhase("moving");
@@ -449,6 +462,7 @@ export default function FittsLawDemo() {
     const layout = layoutRef.current;
     sim.current.phase = "hit";
     sim.current.inFlight = false;
+    moveLayoutRef.current = null;
     sim.current.pulse = 1;
     if (layout) {
       const tip = pointerTipTowardTarget(layout.target, layout.start);
@@ -476,8 +490,10 @@ export default function FittsLawDemo() {
     const dpr = getCanvasDpr();
     const ww = c.width / dpr;
     const hh = c.height / dpr;
-    layoutRef.current = layoutScene(ww, hh, sim.current.mode);
-    const layout = layoutRef.current;
+    const freshLayout = layoutScene(ww, hh, sim.current.mode);
+    const layout =
+      sim.current.inFlight && moveLayoutRef.current ? moveLayoutRef.current : freshLayout;
+    layoutRef.current = layout;
     if (sim.current.phase === "idle" && !sim.current.inFlight) {
       sim.current.cursor.x = layout.start.x;
       sim.current.cursor.y = layout.start.y;
@@ -632,9 +648,7 @@ export default function FittsLawDemo() {
         onPointerMove={onCanvasPointerMove}
         onPointerLeave={() => setCanvasCursor("default")}
       />
-      <p className="fl-status" aria-live="polite">
-        {status}
-      </p>
+      <p ref={statusElRef} className="fl-status" aria-live="polite" />
       <style>{demoChromeCss}{`
         .fl { display: flex; flex-direction: column; gap: 0.55rem; --demo-accent: #2dd4bf; }
         .fl-controls { padding: 0.75rem 1rem; border-radius: 14px; background: rgba(8,20,28,0.88); border: 1px solid rgba(45,212,191,0.35); display: flex; flex-direction: column; gap: 0.65rem; }

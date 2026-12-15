@@ -33,7 +33,14 @@ export default {
 
     await ctx.tap(fitts);
     await ctx.waitData((d) => d.dtFlMode === "fitts" && d.dtFlPhase === "idle", "fitts mode idle");
-    const fittsId = Number((await ctx.data()).dtFlId);
+    const fittsData = await ctx.data();
+    const fittsHits = JSON.parse(fittsData.dtHits || "[]");
+    const fittsTarget = fittsHits.find((h) => h.id === "target");
+    ctx.expect(
+      fittsTarget && fittsTarget.h >= 44,
+      `fitts-friendly Save target height ${fittsTarget?.h ?? "?"}px should be >= 44px`
+    );
+    const fittsId = Number(fittsData.dtFlId);
     await ctx.tap(run);
     await ctx.waitData((d) => d.dtFlPhase === "hit", "fitts trial hit");
     await ctx.expectStatusClause({ strip: /ID|est\.|ms/g, match: /thumb zone|Fast tap/i, what: "the fast fitts outcome" });

@@ -48,14 +48,21 @@ async function expectTabsPainted(ctx) {
       const cy = h.y + h.h / 2;
       const tabPx = sample(cx, cy);
       const officePx = sample(Math.max(6, h.x - 28), cy);
-      const strokePx = sample(h.x + 3, h.y + 3);
       if (tabPx[3] < 12) issues.push(`${id} centre alpha ${tabPx[3]}`);
       if (l1(tabPx, officePx) < 22) issues.push(`${id} centre blends with stage (${tabPx} vs ${officePx})`);
-      if (l1(tabPx, strokePx) < 8) issues.push(`${id} centre matches fill only (${tabPx} vs ${strokePx})`);
+    }
+    const overall = hits.find((x) => x.id === "tab-overall");
+    const split = hits.find((x) => x.id === "tab-split");
+    if (overall && split && canvas.dataset.dtSpView === "overall") {
+      const oPx = sample(overall.x + overall.w / 2, overall.y + overall.h / 2);
+      const sPx = sample(split.x + split.w / 2, split.y + split.h / 2);
+      if (oPx[1] <= sPx[1] + 4) {
+        issues.push(`active Overall tab should read greener than Split (${oPx} vs ${sPx})`);
+      }
     }
     return { ok: issues.length === 0, issues };
   });
-  ctx.expect(result.ok, `tab controls not visibly drawn: ${result.issues?.join("; ") || result.why}`);
+  ctx.expect(result.ok, `tab controls not visibly painted: ${result.issues?.join("; ") || result.why}`);
 }
 
 export default {

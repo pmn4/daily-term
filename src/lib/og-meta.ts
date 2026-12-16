@@ -48,6 +48,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     titleClass: "fl-title",
   },
+  "simpsons-paradox": {
+    title: "Simpson's Paradox",
+    sub: "The aggregate can lie",
+    accent: "#2dd4bf",
+    titleClass: "sp-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

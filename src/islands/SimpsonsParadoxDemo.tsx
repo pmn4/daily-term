@@ -1,0 +1,443 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
+import { demoChromeCss } from "./demo-chrome";
+import { getCanvasDpr } from "../lib/canvas-dpr";
+import {
+  assetByFile,
+  drawArtSkeleton,
+  drawSprite,
+  loadArtPack,
+  reportStageCharacterMetrics,
+  spriteBounds,
+  type ArtPack,
+  type SpriteBounds,
+} from "./art-pack";
+
+const SLUG = "simpsons-paradox";
+
+/** Charig et al. kidney-stone cohort (rounded): A wins each severity, B wins pooled. */
+export const COHORT = {
+  small: { aSuccess: 81, aN: 87, bSuccess: 234, bN: 270 },
+  large: { aSuccess: 192, aN: 270, bSuccess: 55, bN: 80 },
+} as const;
+
+export type SpView = "overall" | "split";
+
+export function rate(success: number, n: number): number {
+  return success / n;
+}
+
+export function overallRates() {
+  const { small, large } = COHORT;
+  const aN = small.aN + large.aN;
+  const bN = small.bN + large.bN;
+  const aSuccess = small.aSuccess + large.aSuccess;
+  const bSuccess = small.bSuccess + large.bSuccess;
+  return {
+    a: rate(aSuccess, aN),
+    b: rate(bSuccess, bN),
+    aPct: Math.round(rate(aSuccess, aN) * 1000) / 10,
+    bPct: Math.round(rate(bSuccess, bN) * 1000) / 10,
+  };
+}
+
+function segmentWinner(which: "small" | "large"): "A" | "B" {
+  const s = COHORT[which];
+  const ra = rate(s.aSuccess, s.aN);
+  const rb = rate(s.bSuccess, s.bN);
+  return ra >= rb ? "A" : "B";
+}
+
+export function paradoxActive(view: SpView): boolean {
+  if (view !== "split") return false;
+  const ov = overallRates();
+  const overallB = ov.b > ov.a;
+  return overallB && segmentWinner("small") === "A" && segmentWinner("large") === "A";
+}
+
+/** Status line is always derived from the same numbers painted on the chart. */
+export function deriveSimpsonsStatus(view: SpView): string {
+  const ov = overallRates();
+  const smA = Math.round(rate(COHORT.small.aSuccess, COHORT.small.aN) * 1000) / 10;
+  const smB = Math.round(rate(COHORT.small.bSuccess, COHORT.small.bN) * 1000) / 10;
+  const lgA = Math.round(rate(COHORT.large.aSuccess, COHORT.large.aN) * 1000) / 10;
+  const lgB = Math.round(rate(COHORT.large.bSuccess, COHORT.large.bN) * 1000) / 10;
+  if (view === "overall") {
+    const leader = ov.b > ov.a ? "B" : "A";
+    return `Overall: Treatment ${leader} leads (${ov.bPct}% vs ${ov.aPct}%). Slice by severity to see the flip.`;
+  }
+  if (paradoxActive(view)) {
+    return `Split: A wins small (${smA}% vs ${smB}%) and large (${lgA}% vs ${lgB}%), yet B wins overall (${ov.bPct}% vs ${ov.aPct}%) — Simpson's paradox.`;
+  }
+  return `Split by severity: compare success rates inside each group.`;
+}
+
+type HitRect = { id: string; x: number; y: number; w: number; h: number };
+
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+function layoutScene(w: number, h: number) {
+  const margin = Math.max(8, w * 0.03);
+  const tabH = Math.max(36, Math.min(44, h * 0.11));
+  const chartTop = margin + tabH + 8;
+  const chartBottom = h - margin - 6;
+  const chartH = Math.max(80, chartBottom - chartTop);
+  const charZoneW = w < 420 ? w * 0.34 : w * 0.3;
+  const chartLeft = margin + charZoneW + 6;
+  const chartRight = w - margin;
+  const chartW = Math.max(60, chartRight - chartLeft);
+  const floorY = h * 0.88;
+  const charX = margin + charZoneW * 0.52;
+  const tabsY = margin;
+  const tabW = Math.min(118, (chartW - 6) / 2);
+  const tabsX = chartLeft;
+  const hits: HitRect[] = [
+    { id: "tab-overall", x: tabsX, y: tabsY, w: tabW, h: tabH },
+    { id: "tab-split", x: tabsX + tabW + 6, y: tabsY, w: tabW, h: tabH },
+  ];
+  return { margin, tabH, chartTop, chartH, chartLeft, chartW, charZoneW, floorY, charX, tabsY, tabW, hits };
+}
+
+function drawTabs(
+  ctx: CanvasRenderingContext2D,
+  view: SpView,
+  layout: ReturnType<typeof layoutScene>
+) {
+  const labels: { id: SpView; text: string }[] = [
+    { id: "overall", text: "Overall" },
+    { id: "split", text: "Split by severity" },
+  ];
+  labels.forEach((lab, i) => {
+    const x = layout.tabsX + i * (layout.tabW + 6);
+    const y = layout.tabsY;
+    const active = view === lab.id;
+    ctx.fillStyle = active ? "rgba(45,212,191,0.28)" : "rgba(15,23,42,0.75)";
+    roundRect(ctx, x, y, layout.tabW, layout.tabH, 8);
+    ctx.fill();
+    ctx.strokeStyle = active ? "rgba(45,212,191,0.85)" : "rgba(148,163,184,0.45)";
+    ctx.lineWidth = active ? 2 : 1;
+    ctx.stroke();
+    ctx.fillStyle = active ? "#ccfbf1" : "#cbd5e1";
+    ctx.font = `600 ${wFont(layout.tabW)}px system-ui,sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(lab.text, x + layout.tabW / 2, y + layout.tabH / 2);
+  });
+}
+
+function wFont(tabW: number) {
+  return tabW < 100 ? 10 : 11;
+}
+
+function drawBar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  baseline: number,
+  w: number,
+  h: number,
+  color: string,
+  label: string,
+  pct: number
+) {
+  roundRect(ctx, x, baseline - h, w, h, 4);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(248,250,252,0.25)";
+  ctx.stroke();
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "600 10px ui-monospace,monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(`${pct}%`, x + w / 2, baseline - h - 6);
+  ctx.font = "600 11px system-ui,sans-serif";
+  ctx.fillText(label, x + w / 2, baseline + 14);
+}
+
+function drawOverallChart(
+  ctx: CanvasRenderingContext2D,
+  layout: ReturnType<typeof layoutScene>,
+  anim: number
+) {
+  const ov = overallRates();
+  const panelX = layout.chartLeft;
+  const panelY = layout.chartTop;
+  const panelW = layout.chartW;
+  const panelH = layout.chartH;
+  ctx.fillStyle = "rgba(8,15,30,0.55)";
+  roundRect(ctx, panelX, panelY, panelW, panelH, 10);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(45,212,191,0.35)";
+  ctx.stroke();
+
+  const barAreaH = panelH - 44;
+  const baseline = panelY + panelH - 22;
+  const barW = Math.min(52, panelW * 0.22);
+  const gap = panelW * 0.12;
+  const cx = panelX + panelW / 2;
+  const aX = cx - gap / 2 - barW;
+  const bX = cx + gap / 2;
+  const aH = barAreaH * ov.a * anim;
+  const bH = barAreaH * ov.b * anim;
+  drawBar(ctx, aX, baseline, barW, aH, "rgba(251,146,60,0.88)", "A", ov.aPct);
+  drawBar(ctx, bX, baseline, barW, bH, "rgba(45,212,191,0.9)", "B", ov.bPct);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "600 11px system-ui,sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Pooled success rate", panelX + panelW / 2, panelY + 16);
+}
+
+function drawSplitChart(
+  ctx: CanvasRenderingContext2D,
+  layout: ReturnType<typeof layoutScene>,
+  anim: number
+) {
+  const panelX = layout.chartLeft;
+  const panelY = layout.chartTop;
+  const panelW = layout.chartW;
+  const panelH = layout.chartH;
+  ctx.fillStyle = "rgba(8,15,30,0.55)";
+  roundRect(ctx, panelX, panelY, panelW, panelH, 10);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(251,146,60,0.35)";
+  ctx.stroke();
+
+  const groups = [
+    { title: "Small cases", key: "small" as const },
+    { title: "Large cases", key: "large" as const },
+  ];
+  const colW = panelW / 2;
+  groups.forEach((g, gi) => {
+    const c = COHORT[g.key];
+    const ra = rate(c.aSuccess, c.aN);
+    const rb = rate(c.bSuccess, c.bN);
+    const aPct = Math.round(ra * 1000) / 10;
+    const bPct = Math.round(rb * 1000) / 10;
+    const gx = panelX + gi * colW + colW / 2;
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 10px system-ui,sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(g.title, gx, panelY + 14);
+
+    const barAreaH = panelH - 50;
+    const baseline = panelY + panelH - 16;
+    const barW = Math.min(22, colW * 0.18);
+    const aX = gx - barW - 5;
+    const bX = gx + 5;
+    drawBar(ctx, aX, baseline, barW, barAreaH * ra * anim, "rgba(251,146,60,0.88)", "A", aPct);
+    drawBar(ctx, bX, baseline, barW, barAreaH * rb * anim, "rgba(45,212,191,0.9)", "B", bPct);
+  });
+}
+
+function poseFor(view: SpView): string {
+  if (view === "overall") return "point";
+  if (paradoxActive(view)) return "paradox";
+  return "idle";
+}
+
+export default function SimpsonsParadoxDemo() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const statusElRef = useRef<HTMLParagraphElement>(null);
+  const packRef = useRef<ArtPack | null>(null);
+  const viewRef = useRef<SpView>("overall");
+  const animRef = useRef(1);
+  const hitsRef = useRef<HitRect[]>([]);
+  const [view, setView] = useState<SpView>("overall");
+  const [artReady, setArtReady] = useState(false);
+  const reduced = useReducedMotion() ?? false;
+
+  useEffect(() => {
+    viewRef.current = view;
+    animRef.current = 0;
+  }, [view]);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadArtPack(SLUG)
+      .then((pack) => {
+        if (!cancelled) {
+          packRef.current = pack;
+          setArtReady(pack.ready);
+        }
+      })
+      .catch(() => setArtReady(false));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const paint = useCallback(() => {
+    const c = canvasRef.current;
+    const pack = packRef.current;
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const dpr = getCanvasDpr();
+    const w = c.clientWidth;
+    const h = c.clientHeight;
+    if (w < 2) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const layout = layoutScene(w, h);
+    hitsRef.current = layout.hits;
+
+    if (!pack?.ready) {
+      drawArtSkeleton(ctx, w, h, "#2dd4bf");
+      reportStageCharacterMetrics(c, null, w, h);
+      return;
+    }
+
+    const bg = assetByFile(pack, "bg-1-office.webp");
+    if (bg) {
+      const scale = Math.max(w / bg.img.width, h / bg.img.height) * 1.03;
+      const dw = bg.img.width * scale;
+      const dh = bg.img.height * scale;
+      ctx.drawImage(bg.img, (w - dw) / 2, h - dh, dw, dh);
+    }
+
+    const anim = reduced ? 1 : Math.min(1, animRef.current);
+    drawTabs(ctx, view, layout);
+    if (view === "overall") drawOverallChart(ctx, layout, anim);
+    else drawSplitChart(ctx, layout, anim);
+
+    const pose = poseFor(view);
+    const spr =
+      assetByFile(pack, `analyst-${pose}.webp`) ?? assetByFile(pack, "analyst-idle.webp");
+    let charBounds: SpriteBounds | null = null;
+    if (spr) {
+      // natural* is reliable before the image is attached to the DOM (width/height can stay 0).
+      const iw = spr.img.naturalWidth || spr.img.width || 1;
+      const ih = spr.img.naturalHeight || spr.img.height || 1;
+      const scale = Math.min((h * 0.55) / ih, (layout.charZoneW * 1.1) / iw);
+      drawSprite(ctx, spr.img, spr.meta, layout.charX, layout.floorY, scale);
+      charBounds = spriteBounds(spr.img, spr.meta, layout.charX, layout.floorY, scale);
+    }
+
+    if (view === "split" && paradoxActive(view)) {
+      const warn = assetByFile(pack, "fx-warn.webp");
+      if (warn) {
+        const pulse = 0.85 + 0.15 * Math.sin(Date.now() / 420);
+        const fxW = warn.img.naturalWidth || warn.img.width || 1;
+        const ws = ((layout.chartW * 0.14) / fxW) * pulse;
+        drawSprite(ctx, warn.img, warn.meta, layout.chartLeft + layout.chartW - 8, layout.chartTop + 8, ws);
+      }
+    }
+
+    reportStageCharacterMetrics(c, charBounds, w, h);
+
+    const statusNow = deriveSimpsonsStatus(view);
+    if (statusElRef.current) statusElRef.current.textContent = statusNow;
+
+    const ov = overallRates();
+    c.dataset.dtSpView = view;
+    c.dataset.dtSpOverallWinner = ov.b > ov.a ? "B" : "A";
+    c.dataset.dtSpSmallWinner = segmentWinner("small");
+    c.dataset.dtSpLargeWinner = segmentWinner("large");
+    c.dataset.dtSpParadox = paradoxActive(view) ? "1" : "0";
+    c.dataset.dtSpStatus = statusNow;
+    c.dataset.dtHits = JSON.stringify(
+      layout.hits.map((r) => ({
+        id: r.id,
+        x: Math.round(r.x),
+        y: Math.round(r.y),
+        w: Math.round(r.w),
+        h: Math.round(r.h),
+      }))
+    );
+  }, [artReady, reduced, view]);
+
+  useEffect(() => {
+    const c = canvasRef.current;
+    if (!c) return;
+    const resize = () => {
+      const r = c.getBoundingClientRect();
+      if (r.width < 2) return;
+      const dpr = getCanvasDpr();
+      c.width = Math.round(r.width * dpr);
+      c.height = Math.round(r.height * dpr);
+      paint();
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(c);
+
+    let raf = 0;
+    const tick = (t: number) => {
+      if (!reduced && animRef.current < 1) {
+        animRef.current = Math.min(1, animRef.current + 0.045);
+      }
+      paint();
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [paint, reduced]);
+
+  const hitTest = useCallback((clientX: number, clientY: number) => {
+    const c = canvasRef.current;
+    if (!c) return null;
+    const rect = c.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    for (const h of hitsRef.current) {
+      if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h.id;
+    }
+    return null;
+  }, []);
+
+  const onPointer = useCallback(
+    (clientX: number, clientY: number) => {
+      const id = hitTest(clientX, clientY);
+      if (id === "tab-overall") setView("overall");
+      if (id === "tab-split") setView("split");
+    },
+    [hitTest]
+  );
+
+  return (
+    <div className="dt-demo-root sp">
+      <p className="sp-status" ref={statusElRef} aria-live="polite" />
+      <canvas
+        ref={canvasRef}
+        className="sp-canvas"
+        aria-label="Simpson's paradox success-rate comparison"
+        onPointerDown={(e) => {
+          e.preventDefault();
+          onPointer(e.clientX, e.clientY);
+        }}
+        onClick={(e) => onPointer(e.clientX, e.clientY)}
+      />
+      <p className="sp-hint">Tap the chart tabs on the canvas to switch Overall vs Split.</p>
+      <style>{demoChromeCss}{`
+        .sp { display: flex; flex-direction: column; gap: 0.45rem; --demo-accent: #2dd4bf; }
+        .sp-status { margin: 0; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(3 * 1.45em); }
+        .sp-hint { margin: 0; font-size: 0.78rem; color: #64748b; }
+        .sp-canvas { width: 100%; max-width: 100%; height: min(46vw, 380px); min-height: 260px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.42); box-shadow: 0 20px 56px rgba(13,148,136,0.22); background: #071018; touch-action: manipulation; cursor: pointer; }
+        @media (max-width: 559px) {
+          .sp-status { font-size: 0.8rem; }
+          .sp-canvas { height: min(56vw, 255px); min-height: 220px; }
+        }
+      `}</style>
+    </div>
+  );
+}

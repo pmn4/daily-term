@@ -93,4 +93,14 @@ ring = ring.resize((round(ring.width * rs), round(ring.height * rs)), Image.LANC
 a = meta("fitts-law")["fx-tap-ring.webp"]["anchor"]
 c.alpha_composite(ring, (int(780 - a["x"] * rs), int(240 - a["y"] * rs)))
 c.convert("RGB").save(os.path.join(out, "fitts-law-scene.jpg"), quality=85)
+# simpsons-paradox: analyst reacting beside split bars
+c = cover(load("simpsons-paradox", "bg-1-office.webp"), W, H)
+floor = 560
+put(c, "simpsons-paradox", "analyst-paradox.webp", 380, floor, 1.0)
+warn = load("simpsons-paradox", "fx-warn.webp")
+ws = 0.55
+warn = warn.resize((round(warn.width * ws), round(warn.height * ws)), Image.LANCZOS)
+a = meta("simpsons-paradox")["fx-warn.webp"]["anchor"]
+c.alpha_composite(warn, (int(900 - a["x"] * ws), int(160 - a["y"] * ws)))
+c.convert("RGB").save(os.path.join(out, "simpsons-paradox-scene.jpg"), quality=85)
 print("ok")

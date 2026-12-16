@@ -70,5 +70,14 @@
     "difficulty": 1,
     "title": "Fitts's Law — bigger, closer targets are faster",
     "description": "Movement time grows with distance and shrinks with width — why tiny corner buttons frustrate thumbs."
+  },
+  {
+    "slug": "simpsons-paradox",
+    "term": "Simpson's Paradox",
+    "date": "2026-12-16",
+    "field": "algorithms",
+    "difficulty": 2,
+    "title": "Simpson's Paradox — the aggregate can lie",
+    "description": "A metric wins overall but loses inside every subgroup — until you slice by the hidden mix."
   }
 ]

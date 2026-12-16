@@ -906,7 +906,7 @@
     "category": "theory",
     "difficulty": 2,
     "hook": "A metric improves overall but worsens inside every subgroup you slice by.",
-    "published": false
+    "published": true
   },
   {
     "slug": "convoy-effect",
@@ -933,6 +933,24 @@
     "category": "ux-design",
     "difficulty": 2,
     "hook": "Turn on and turn off thresholds differ so jitter does not flip state.",
+    "published": false
+  },
+  {
+    "slug": "cold-start",
+    "term": "Cold Start",
+    "field": "devpractice",
+    "category": "devops-cloud",
+    "difficulty": 2,
+    "hook": "The first request after idle pays spin-up cost while warm instances stay snappy.",
+    "published": false
+  },
+  {
+    "slug": "embarrassingly-parallel",
+    "term": "Embarrassingly Parallel",
+    "field": "algorithms",
+    "category": "algorithms-data-structures",
+    "difficulty": 1,
+    "hook": "Work splits into independent chunks with almost no coordination overhead.",
     "published": false
   }
 ]

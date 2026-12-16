@@ -37,6 +37,12 @@ async function expectTabsPainted(ctx) {
     };
     const l1 = (a, b) =>
       Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs((a[3] ?? 255) - (b[3] ?? 255));
+    /** Terracotta office wall — must not be mistaken for tab chrome. */
+    const looksLikeWall = (px) => px[3] >= 200 && px[0] > 118 && px[0] > px[1] + 12 && px[1] > px[2] + 8;
+    const looksLikeTabChrome = (px) =>
+      px[3] >= 180 &&
+      !looksLikeWall(px) &&
+      (px[2] >= px[0] + 4 || px[1] >= px[0] - 8 || (px[0] < 95 && px[1] < 95 && px[2] > 70));
     const issues = [];
     for (const id of ["tab-overall", "tab-split"]) {
       const h = hits.find((x) => x.id === id);
@@ -45,11 +51,27 @@ async function expectTabsPainted(ctx) {
         continue;
       }
       const cx = h.x + h.w / 2;
-      const cy = h.y + h.h / 2;
-      const tabPx = sample(cx, cy);
-      const officePx = sample(Math.max(6, h.x - 28), cy);
-      if (tabPx[3] < 12) issues.push(`${id} centre alpha ${tabPx[3]}`);
-      if (l1(tabPx, officePx) < 22) issues.push(`${id} centre blends with stage (${tabPx} vs ${officePx})`);
+      const midY = h.y + h.h / 2;
+      const inside = [
+        sample(cx, midY),
+        sample(h.x + Math.min(8, h.w * 0.15), h.y + 6),
+        sample(h.x + h.w - Math.min(8, h.w * 0.15), h.y + 6),
+      ];
+      const outside = [
+        sample(Math.max(2, h.x - 10), midY),
+        sample(h.x + h.w + 10, midY),
+        sample(cx, Math.max(2, h.y - 8)),
+      ];
+      if (inside.some((px) => px[3] < 12)) issues.push(`${id} inside alpha too low`);
+      if (inside.filter(looksLikeTabChrome).length < 2) {
+        issues.push(`${id} inside does not look like tab chrome (${inside.join("|")})`);
+      }
+      if (inside.some(looksLikeWall)) issues.push(`${id} inside samples wall terracotta`);
+      let outDiff = 0;
+      for (const o of outside) {
+        if (l1(o, inside[0]) > 28) outDiff += 1;
+      }
+      if (outDiff < 2) issues.push(`${id} lacks painted border vs outside (${outDiff}/3)`);
     }
     const overall = hits.find((x) => x.id === "tab-overall");
     const split = hits.find((x) => x.id === "tab-split");

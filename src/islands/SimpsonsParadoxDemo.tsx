@@ -106,7 +106,7 @@ function layoutScene(w: number, h: number) {
   const charX = margin + charZoneW * 0.52;
   const tabsY = margin;
   const tabGap = w < 360 ? 4 : 6;
-  const tabW = Math.max(52, (chartW - tabGap) / 2);
+  const tabW = Math.min(w >= 900 ? 152 : 118, Math.max(52, (chartW - tabGap) / 2));
   const tabsX = chartLeft;
   const compactTabs = w < 400;
   const hits: HitRect[] = [
@@ -197,7 +197,43 @@ function drawBar(
   ctx.fillText(label, x + w / 2, baseline + 14);
 }
 
-/** Split columns use narrower bars — label each % on its own bar so labels never collide. */
+/** Light % on a dark pill above the bar — never inside the narrow bar fill. */
+function drawPctPill(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  topY: number,
+  pctStr: string,
+  fontPx: number,
+  minY: number
+) {
+  let size = fontPx;
+  ctx.font = `600 ${size}px ui-monospace,monospace`;
+  let tw = ctx.measureText(pctStr).width;
+  while (size > 6 && tw > 44) {
+    size -= 1;
+    ctx.font = `600 ${size}px ui-monospace,monospace`;
+    tw = ctx.measureText(pctStr).width;
+  }
+  const padX = 4;
+  const padY = 2;
+  const pillW = tw + padX * 2;
+  const pillH = size + padY * 2;
+  let py = topY - pillH - 2;
+  if (py < minY) py = minY;
+  const px = cx - pillW / 2;
+  ctx.fillStyle = "rgba(6,10,24,0.94)";
+  roundRect(ctx, px, py, pillW, pillH, 4);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(148,163,184,0.45)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = "#f8fafc";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(pctStr, cx, py + pillH / 2);
+}
+
+/** Split columns use narrower bars — pill labels above, staggered A vs B. */
 function drawSplitBar(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -207,7 +243,9 @@ function drawSplitBar(
   color: string,
   label: string,
   pct: number,
-  pctFontPx: number
+  pctFontPx: number,
+  staggerY: number,
+  panelTop: number
 ) {
   roundRect(ctx, x, baseline - h, w, h, 3);
   ctx.fillStyle = color;
@@ -215,15 +253,12 @@ function drawSplitBar(
   ctx.strokeStyle = "rgba(248,250,252,0.22)";
   ctx.stroke();
   const pctStr = `${pct}%`;
-  ctx.font = `600 ${pctFontPx}px ui-monospace,monospace`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  const pctY =
-    h > 22 ? baseline - h + pctFontPx + 4 : baseline - h - 5;
-  ctx.fillStyle = h > 22 ? "rgba(15,23,42,0.9)" : "#e2e8f0";
-  ctx.fillText(pctStr, x + w / 2, pctY);
+  const barTop = baseline - h;
+  drawPctPill(ctx, x + w / 2, barTop - staggerY, pctStr, pctFontPx, panelTop + 20);
   ctx.fillStyle = "#cbd5e1";
   ctx.font = `600 ${Math.max(8, pctFontPx)}px system-ui,sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
   ctx.fillText(label, x + w / 2, baseline + 12);
 }
 
@@ -293,13 +328,13 @@ function drawSplitChart(
     ctx.textAlign = "center";
     ctx.fillText(g.title, gx, panelY + 14);
 
-    const barAreaH = panelH - 52;
+    const barAreaH = panelH - 58;
     const baseline = panelY + panelH - 18;
-    const barGap = layout.stageW < 400 ? 4 : 6;
-    const barW = Math.min(layout.stageW < 400 ? 16 : 22, colW * 0.16);
+    const barGap = layout.stageW < 400 ? 5 : 7;
+    const barW = Math.max(18, Math.min(layout.stageW < 500 ? 20 : 26, colW * 0.22));
     const aX = gx - barGap / 2 - barW;
     const bX = gx + barGap / 2;
-    const pctFont = layout.stageW < 400 ? 7 : 8;
+    const pctFont = layout.stageW < 400 ? 8 : 9;
     drawSplitBar(
       ctx,
       aX,
@@ -309,7 +344,9 @@ function drawSplitChart(
       "rgba(251,146,60,0.88)",
       "A",
       aPct,
-      pctFont
+      pctFont,
+      10,
+      panelY
     );
     drawSplitBar(
       ctx,
@@ -320,7 +357,9 @@ function drawSplitChart(
       "rgba(45,212,191,0.9)",
       "B",
       bPct,
-      pctFont
+      pctFont,
+      0,
+      panelY
     );
   });
   return { panelX, panelY, panelW, panelH };

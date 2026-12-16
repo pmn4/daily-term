@@ -372,16 +372,38 @@ function poseFor(view: SpView): string {
   return "idle";
 }
 
+type TabOverlay = {
+  overall: { x: number; y: number; w: number; h: number };
+  split: { x: number; y: number; w: number; h: number };
+};
+
 export default function SimpsonsParadoxDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const overallTabRef = useRef<HTMLButtonElement>(null);
+  const splitTabRef = useRef<HTMLButtonElement>(null);
   const statusElRef = useRef<HTMLParagraphElement>(null);
   const packRef = useRef<ArtPack | null>(null);
   const viewRef = useRef<SpView>("overall");
   const animRef = useRef(1);
   const hitsRef = useRef<HitRect[]>([]);
   const [view, setView] = useState<SpView>("overall");
+  const [tabOverlay, setTabOverlay] = useState<TabOverlay | null>(null);
   const [artReady, setArtReady] = useState(false);
   const reduced = useReducedMotion() ?? false;
+
+  const syncTabOverlay = useCallback((w: number, h: number) => {
+    if (w < 2) return;
+    const layout = layoutScene(w, h);
+    setTabOverlay({
+      overall: { x: layout.tabsX, y: layout.tabsY, w: layout.tabW, h: layout.tabH },
+      split: {
+        x: layout.tabsX + layout.tabW + layout.tabGap,
+        y: layout.tabsY,
+        w: layout.tabW,
+        h: layout.tabH,
+      },
+    });
+  }, []);
 
   useEffect(() => {
     viewRef.current = view;
@@ -499,6 +521,7 @@ export default function SimpsonsParadoxDemo() {
       const dpr = getCanvasDpr();
       c.width = Math.round(r.width * dpr);
       c.height = Math.round(r.height * dpr);
+      syncTabOverlay(r.width, r.height);
       paint();
     };
     resize();
@@ -518,7 +541,32 @@ export default function SimpsonsParadoxDemo() {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [paint, reduced]);
+  }, [paint, reduced, syncTabOverlay]);
+
+  const selectView = useCallback((next: SpView) => {
+    setView(next);
+  }, []);
+
+  const onTabKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLButtonElement>, which: SpView) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectView(which);
+        return;
+      }
+      if (e.key === "ArrowRight" && which === "overall") {
+        e.preventDefault();
+        splitTabRef.current?.focus();
+        selectView("split");
+      }
+      if (e.key === "ArrowLeft" && which === "split") {
+        e.preventDefault();
+        overallTabRef.current?.focus();
+        selectView("overall");
+      }
+    },
+    [selectView]
+  );
 
   const hitTest = useCallback((clientX: number, clientY: number) => {
     const c = canvasRef.current;
@@ -535,31 +583,103 @@ export default function SimpsonsParadoxDemo() {
   const onPointer = useCallback(
     (clientX: number, clientY: number) => {
       const id = hitTest(clientX, clientY);
-      if (id === "tab-overall") setView("overall");
-      if (id === "tab-split") setView("split");
+      if (id === "tab-overall") selectView("overall");
+      if (id === "tab-split") selectView("split");
     },
-    [hitTest]
+    [hitTest, selectView]
   );
+
+  const tabBtnStyle = (rect: { x: number; y: number; w: number; h: number }) =>
+    ({
+      left: `${rect.x}px`,
+      top: `${rect.y}px`,
+      width: `${rect.w}px`,
+      height: `${rect.h}px`,
+    }) as const;
 
   return (
     <div className="dt-demo-root sp">
       <p className="sp-status" ref={statusElRef} aria-live="polite" />
-      <canvas
-        ref={canvasRef}
-        className="sp-canvas"
-        aria-label="Simpson's paradox success-rate comparison"
-        onPointerDown={(e) => {
-          e.preventDefault();
-          onPointer(e.clientX, e.clientY);
-        }}
-        onClick={(e) => onPointer(e.clientX, e.clientY)}
-      />
-      <p className="sp-hint">Tap the chart tabs on the canvas to switch Overall vs Split.</p>
+      <div className="sp-stage">
+        <canvas
+          ref={canvasRef}
+          className="sp-canvas"
+          aria-label="Simpson's paradox success-rate comparison"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            onPointer(e.clientX, e.clientY);
+          }}
+          onClick={(e) => onPointer(e.clientX, e.clientY)}
+        />
+        {tabOverlay ? (
+          <div className="sp-tablist" role="tablist" aria-label="Chart view">
+            <button
+              type="button"
+              id="sp-tab-overall"
+              ref={overallTabRef}
+              role="tab"
+              className="sp-tab"
+              style={tabBtnStyle(tabOverlay.overall)}
+              aria-selected={view === "overall"}
+              tabIndex={view === "overall" ? 0 : -1}
+              onClick={() => selectView("overall")}
+              onKeyDown={(e) => onTabKeyDown(e, "overall")}
+            >
+              <span className="sp-tab__label">Overall</span>
+            </button>
+            <button
+              type="button"
+              id="sp-tab-split"
+              ref={splitTabRef}
+              role="tab"
+              className="sp-tab"
+              style={tabBtnStyle(tabOverlay.split)}
+              aria-selected={view === "split"}
+              tabIndex={view === "split" ? 0 : -1}
+              onClick={() => selectView("split")}
+              onKeyDown={(e) => onTabKeyDown(e, "split")}
+            >
+              <span className="sp-tab__label">Split by severity</span>
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <p className="sp-hint">Tap the chart tabs — or Tab in and use arrow keys to switch.</p>
       <style>{demoChromeCss}{`
         .sp { display: flex; flex-direction: column; gap: 0.45rem; --demo-accent: #2dd4bf; }
         .sp-status { margin: 0; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(3 * 1.45em); }
         .sp-hint { margin: 0; font-size: 0.78rem; color: #64748b; }
-        .sp-canvas { width: 100%; max-width: 100%; height: min(46vw, 380px); min-height: 260px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.42); box-shadow: 0 20px 56px rgba(13,148,136,0.22); background: #071018; touch-action: manipulation; cursor: pointer; }
+        .sp-stage { position: relative; width: 100%; }
+        .sp-canvas { display: block; width: 100%; max-width: 100%; height: min(46vw, 380px); min-height: 260px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.42); box-shadow: 0 20px 56px rgba(13,148,136,0.22); background: #071018; touch-action: manipulation; cursor: pointer; }
+        .sp-tablist { position: absolute; inset: 0; pointer-events: none; margin: 0; padding: 0; list-style: none; }
+        .sp-tab {
+          position: absolute;
+          pointer-events: auto;
+          margin: 0;
+          padding: 0;
+          border: none;
+          background: transparent;
+          cursor: pointer;
+          border-radius: 8px;
+          touch-action: manipulation;
+        }
+        .sp-tab__label {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          padding: 0;
+          margin: -1px;
+          overflow: hidden;
+          clip: rect(0, 0, 0, 0);
+          white-space: nowrap;
+          border: 0;
+        }
+        .sp-tab:focus { outline: none; }
+        .sp-tab:focus-visible {
+          outline: 3px solid #38bdf8;
+          outline-offset: 2px;
+          box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.45);
+        }
         @media (max-width: 559px) {
           .sp-status { font-size: 0.8rem; }
           .sp-canvas { height: min(56vw, 255px); min-height: 220px; }

@@ -87,6 +87,46 @@ async function expectTabsPainted(ctx) {
   ctx.expect(result.ok, `tab controls not visibly painted: ${result.issues?.join("; ") || result.why}`);
 }
 
+/** Real tab buttons must be focusable and drive split + paradox via keyboard. */
+async function expectKeyboardTabSwitch(ctx) {
+  const overall = ctx.page.locator("#sp-tab-overall");
+  const split = ctx.page.locator("#sp-tab-split");
+  await overall.waitFor({ state: "visible", timeout: 12_000 });
+
+  await overall.focus();
+  ctx.expect(await overall.evaluate((el) => document.activeElement === el), "Overall tab accepts focus");
+  ctx.expect((await overall.getAttribute("aria-selected")) === "true", "Overall aria-selected when active");
+  ctx.expect((await split.getAttribute("aria-selected")) === "false", "Split not selected on overall");
+
+  await ctx.page.keyboard.press("ArrowRight");
+  await ctx.waitData((x) => x.dtSpView === "split", "ArrowRight → split view");
+  ctx.expect(await split.evaluate((el) => document.activeElement === el), "focus follows ArrowRight to split");
+  ctx.expect((await split.getAttribute("aria-selected")) === "true", "Split aria-selected after ArrowRight");
+  ctx.expect((await overall.getAttribute("aria-selected")) === "false", "Overall unselected after ArrowRight");
+  let d = await ctx.data();
+  ctx.expect(d.dtSpParadox === "1", "ArrowRight split should activate paradox flag");
+  await ctx.expectStatusClause({
+    selector: ".sp-status",
+    strip: /x^/,
+    match: /Simpson's paradox/,
+    what: "keyboard paradox status",
+  });
+
+  await ctx.page.keyboard.press("ArrowLeft");
+  await ctx.waitData((x) => x.dtSpView === "overall", "ArrowLeft → overall view");
+  ctx.expect(await overall.evaluate((el) => document.activeElement === el), "focus follows ArrowLeft to overall");
+  ctx.expect((await overall.getAttribute("aria-selected")) === "true", "Overall aria-selected after ArrowLeft");
+  ctx.expect((await split.getAttribute("aria-selected")) === "false", "Split unselected after ArrowLeft");
+  d = await ctx.data();
+  ctx.expect(d.dtSpParadox === "0", "overall after ArrowLeft clears paradox flag");
+
+  await split.focus();
+  await ctx.page.keyboard.press("Enter");
+  await ctx.waitData((x) => x.dtSpView === "split", "keyboard Enter → split view");
+  d = await ctx.data();
+  ctx.expect(d.dtSpParadox === "1", "Enter on split should activate paradox flag");
+}
+
 export default {
   invariant,
   gated: [".sp-status"],
@@ -120,5 +160,7 @@ export default {
     await ctx.waitData((x) => x.dtSpView === "overall", "back to overall");
     d = await data();
     ctx.expect(d.dtSpParadox === "0", "overall view must clear paradox flag");
+
+    await expectKeyboardTabSwitch(ctx);
   },
 };

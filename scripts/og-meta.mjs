@@ -48,6 +48,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     gradientWidth: 0.52,
   },
+  "simpsons-paradox": {
+    title: "Simpson's Paradox",
+    sub: "The aggregate can lie",
+    accent: "#2dd4bf",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

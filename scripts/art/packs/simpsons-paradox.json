@@ -1,0 +1,45 @@
+{
+  "slug": "simpsons-paradox",
+  "style": "warm editorial analytics office; cel-shaded analyst, teal coral",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-office",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.95,
+      "notes": "desk/office; floor near y=0.9"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-analyst.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 22,
+      "minIsland": 120,
+      "scale": 0.68,
+      "set": "analyst",
+      "prefix": "analyst-",
+      "poses": ["idle", "point", "paradox", "aha"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.75,
+      "names": ["fx-warn"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.62,
+      "focusY": 0.5
+    }
+  ]
+}

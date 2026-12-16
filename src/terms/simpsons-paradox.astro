@@ -1,0 +1,127 @@
+---
+/**
+ * @termData slug=simpsons-paradox term="Simpson's Paradox" field=algorithms difficulty=2
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import SimpsonsParadoxDemo from "../islands/SimpsonsParadoxDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-simpsons-paradox"
+  agentPrompt="Audit this codebase for Simpson's paradox risk in metrics and experiments: find dashboards, A/B reports, or success-rate queries that aggregate across groups (region, plan tier, device, severity, cohort) without also showing per-segment rates. List each with file and line, why pooling could invert the winner inside every slice, and a concrete fix (stratified breakdown, weighted aggregation, covariate controls, or mandatory segment filters)."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">Theory · <span class="kicker-diff">diff 2</span></p>
+        <h1 class="term-hero__title sp-title">Simpson's<br />Paradox</h1>
+        <p class="lede">
+          The overall metric cheers for plan B — then you slice by severity and plan A wins <em>every</em> slice. The
+          aggregate lied because the groups were not mixed the same way.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <SimpsonsParadoxDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Simpson's paradox</strong> (or the <strong>Yule–Simpson effect</strong>) is when a trend visible in
+          combined data reverses or disappears when the same data is split into meaningful subgroups. Every slice agrees
+          treatment A is better, yet the pooled total says B is better — or the opposite.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Statistician Edward H. Simpson wrote about the phenomenon in 1951; Karl Pearson and Udny Yule had spotted
+          related reversal puzzles decades earlier in contingency tables. The kidney-stone treatment study (Charig et
+          al., 1986) became the textbook shock: open surgery looked worse overall but better for both small and large
+          stones, because harder cases disproportionately went to surgery.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          Two hospitals report success rates for a procedure. Hospital B beats A overall, yet A beats B for mild cases
+          <em>and</em> for severe cases. Hospital A took more severe patients — severity drives outcome more than hospital
+          choice, so pooling smuggles in a hidden variable. In the demo, tap <strong>Split by severity</strong> to watch
+          the leaderboard flip inside each group while the pooled bar still crowns B.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Feature flags, growth dashboards, and ML evals often report one global conversion or accuracy number. If
+          traffic mix shifts (mobile share, enterprise tier, error rate, patient severity), you can ship the worse arm
+          while every segment lookup says you shipped the winner. Stratify before you decide; show segment sizes; use
+          covariate-aware models or fixed-ratio replay when comparing treatments.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "goodharts-law", label: "Goodhart's Law" },
+            { slug: "overfitting", label: "Overfitting" },
+            { slug: "coordinated-omission", label: "Coordinated omission" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #5eead4;
+    text-shadow: 0 0 18px rgba(45, 212, 191, 0.35);
+  }
+  .sp-title {
+    color: #f0fdfa;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(45, 212, 191, 0.22);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-simpsons-paradox) {
+    --dt-cta-accent: #2dd4bf;
+    --dt-cta-accent-dim: rgba(45, 212, 191, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-simpsons-paradox .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-simpsons-paradox .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

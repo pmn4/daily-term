@@ -1,0 +1,92 @@
+{
+  "slug": "simpsons-paradox",
+  "style": "warm editorial analytics office; cel-shaded analyst, teal coral",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 340329,
+  "assets": [
+    {
+      "file": "bg-1-office.webp",
+      "role": "bg-layer-1",
+      "width": 1216,
+      "height": 684,
+      "bytes": 118604,
+      "parallax": 0.0,
+      "notes": "desk/office; floor near y=0.9"
+    },
+    {
+      "file": "analyst-idle.webp",
+      "role": "sprite:idle",
+      "width": 186,
+      "height": 373,
+      "bytes": 16850,
+      "anchor": {
+        "x": 74,
+        "y": 367
+      },
+      "set": "analyst"
+    },
+    {
+      "file": "analyst-point.webp",
+      "role": "sprite:point",
+      "width": 186,
+      "height": 373,
+      "bytes": 18514,
+      "anchor": {
+        "x": 74,
+        "y": 367
+      },
+      "set": "analyst"
+    },
+    {
+      "file": "analyst-paradox.webp",
+      "role": "sprite:paradox",
+      "width": 186,
+      "height": 373,
+      "bytes": 16502,
+      "anchor": {
+        "x": 74,
+        "y": 367
+      },
+      "set": "analyst"
+    },
+    {
+      "file": "analyst-aha.webp",
+      "role": "sprite:aha",
+      "width": 186,
+      "height": 373,
+      "bytes": 18312,
+      "anchor": {
+        "x": 74,
+        "y": 367
+      },
+      "set": "analyst"
+    },
+    {
+      "file": "fx-warn.webp",
+      "role": "fx",
+      "width": 325,
+      "height": 299,
+      "bytes": 22514,
+      "anchor": {
+        "x": 162,
+        "y": 149
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 50268,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 78765
+    }
+  ]
+}

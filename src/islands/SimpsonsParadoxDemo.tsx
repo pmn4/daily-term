@@ -644,9 +644,7 @@ export default function SimpsonsParadoxDemo() {
           </div>
         ) : null}
       </div>
-      <p className="sp-hint">
-        Tabs sit on the chart — tap, or Tab to them and use arrows, Enter, or Space to switch views.
-      </p>
+      <p className="sp-hint">Tap the chart tabs — or Tab in and use arrow keys to switch.</p>
       <style>{demoChromeCss}{`
         .sp { display: flex; flex-direction: column; gap: 0.45rem; --demo-accent: #2dd4bf; }
         .sp-status { margin: 0; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(3 * 1.45em); }

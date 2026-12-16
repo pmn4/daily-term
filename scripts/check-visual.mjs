@@ -36,6 +36,13 @@ const BROWSER_TIMEOUT_MS = 20_000;
 
 const MOBILE_WIDTHS = [360, 390, 430];
 const DESKTOP_WIDTHS = [1280, 1440, 1920];
+/** Shell meta + seen dot must stay on one nowrap chunk; sweep tight widths where orphan dot used to appear. */
+const SHELL_META_WIDTHS = (() => {
+  const widths = [];
+  for (let w = 320; w <= 820; w += 4) widths.push(w);
+  widths.push(1440);
+  return widths;
+})();
 const CHAR_CHECK_WIDTHS = [390, 1440];
 const CHAR_HEIGHT_MIN = 0.12;
 const CHAR_HEIGHT_MAX = 0.75;
@@ -1267,6 +1274,76 @@ async function assertNavOneRow(page, slug, width, label = "") {
   }
 }
 
+async function checkShellMetaLayout(page, slug) {
+  const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_TIMEOUT_MS });
+  await page.evaluate(() => {
+    const dot = document.querySelector(".dt-seen-dot");
+    if (dot) dot.setAttribute("data-seen", "true");
+  });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const desktopInnerH = await page.evaluate(
+    () => document.querySelector(".dt-shell__inner")?.getBoundingClientRect().height ?? 0
+  );
+
+  for (const width of SHELL_META_WIDTHS) {
+    await page.setViewportSize({ width, height: width <= 500 ? 844 : 900 });
+    const result = await page.evaluate(() => {
+      const inner = document.querySelector(".dt-shell__inner");
+      const meta = document.querySelector(".dt-shell__meta");
+      const dot = document.querySelector(".dt-seen-dot");
+      const date = document.querySelector(".dt-shell__meta-date");
+      const wrap = document.querySelector(".dt-shell__meta-date-wrap");
+      if (!inner || !meta || !wrap || !date || !dot) {
+        return { ok: false, why: "missing shell meta nodes" };
+      }
+      if (!wrap.contains(dot)) return { ok: false, why: "seen dot outside date wrap" };
+      const dotR = dot.getBoundingClientRect();
+      const dateR = date.getBoundingClientRect();
+      const wrapR = wrap.getBoundingClientRect();
+      const mid = (r) => (r.top + r.bottom) / 2;
+      if (Math.abs(mid(dotR) - mid(dateR)) > 4) {
+        return { ok: false, why: `seen dot not vertically aligned with date` };
+      }
+      if (dotR.top < wrapR.top - 2 || dotR.bottom > wrapR.bottom + 2) {
+        return { ok: false, why: "seen dot outside date wrap box" };
+      }
+      if (dotR.left < dateR.left - 1) {
+        return { ok: false, why: "seen dot before date" };
+      }
+      const ir = inner.getBoundingClientRect();
+      const mr = meta.getBoundingClientRect();
+      if (mr.right > ir.right + 2) {
+        return { ok: false, why: `meta overflows shell by ${(mr.right - ir.right).toFixed(1)}px` };
+      }
+      const doc = document.documentElement;
+      if (doc.scrollWidth > window.innerWidth + 1) {
+        return { ok: false, why: `horizontal scroll ${doc.scrollWidth}px > ${window.innerWidth}px` };
+      }
+      const parts = [...meta.querySelectorAll(":scope > .dt-shell__meta-part")];
+      const rowTops = [...new Set(parts.map((p) => Math.round(p.getBoundingClientRect().top)))].sort(
+        (a, b) => a - b
+      );
+      const wrapTop = Math.round(wrap.getBoundingClientRect().top);
+      const dotTop = Math.round(dotR.top);
+      const dotRowIdx = rowTops.indexOf(dotTop);
+      const wrapRowIdx = rowTops.indexOf(wrapTop);
+      if (dotRowIdx >= 0 && wrapRowIdx >= 0 && dotRowIdx !== wrapRowIdx) {
+        return { ok: false, why: "seen dot on different meta row than date wrap" };
+      }
+      return { ok: true, innerH: ir.height };
+    });
+    if (!result.ok) {
+      fail(`${slug} @ ${width}px: ${result.why}`);
+      continue;
+    }
+    if (width === 1440 && Math.abs(result.innerH - desktopInnerH) > 1) {
+      fail(`${slug} @ 1440px: shell inner height drifted (${result.innerH} vs baseline ${desktopInnerH})`);
+    }
+  }
+}
+
 async function checkNavSingleRow360(page, slug) {
   const url = new URL(`t/${slug}/`, PREVIEW_BASE).href;
   await page.setViewportSize({ width: 360, height: 844 });
@@ -1457,6 +1534,7 @@ async function checkManifestEntry(context, entry) {
   });
   await withPage(context, (page) => checkShareMobileNoOverlap(page, entry.slug));
   await withPage(context, (page) => checkNavSingleRow360(page, entry.slug));
+  await withPage(context, (page) => checkShellMetaLayout(page, entry.slug));
   await withPage(context, (page) => checkOgCardPage(page, entry.slug));
 }
 

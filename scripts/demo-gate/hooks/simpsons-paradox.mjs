@@ -87,6 +87,25 @@ async function expectTabsPainted(ctx) {
   ctx.expect(result.ok, `tab controls not visibly painted: ${result.issues?.join("; ") || result.why}`);
 }
 
+/** Real tab buttons must be focusable and drive split + paradox via keyboard. */
+async function expectKeyboardTabSwitch(ctx) {
+  const split = ctx.page.locator("#sp-tab-split");
+  await split.waitFor({ state: "visible", timeout: 12_000 });
+  await split.focus();
+  const focused = await split.evaluate((el) => document.activeElement === el);
+  ctx.expect(focused, "Split tab button should accept keyboard focus");
+  await ctx.page.keyboard.press("Enter");
+  await ctx.waitData((x) => x.dtSpView === "split", "keyboard Enter → split view");
+  const d = await ctx.data();
+  ctx.expect(d.dtSpParadox === "1", "keyboard split should activate paradox flag");
+  await ctx.expectStatusClause({
+    selector: ".sp-status",
+    strip: /x^/,
+    match: /Simpson's paradox/,
+    what: "keyboard paradox status",
+  });
+}
+
 export default {
   invariant,
   gated: [".sp-status"],
@@ -120,5 +139,7 @@ export default {
     await ctx.waitData((x) => x.dtSpView === "overall", "back to overall");
     d = await data();
     ctx.expect(d.dtSpParadox === "0", "overall view must clear paradox flag");
+
+    await expectKeyboardTabSwitch(ctx);
   },
 };

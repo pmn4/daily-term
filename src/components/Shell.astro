@@ -23,7 +23,9 @@ const base = siteBase();
       {
         entry ? (
           <>
-            {entry.term} · {entry.field} · {entry.date}
+            <span class="dt-shell__meta-part">{entry.term}</span>
+            <span class="dt-shell__meta-part">{entry.field}</span>
+            <span class="dt-shell__meta-part dt-shell__meta-date">{entry.date}</span>
             <span class="dt-seen-dot" data-dt-seen-dot data-slug={slug} aria-label="Seen on this device" />
           </>
         ) : (

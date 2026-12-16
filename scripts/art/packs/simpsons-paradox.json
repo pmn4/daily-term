@@ -32,7 +32,7 @@
       "erode": 0,
       "gap": 36,
       "scale": 0.75,
-      "names": ["fx-warn", "fx-spark"]
+      "names": ["fx-warn"]
     },
     {
       "kind": "og",

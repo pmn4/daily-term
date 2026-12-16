@@ -94,7 +94,7 @@ function roundRect(
 
 function layoutScene(w: number, h: number) {
   const margin = Math.max(8, w * 0.03);
-  const tabH = Math.max(36, Math.min(44, h * 0.11));
+  const tabH = Math.max(44, Math.min(48, h * 0.12));
   const chartTop = margin + tabH + 8;
   const chartBottom = h - margin - 6;
   const chartH = Math.max(80, chartBottom - chartTop);
@@ -105,13 +105,32 @@ function layoutScene(w: number, h: number) {
   const floorY = h * 0.88;
   const charX = margin + charZoneW * 0.52;
   const tabsY = margin;
-  const tabW = Math.min(118, (chartW - 6) / 2);
+  const tabGap = w < 360 ? 4 : 6;
+  const tabW = Math.max(52, (chartW - tabGap) / 2);
   const tabsX = chartLeft;
+  const compactTabs = w < 400;
   const hits: HitRect[] = [
     { id: "tab-overall", x: tabsX, y: tabsY, w: tabW, h: tabH },
-    { id: "tab-split", x: tabsX + tabW + 6, y: tabsY, w: tabW, h: tabH },
+    { id: "tab-split", x: tabsX + tabW + tabGap, y: tabsY, w: tabW, h: tabH },
   ];
-  return { margin, tabH, chartTop, chartH, chartLeft, chartW, charZoneW, floorY, charX, tabsY, tabW, hits };
+  return {
+    margin,
+    tabH,
+    chartTop,
+    chartH,
+    chartLeft,
+    chartW,
+    charZoneW,
+    floorY,
+    charX,
+    tabsY,
+    tabW,
+    tabsX,
+    tabGap,
+    compactTabs,
+    hits,
+    stageW: w,
+  };
 }
 
 function drawTabs(
@@ -119,30 +138,39 @@ function drawTabs(
   view: SpView,
   layout: ReturnType<typeof layoutScene>
 ) {
-  const labels: { id: SpView; text: string }[] = [
-    { id: "overall", text: "Overall" },
-    { id: "split", text: "Split by severity" },
+  const labels: { id: SpView; lines: string[] }[] = [
+    { id: "overall", lines: ["Overall"] },
+    {
+      id: "split",
+      lines: layout.compactTabs ? ["Split", "by severity"] : ["Split by", "severity"],
+    },
   ];
+  const fontPx = layout.compactTabs ? 9 : layout.tabW < 72 ? 9 : 10;
+  const lineH = fontPx + 2;
+  const railW = layout.tabW * 2 + layout.tabGap + 8;
+  ctx.fillStyle = "rgba(2,6,23,0.78)";
+  roundRect(ctx, layout.tabsX - 4, layout.tabsY - 3, railW, layout.tabH + 6, 10);
+  ctx.fill();
   labels.forEach((lab, i) => {
-    const x = layout.tabsX + i * (layout.tabW + 6);
+    const x = layout.tabsX + i * (layout.tabW + layout.tabGap);
     const y = layout.tabsY;
     const active = view === lab.id;
-    ctx.fillStyle = active ? "rgba(45,212,191,0.28)" : "rgba(15,23,42,0.75)";
+    ctx.fillStyle = active ? "rgba(45,212,191,0.38)" : "rgba(51,65,85,0.94)";
     roundRect(ctx, x, y, layout.tabW, layout.tabH, 8);
     ctx.fill();
     ctx.strokeStyle = active ? "rgba(45,212,191,0.85)" : "rgba(148,163,184,0.45)";
     ctx.lineWidth = active ? 2 : 1;
     ctx.stroke();
     ctx.fillStyle = active ? "#ccfbf1" : "#cbd5e1";
-    ctx.font = `600 ${wFont(layout.tabW)}px system-ui,sans-serif`;
+    ctx.font = `600 ${fontPx}px system-ui,sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(lab.text, x + layout.tabW / 2, y + layout.tabH / 2);
+    const blockH = lab.lines.length * lineH;
+    const startY = y + layout.tabH / 2 - blockH / 2 + lineH / 2;
+    lab.lines.forEach((line, li) => {
+      ctx.fillText(line, x + layout.tabW / 2, startY + li * lineH);
+    });
   });
-}
-
-function wFont(tabW: number) {
-  return tabW < 100 ? 10 : 11;
 }
 
 function drawBar(
@@ -163,9 +191,40 @@ function drawBar(
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 10px ui-monospace,monospace";
   ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
   ctx.fillText(`${pct}%`, x + w / 2, baseline - h - 6);
   ctx.font = "600 11px system-ui,sans-serif";
   ctx.fillText(label, x + w / 2, baseline + 14);
+}
+
+/** Split columns use narrower bars — label each % on its own bar so labels never collide. */
+function drawSplitBar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  baseline: number,
+  w: number,
+  h: number,
+  color: string,
+  label: string,
+  pct: number,
+  pctFontPx: number
+) {
+  roundRect(ctx, x, baseline - h, w, h, 3);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(248,250,252,0.22)";
+  ctx.stroke();
+  const pctStr = `${pct}%`;
+  ctx.font = `600 ${pctFontPx}px ui-monospace,monospace`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  const pctY =
+    h > 22 ? baseline - h + pctFontPx + 4 : baseline - h - 5;
+  ctx.fillStyle = h > 22 ? "rgba(15,23,42,0.9)" : "#e2e8f0";
+  ctx.fillText(pctStr, x + w / 2, pctY);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = `600 ${Math.max(8, pctFontPx)}px system-ui,sans-serif`;
+  ctx.fillText(label, x + w / 2, baseline + 12);
 }
 
 function drawOverallChart(
@@ -206,7 +265,7 @@ function drawSplitChart(
   ctx: CanvasRenderingContext2D,
   layout: ReturnType<typeof layoutScene>,
   anim: number
-) {
+): { panelX: number; panelY: number; panelW: number; panelH: number } {
   const panelX = layout.chartLeft;
   const panelY = layout.chartTop;
   const panelW = layout.chartW;
@@ -234,19 +293,43 @@ function drawSplitChart(
     ctx.textAlign = "center";
     ctx.fillText(g.title, gx, panelY + 14);
 
-    const barAreaH = panelH - 50;
-    const baseline = panelY + panelH - 16;
-    const barW = Math.min(22, colW * 0.18);
-    const aX = gx - barW - 5;
-    const bX = gx + 5;
-    drawBar(ctx, aX, baseline, barW, barAreaH * ra * anim, "rgba(251,146,60,0.88)", "A", aPct);
-    drawBar(ctx, bX, baseline, barW, barAreaH * rb * anim, "rgba(45,212,191,0.9)", "B", bPct);
+    const barAreaH = panelH - 52;
+    const baseline = panelY + panelH - 18;
+    const barGap = layout.stageW < 400 ? 4 : 6;
+    const barW = Math.min(layout.stageW < 400 ? 16 : 22, colW * 0.16);
+    const aX = gx - barGap / 2 - barW;
+    const bX = gx + barGap / 2;
+    const pctFont = layout.stageW < 400 ? 7 : 8;
+    drawSplitBar(
+      ctx,
+      aX,
+      baseline,
+      barW,
+      barAreaH * ra * anim,
+      "rgba(251,146,60,0.88)",
+      "A",
+      aPct,
+      pctFont
+    );
+    drawSplitBar(
+      ctx,
+      bX,
+      baseline,
+      barW,
+      barAreaH * rb * anim,
+      "rgba(45,212,191,0.9)",
+      "B",
+      bPct,
+      pctFont
+    );
   });
+  return { panelX, panelY, panelW, panelH };
 }
 
 function poseFor(view: SpView): string {
   if (view === "overall") return "point";
-  if (paradoxActive(view)) return "paradox";
+  if (paradoxActive(view)) return "aha";
+  if (view === "split") return "paradox";
   return "idle";
 }
 
@@ -314,8 +397,9 @@ export default function SimpsonsParadoxDemo() {
 
     const anim = reduced ? 1 : Math.min(1, animRef.current);
     drawTabs(ctx, view, layout);
+    let splitPanel: ReturnType<typeof drawSplitChart> | null = null;
     if (view === "overall") drawOverallChart(ctx, layout, anim);
-    else drawSplitChart(ctx, layout, anim);
+    else splitPanel = drawSplitChart(ctx, layout, anim);
 
     const pose = poseFor(view);
     const spr =
@@ -330,13 +414,17 @@ export default function SimpsonsParadoxDemo() {
       charBounds = spriteBounds(spr.img, spr.meta, layout.charX, layout.floorY, scale);
     }
 
-    if (view === "split" && paradoxActive(view)) {
+    if (view === "split" && paradoxActive(view) && splitPanel) {
       const warn = assetByFile(pack, "fx-warn.webp");
       if (warn) {
-        const pulse = 0.85 + 0.15 * Math.sin(Date.now() / 420);
+        const pulse = 0.88 + 0.12 * Math.sin(Date.now() / 420);
         const fxW = warn.img.naturalWidth || warn.img.width || 1;
-        const ws = ((layout.chartW * 0.14) / fxW) * pulse;
-        drawSprite(ctx, warn.img, warn.meta, layout.chartLeft + layout.chartW - 8, layout.chartTop + 8, ws);
+        const ws =
+          ((layout.stageW < 400 ? layout.chartW * 0.1 : layout.chartW * 0.12) / fxW) * pulse;
+        const inset = Math.max(10, layout.margin);
+        const warnX = splitPanel.panelX + inset;
+        const warnY = splitPanel.panelY + splitPanel.panelH - inset;
+        drawSprite(ctx, warn.img, warn.meta, warnX, warnY, ws);
       }
     }
 

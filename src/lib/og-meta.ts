@@ -54,6 +54,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     titleClass: "sp-title",
   },
+  "postels-law": {
+    title: "Postel's Law",
+    sub: "Strict out, loose in — until it isn't",
+    accent: "#fbbf24",
+    titleClass: "pl-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

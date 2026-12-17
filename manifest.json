@@ -79,5 +79,14 @@
     "difficulty": 2,
     "title": "Simpson's Paradox — the aggregate can lie",
     "description": "A metric wins overall but loses inside every subgroup — until you slice by the hidden mix."
+  },
+  {
+    "slug": "postels-law",
+    "term": "Postel's Law",
+    "date": "2026-12-17",
+    "field": "networking",
+    "difficulty": 1,
+    "title": "Postel's Law — strict out, loose in",
+    "description": "Liberal parsers at the edge can forward sloppy bytes that strict downstream code cannot survive."
   }
 ]

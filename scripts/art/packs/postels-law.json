@@ -32,14 +32,11 @@
       "erode": 0,
       "gap": 36,
       "scale": 0.85,
-      "names": [
-        "fx-envelope",
-        "fx-reject",
-        "fx-accept",
-        "fx-downstream",
-        "fx-payload",
-        "fx-bounce"
-      ]
+      "splitRows": true,
+      "rowGap": 8,
+      "rowIndex": 0,
+      "brighten": ["fx-accept"],
+      "names": ["fx-envelope", "fx-reject", "fx-accept"]
     },
     {
       "kind": "og",

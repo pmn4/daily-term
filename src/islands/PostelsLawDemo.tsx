@@ -105,9 +105,10 @@ function layoutScene(ww: number, hh: number) {
   const clientX = ww * (narrow ? 0.14 : 0.16);
   const gateX = ww * (narrow ? 0.5 : 0.48);
   const downstreamX = ww * (narrow ? 0.86 : 0.82);
-  const wireY = hh * (narrow ? 0.42 : 0.44);
   const hudTop = 8;
-  return { clientX, gateX, downstreamX, wireY, floorY, narrow, hudTop };
+  const hudBottom = narrow ? 86 : 0;
+  const wireY = narrow ? Math.max(hh * 0.48, hudBottom + 24) : hh * 0.44;
+  return { clientX, gateX, downstreamX, wireY, floorY, narrow, hudTop, hudBottom };
 }
 
 function drawHudPanel(
@@ -345,7 +346,10 @@ export default function PostelsLawDemo() {
     }
     reportStageCharacterMetrics(c, charBounds, ww, hh);
 
-    const pktScale = (hh * 0.12) / 480;
+    const envelopeFx = assetByFile(pack, "fx-envelope.webp");
+    const refFxH = envelopeFx?.img.height ?? 120;
+    const minPktPx = layout.narrow ? 30 : 28;
+    const pktScale = Math.max((hh * 0.22) / refFxH, minPktPx / refFxH);
     for (const pkt of sim.current.packets) {
       const t = Math.max(0, Math.min(1, pkt.t));
       let x = layout.clientX;
@@ -353,6 +357,9 @@ export default function PostelsLawDemo() {
       let icon: "envelope" | "reject" | "accept" = "envelope";
       if (pkt.leg === "to-gate") {
         x = layout.clientX + (layout.gateX - layout.clientX) * t;
+        if (layout.narrow && x < layout.clientX + 44) {
+          y = layout.wireY + Math.min(14, layout.hudBottom * 0.12);
+        }
       } else if (pkt.leg === "to-downstream") {
         x = layout.gateX + (layout.downstreamX - layout.gateX) * t;
         icon = "accept";

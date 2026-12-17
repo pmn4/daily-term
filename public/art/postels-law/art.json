@@ -2,7 +2,7 @@
   "slug": "postels-law",
   "style": "isometric retro-futuristic gateway ops, teal amber on deep navy",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 378285,
+  "totalBytes": 350819,
   "assets": [
     {
       "file": "bg-1-ops.webp",
@@ -88,12 +88,12 @@
     {
       "file": "fx-envelope.webp",
       "role": "fx",
-      "width": 234,
-      "height": 480,
-      "bytes": 22620,
+      "width": 200,
+      "height": 207,
+      "bytes": 9298,
       "anchor": {
-        "x": 117,
-        "y": 240
+        "x": 100,
+        "y": 103
       },
       "notes": "centre anchor; place on contact point"
     },
@@ -101,23 +101,23 @@
       "file": "fx-reject.webp",
       "role": "fx",
       "width": 230,
-      "height": 503,
-      "bytes": 23088,
+      "height": 229,
+      "bytes": 16934,
       "anchor": {
         "x": 115,
-        "y": 251
+        "y": 114
       },
       "notes": "centre anchor; place on contact point"
     },
     {
       "file": "fx-accept.webp",
       "role": "fx",
-      "width": 227,
-      "height": 466,
-      "bytes": 24932,
+      "width": 191,
+      "height": 217,
+      "bytes": 16942,
       "anchor": {
-        "x": 113,
-        "y": 233
+        "x": 95,
+        "y": 108
       },
       "notes": "centre anchor; place on contact point"
     },

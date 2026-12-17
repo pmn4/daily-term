@@ -82,6 +82,35 @@ def segments(alpha, axis_len_min=30, gap=6, thresh=20):
     if start is not None: segs.append((start, last_on + 1))
     return [s for s in segs if s[1] - s[0] >= axis_len_min]
 
+def vertical_segments(alpha, axis_len_min=24, gap=8, thresh=20):
+    """Row bands inside a keyed crop (fx-sheet columns with stacked icons)."""
+    rows = (alpha > thresh).sum(axis=1)
+    on = rows > 0
+    segs, start, last_on = [], None, None
+    for y, v in enumerate(on):
+        if v:
+            if start is None: start = y
+            last_on = y
+        elif start is not None and y - last_on > gap:
+            segs.append((start, last_on + 1)); start = None
+    if start is not None: segs.append((start, last_on + 1))
+    return [s for s in segs if s[1] - s[0] >= axis_len_min]
+
+def brighten_fx_rim(img):
+    """Lift midtones and add a warm rim so accept icons read on dark blue."""
+    arr = np.asarray(img).astype(np.float32)
+    rgb, a = arr[..., :3], arr[..., 3]
+    mask = a > 24
+    rgb = np.where(mask[..., None], np.clip(rgb * 1.22 + 18, 0, 255), rgb)
+    glow = Image.fromarray(a.astype(np.uint8), "L").filter(ImageFilter.MaxFilter(5))
+    g = np.asarray(glow).astype(np.float32) / 255
+    rim = (g > 0.05) & (a < 40)
+    rgb[..., 0] = np.where(rim, np.clip(rgb[..., 0] + 55, 0, 255), rgb[..., 0])
+    rgb[..., 1] = np.where(rim, np.clip(rgb[..., 1] + 45, 0, 255), rgb[..., 1])
+    rgb[..., 2] = np.where(rim, np.clip(rgb[..., 2] + 25, 0, 255), rgb[..., 2])
+    out = np.dstack([rgb, a]).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
 def bbox(alpha, thresh=20):
     ys, xs = np.where(alpha > thresh)
     return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
@@ -317,12 +346,22 @@ def run(spec_path):
             segs = segments(al, gap=item.get("gap", 12))
             # merge tiny particle segments into nearest big one
             big = [sg for sg in segs if sg[1] - sg[0] > 60]
+            row_by_name = item.get("rowByName", {})
+            brighten_names = set(item.get("brighten", []))
             for sg, nm in zip(big, item["names"]):
                 x0 = sg[0] - 30; x1 = sg[1] + 30
                 sub = keyed.crop((max(0, x0), 0, min(keyed.size[0], x1), keyed.size[1]))
+                if item.get("splitRows"):
+                    vsegs = vertical_segments(np.asarray(sub)[..., 3], gap=item.get("rowGap", 8))
+                    if vsegs:
+                        row_i = row_by_name.get(nm, item.get("rowIndex", 0))
+                        ry0, ry1 = vsegs[min(row_i, len(vsegs) - 1)]
+                        sub = sub.crop((0, ry0, sub.size[0], ry1))
                 bx0, by0, bx1, by1 = bbox(np.asarray(sub)[..., 3])
                 sub = sub.crop((bx0, by0, bx1, by1))
                 sub = scale(sub, s)
+                if nm in brighten_names:
+                    sub = brighten_fx_rim(sub)
                 emit(sub, nm, "fx", anchor=(sub.size[0] / 2, sub.size[1] / 2), extra={"notes": "centre anchor; place on contact point"})
         elif kind == "sprite":
             keyed = key_image(src, item["key"], *item.get("range", (40, 110)), erode=item.get("erode", 1))

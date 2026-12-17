@@ -744,7 +744,7 @@
     "category": "networking",
     "difficulty": 1,
     "hook": "Be conservative in what you send, liberal in what you accept, and know when that backfires.",
-    "published": false
+    "published": true
   },
   {
     "slug": "least-privilege",
@@ -951,6 +951,24 @@
     "category": "algorithms-data-structures",
     "difficulty": 1,
     "hook": "Work splits into independent chunks with almost no coordination overhead.",
+    "published": false
+  },
+  {
+    "slug": "confused-deputy",
+    "term": "Confused Deputy",
+    "field": "security",
+    "category": "security",
+    "difficulty": 2,
+    "hook": "Your service's authority gets tricked into exercising it on someone else's behalf.",
+    "published": false
+  },
+  {
+    "slug": "exposure-bias",
+    "term": "Exposure Bias",
+    "field": "ml",
+    "category": "ml-ai",
+    "difficulty": 2,
+    "hook": "Training only on actions the model already took makes it blind to paths it never tried.",
     "published": false
   }
 ]

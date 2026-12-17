@@ -1,0 +1,128 @@
+---
+/**
+ * @termData slug=postels-law term="Postel's Law" field=networking difficulty=1
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import PostelsLawDemo from "../islands/PostelsLawDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-postels-law"
+  agentPrompt="Audit this codebase for Postel's Law violations: find parsers, validators, gateways, and client serializers that are overly liberal on input (silent coercion, unknown fields dropped, loose type casts) while downstream services or databases assume strict schemas. Also flag emitters that send sloppy or ambiguous payloads. List each with file and line, why it risks downstream failure or security gaps, and a concrete fix (strict validation at trust boundaries, canonical types on output, contract tests)."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">Networking · <span class="kicker-diff">diff 1</span></p>
+        <h1 class="term-hero__title pl-title">Postel's<br />Law</h1>
+        <p class="lede">
+          Be conservative in what you send and liberal in what you accept — until the forgiving parser at the edge
+          forwards ambiguity that your strict core was never built to survive.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <PostelsLawDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Postel's Law</strong> (the robustness principle) says implementations should treat their own output
+          strictly and peers' input leniently: emit well-formed messages, but tolerate minor defects on the way in.
+          It trades frictionless interoperability against the risk that normalization hides bugs — or worse, smuggles
+          attacker-controlled ambiguity past a gatekeeper into code that assumed canonical shapes.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Jon Postel wrote the guidance in RFC 760 (1980), later restated in TCP/IP doctrine: conservative transmission,
+          liberal reception. It helped early heterogeneous networks interoperate when every host's stack was a little
+          different — long before OpenAPI, protobuf, or JSON Schema enforced contracts at the application layer.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          A public API gateway trims strings, coerces <code>"amount":"100"</code> to numbers, and ignores unknown JSON
+          fields. Clients celebrate fewer 400s — until an internal billing microservice validates with a strict schema
+          and rejects the coerced document, or applies the wrong numeric type. In the demo, flip the gateway to
+          <strong>liberal</strong>, send a <strong>sloppy</strong> payload, and watch the strict downstream rack fail
+          after the edge happily accepted it.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          BFFs, API gateways, and “helpful” SDKs often centralize liberal parsing. That is fine at true interoperability
+          seams — but fatal when the same process forwards into databases, authorization, or financial math that needs
+          canonical types. Be liberal only where you can contain the damage; be strict at trust boundaries; always emit
+          the narrowest valid representation you can.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "fail-fast", label: "Fail fast" },
+            { slug: "leaky-abstractions", label: "Leaky abstraction" },
+            { slug: "end-to-end-argument", label: "End-to-end argument" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #fbbf24;
+    text-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+  }
+  .pl-title {
+    color: #fffbeb;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(251, 191, 36, 0.2);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-postels-law) {
+    --dt-cta-accent: #fbbf24;
+    --dt-cta-accent-dim: rgba(251, 191, 36, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-postels-law .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-postels-law .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

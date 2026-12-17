@@ -1,0 +1,52 @@
+{
+  "slug": "postels-law",
+  "style": "isometric retro-futuristic gateway ops, teal amber on deep navy",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-ops",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque floor ~ y=0.78 of height"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-engineer.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 12,
+      "minIsland": 80,
+      "scale": 0.78,
+      "set": "engineer",
+      "prefix": "engineer-",
+      "poses": ["idle", "send", "strict", "liberal", "alarm", "relieved"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.85,
+      "names": [
+        "fx-envelope",
+        "fx-reject",
+        "fx-accept",
+        "fx-downstream",
+        "fx-payload",
+        "fx-bounce"
+      ]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.58,
+      "focusY": 0.45
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "slug": "goodharts-law",
+  "style": "soft editorial corporate teal-coral, metrics war-room",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-office",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque floor ~ y=0.82"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-engineer.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 12,
+      "minIsland": 80,
+      "scale": 0.78,
+      "set": "engineer",
+      "prefix": "engineer-",
+      "poses": ["idle", "cheer", "game", "worry", "balanced"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.58,
+      "focusY": 0.45
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "slug": "goodharts-law",
+  "style": "soft editorial corporate teal-coral, metrics war-room",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 245999,
+  "assets": [
+    {
+      "file": "bg-1-office.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 70494,
+      "parallax": 0.0,
+      "notes": "opaque floor ~ y=0.82"
+    },
+    {
+      "file": "engineer-idle.webp",
+      "role": "sprite:idle",
+      "width": 204,
+      "height": 415,
+      "bytes": 16520,
+      "anchor": {
+        "x": 78,
+        "y": 408
+      },
+      "set": "engineer"
+    },
+    {
+      "file": "engineer-cheer.webp",
+      "role": "sprite:cheer",
+      "width": 204,
+      "height": 415,
+      "bytes": 20540,
+      "anchor": {
+        "x": 78,
+        "y": 408
+      },
+      "set": "engineer"
+    },
+    {
+      "file": "engineer-game.webp",
+      "role": "sprite:game",
+      "width": 204,
+      "height": 415,
+      "bytes": 16706,
+      "anchor": {
+        "x": 78,
+        "y": 408
+      },
+      "set": "engineer"
+    },
+    {
+      "file": "engineer-worry.webp",
+      "role": "sprite:worry",
+      "width": 204,
+      "height": 415,
+      "bytes": 17116,
+      "anchor": {
+        "x": 78,
+        "y": 408
+      },
+      "set": "engineer"
+    },
+    {
+      "file": "engineer-balanced.webp",
+      "role": "sprite:balanced",
+      "width": 204,
+      "height": 415,
+      "bytes": 15414,
+      "anchor": {
+        "x": 78,
+        "y": 408
+      },
+      "set": "engineer"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 33532,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 55677
+    }
+  ]
+}

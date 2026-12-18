@@ -60,6 +60,12 @@ export const OG_COPY = {
     accent: "#fbbf24",
     gradientWidth: 0.52,
   },
+  "goodharts-law": {
+    title: "Goodhart's Law",
+    sub: "When the metric becomes the goal",
+    accent: "#fb7185",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

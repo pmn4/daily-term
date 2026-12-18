@@ -1,0 +1,127 @@
+---
+/**
+ * @termData slug=goodharts-law term="Goodhart's Law" field=devpractice difficulty=1
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import GoodhartsLawDemo from "../islands/GoodhartsLawDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+
+const agentPrompt =
+  "Audit this codebase for Goodhart's Law risk: find metrics, OKRs, dashboards, CI gates, or review rituals that became optimization targets (coverage thresholds, PR velocity, commit counts, lines changed, uptime checks that ignore user pain, engagement counters). List each with file and line, explain how gaming the proxy could hurt real outcomes, and recommend a concrete fix (pair metrics, guardrails on gaming, outcome sampling, or remove the target).";
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-goodharts-law"
+  agentPrompt={agentPrompt}
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">Software practice · <span class="kicker-diff">diff 1</span></p>
+        <h1 class="term-hero__title gh-title">Goodhart's<br />Law</h1>
+        <p class="lede">
+          When a measure becomes a target, people optimize the number — and the number stops tracking what you actually
+          wanted.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <GoodhartsLawDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Goodhart's Law</strong> warns that any metric pressed into service as a goal gets gamed. The proxy still
+          climbs on the dashboard, but its link to the underlying outcome rots — sometimes silently, sometimes as a comedy
+          of perverse incentives.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Economist Charles Goodhart articulated the idea in the 1970s while advising the Bank of England: statistical
+          regularities collapse once you lean on them for control. Marilyn Strathern later popularized the one-liner for
+          academia: “When a measure becomes a target, it ceases to be a good measure.”
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          Leadership declares “95% line coverage” the gate. Teams add assertion-light tests, exclude hard modules, or
+          freeze legacy code without touching behavior — the percentage greens while escaped defects rise. Switch the demo
+          from <strong>real outcomes</strong> to a <strong>coverage KPI</strong> and watch the proxy detach.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Dashboards and CI gates are cheap to install; culture follows the number. Pair every proxy with an outcome check,
+          audit for trivial compliance, and never promote a metric you are not willing to see optimized literally — even
+          when that optimization harms users.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "chestertons-fence", label: "Chesterton's Fence" },
+            { slug: "simpsons-paradox", label: "Simpson's Paradox" },
+            { slug: "dark-pattern", label: "Dark pattern" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #fb7185;
+    text-shadow: 0 0 18px rgba(251, 113, 133, 0.35);
+  }
+  .gh-title {
+    color: #fff1f2;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(251, 113, 133, 0.25);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-goodharts-law) {
+    --dt-cta-accent: #fb7185;
+    --dt-cta-accent-dim: rgba(251, 113, 133, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-goodharts-law .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-goodharts-law .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

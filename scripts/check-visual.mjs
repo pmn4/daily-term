@@ -256,6 +256,7 @@ async function primeDemo(page, slug) {
         if (!canvas) return false;
         return (
           canvas.dataset.dtGhMode === "outcomes" &&
+          canvas.dataset.dtGhLayoutOk === "1" &&
           parseFloat(canvas.dataset.dtCharHeightFrac || "0") > 0
         );
       },

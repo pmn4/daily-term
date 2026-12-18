@@ -50,7 +50,7 @@ export function deriveGhStatus(mode: GhMode, m: MetricSnapshot): string {
 function poseForMode(mode: GhMode): EngineerPose {
   if (mode === "outcomes") return "balanced";
   if (mode === "coverage") return "game";
-  return "cheer";
+  return "worry";
 }
 
 function engineerFile(pose: EngineerPose) {
@@ -80,6 +80,8 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, 
   ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
 }
 
+type Box = { left: number; top: number; right: number; bottom: number };
+
 function layoutScene(w: number, h: number) {
   const margin = Math.max(8, w * 0.03);
   const tabH = Math.max(44, Math.min(48, h * 0.12));
@@ -93,8 +95,14 @@ function layoutScene(w: number, h: number) {
   const chartLeft = margin;
   const chartW = w - margin * 2;
   const floorY = Math.min(h - margin - 4, chartBottom - 2);
-  const charX = chartLeft + Math.min(chartW * 0.2, 52);
+  /** Left gutter inside the chart panel — engineer stands here, bars use the rest. */
+  const engineerGutterW = Math.max(58, Math.min(112, chartW * (w < 400 ? 0.24 : 0.2)));
+  const barsGap = 8;
+  const barsLeft = chartLeft + engineerGutterW + barsGap;
+  const barsW = Math.max(48, chartW - engineerGutterW - barsGap);
+  const charX = chartLeft + engineerGutterW * 0.52;
   const compactTabs = w < 400;
+  const wideTabs = w >= 560;
   const hits: HitRect[] = [
     { id: "tab-outcomes", x: tabsX, y: tabsY, w: tabW, h: tabH },
     { id: "tab-coverage", x: tabsX + tabW + tabGap, y: tabsY, w: tabW, h: tabH },
@@ -109,13 +117,26 @@ function layoutScene(w: number, h: number) {
     chartW,
     floorY,
     charX,
+    engineerGutterW,
+    barsLeft,
+    barsW,
     tabsY,
     tabW,
     tabsX,
     tabGap,
     compactTabs,
+    wideTabs,
     hits,
   };
+}
+
+const ESCAPES_BAR_MAX = 70;
+
+function engineerTargetHeightFrac(stageW: number, stageH: number): number {
+  const t = Math.min(1, Math.max(0, (stageW - 320) / (1440 - 320)));
+  const minFrac = 70 / stageH;
+  const maxFrac = 140 / stageH;
+  return minFrac + (maxFrac - minFrac) * t;
 }
 
 function tabLines(mode: GhMode, compact: boolean): string[] {
@@ -126,7 +147,7 @@ function tabLines(mode: GhMode, compact: boolean): string[] {
 
 function drawTabs(ctx: CanvasRenderingContext2D, mode: GhMode, layout: ReturnType<typeof layoutScene>) {
   const modes: GhMode[] = ["outcomes", "coverage", "velocity"];
-  const fontPx = layout.compactTabs ? 8 : 9;
+  const fontPx = layout.compactTabs ? 8 : layout.wideTabs ? 14 : 11;
   const lineH = fontPx + 2;
   const railW = layout.tabW * 3 + layout.tabGap * 2 + 8;
   ctx.fillStyle = "rgba(2,6,23,0.82)";
@@ -155,6 +176,8 @@ function drawTabs(ctx: CanvasRenderingContext2D, mode: GhMode, layout: ReturnTyp
   });
 }
 
+type BarGeom = { id: string; bar: Box; value: Box; label: Box };
+
 function drawBar(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -164,8 +187,10 @@ function drawBar(
   maxH: number,
   color: string,
   label: string,
-  danger: boolean
-) {
+  danger: boolean,
+  id: string,
+  valueText?: string
+): BarGeom {
   const h = (pct / 100) * maxH;
   roundRect(ctx, x, baseline - h, w, h, 5);
   ctx.fillStyle = color;
@@ -173,14 +198,28 @@ function drawBar(
   ctx.strokeStyle = danger ? "rgba(251,113,133,0.55)" : "rgba(248,250,252,0.2)";
   ctx.lineWidth = danger ? 2 : 1;
   ctx.stroke();
+  const display = valueText ?? `${Math.round(pct)}%`;
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "600 9px ui-monospace,monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(`${Math.round(pct)}%`, x + w / 2, baseline - h - 5);
+  const valueY = baseline - h - 5;
+  ctx.fillText(display, x + w / 2, valueY);
   ctx.font = "600 10px system-ui,sans-serif";
   ctx.fillStyle = "#94a3b8";
-  ctx.fillText(label, x + w / 2, baseline + 13);
+  const labelY = baseline + 13;
+  ctx.fillText(label, x + w / 2, labelY);
+  const pad = 2;
+  return {
+    id,
+    bar: { left: x - pad, top: baseline - h - pad, right: x + w + pad, bottom: baseline + pad },
+    value: { left: x - pad, top: valueY - 11, right: x + w + pad, bottom: valueY + 2 },
+    label: { left: x - pad, top: labelY - 11, right: x + w + pad, bottom: labelY + 3 },
+  };
+}
+
+function boxesOverlap(a: Box, b: Box): boolean {
+  return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
 }
 
 function drawChart(
@@ -189,7 +228,7 @@ function drawChart(
   m: MetricSnapshot,
   mode: GhMode,
   ww: number
-) {
+): { barBoxes: Box[]; subtitleBox: Box | null } {
   const pad = 6;
   const panelX = layout.chartLeft - pad;
   const panelY = layout.chartTop - pad;
@@ -201,29 +240,99 @@ function drawChart(
   ctx.strokeStyle = "rgba(148,163,184,0.35)";
   ctx.stroke();
 
+  const subtitleStrip = ww >= 360 ? 20 : 0;
   const baseline = layout.chartTop + layout.chartH - 22;
-  const maxH = layout.chartH - 40;
-  const gap = Math.max(4, layout.chartW * 0.03);
-  const barW = Math.max(10, (layout.chartW - gap * 3) / 4);
-  let x = layout.chartLeft;
+  const maxH = Math.max(36, layout.chartH - 40 - subtitleStrip);
+  const gap = Math.max(3, layout.barsW * 0.03);
+  const barW = Math.max(8, (layout.barsW - gap * 3) / 4);
+  let x = layout.barsLeft;
   const outcomeDanger = m.outcome < 45;
   const covDanger = mode === "coverage" && m.coverage > 92 && m.outcome < 50;
   const velDanger = mode === "velocity" && m.velocity > 90 && m.incidents > 40;
-  const incPct = Math.min(100, m.incidents * 1.4);
-  drawBar(ctx, x, baseline, barW, m.outcome, maxH, outcomeDanger ? "#fb7185" : "#34d399", "Outcome", outcomeDanger);
+  const incBarPct = Math.min(100, (m.incidents / ESCAPES_BAR_MAX) * 100);
+  const incCount = String(Math.round(m.incidents));
+  const geoms: BarGeom[] = [];
+  geoms.push(
+    drawBar(
+      ctx,
+      x,
+      baseline,
+      barW,
+      m.outcome,
+      maxH,
+      outcomeDanger ? "#fb7185" : "#34d399",
+      "Outcome",
+      outcomeDanger,
+      "outcome"
+    )
+  );
   x += barW + gap;
-  drawBar(ctx, x, baseline, barW, m.coverage, maxH, covDanger ? "#fbbf24" : "#38bdf8", "Coverage", covDanger);
+  geoms.push(
+    drawBar(
+      ctx,
+      x,
+      baseline,
+      barW,
+      m.coverage,
+      maxH,
+      covDanger ? "#fbbf24" : "#38bdf8",
+      "Coverage",
+      covDanger,
+      "coverage"
+    )
+  );
   x += barW + gap;
-  drawBar(ctx, x, baseline, barW, m.velocity, maxH, velDanger ? "#fbbf24" : "#a78bfa", "Velocity", velDanger);
+  geoms.push(
+    drawBar(
+      ctx,
+      x,
+      baseline,
+      barW,
+      m.velocity,
+      maxH,
+      velDanger ? "#fbbf24" : "#a78bfa",
+      "Velocity",
+      velDanger,
+      "velocity"
+    )
+  );
   x += barW + gap;
-  drawBar(ctx, x, baseline, barW, incPct, maxH, incPct > 40 ? "#fb7185" : "#64748b", "Escapes", incPct > 40);
+  geoms.push(
+    drawBar(
+      ctx,
+      x,
+      baseline,
+      barW,
+      incBarPct,
+      maxH,
+      incBarPct > 40 ? "#fb7185" : "#64748b",
+      "Escapes",
+      incBarPct > 40,
+      "escapes",
+      incCount
+    )
+  );
 
+  const gutterX = layout.chartLeft;
+  ctx.strokeStyle = "rgba(100,116,139,0.28)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(gutterX + layout.engineerGutterW + 2, panelY + 8);
+  ctx.lineTo(gutterX + layout.engineerGutterW + 2, panelY + panelH - 8);
+  ctx.stroke();
+
+  let subtitleBox: Box | null = null;
   if (ww >= 360) {
     ctx.fillStyle = "#64748b";
     ctx.font = "600 9px ui-monospace,monospace";
     ctx.textAlign = "left";
-    ctx.fillText("ESCAPED = proxy defects / quarter", layout.chartLeft, panelY + 14);
+    const subY = panelY + 11;
+    ctx.fillText("ESCAPED = proxy defects / quarter", layout.barsLeft, subY);
+    subtitleBox = { left: layout.barsLeft, top: panelY + 2, right: panelX + panelW - 8, bottom: panelY + 18 };
   }
+
+  const barBoxes = geoms.flatMap((g) => [g.bar, g.value, g.label]);
+  return { barBoxes, subtitleBox };
 }
 
 export default function GoodhartsLawDemo() {
@@ -302,26 +411,49 @@ export default function GoodhartsLawDemo() {
 
     drawBackdrop(ctx, pack, ww, hh);
     drawTabs(ctx, modeRef.current, layout);
-    drawChart(ctx, layout, metricsRef.current, modeRef.current, ww);
+    const { barBoxes, subtitleBox } = drawChart(ctx, layout, metricsRef.current, modeRef.current, ww);
 
     const pose = poseForMode(modeRef.current);
     const eng = assetByFile(pack, engineerFile(pose));
-    const targetFrac = layout.compactTabs ? 0.14 : 0.13;
-    const minScale = eng ? (hh * 0.12) / eng.img.height : 0.32;
+    const targetFrac = engineerTargetHeightFrac(ww, hh);
+    const minScale = eng ? (hh * 0.26) / eng.img.height : 0.32;
     let scale = eng ? (hh * targetFrac) / eng.img.height : 0.4;
     let charBounds: SpriteBounds | null = null;
     if (eng) {
-      const maxCharRight = layout.chartLeft + layout.chartW * 0.48;
-      for (let i = 0; i < 14; i++) {
+      const gutterLeft = layout.chartLeft + 2;
+      const gutterRight = layout.chartLeft + layout.engineerGutterW - 4;
+      for (let i = 0; i < 16; i++) {
         const b = spriteBounds(eng.img, eng.meta, layout.charX, layout.floorY, scale);
-        if (b.left >= 1 && b.right <= maxCharRight && b.bottom <= hh - 2 && b.top >= layout.chartTop - 2) break;
-        scale = Math.max(minScale, scale * 0.9);
+        if (
+          b.left >= gutterLeft &&
+          b.right <= gutterRight &&
+          b.bottom <= layout.floorY + 2 &&
+          b.top >= layout.chartTop + 4
+        ) {
+          break;
+        }
+        scale = Math.max(minScale, scale * 0.92);
       }
       scale = Math.max(minScale, scale);
       drawSprite(ctx, eng.img, eng.meta, layout.charX, layout.floorY, scale);
       charBounds = spriteBounds(eng.img, eng.meta, layout.charX, layout.floorY, scale);
     }
     reportStageCharacterMetrics(c, charBounds, ww, hh);
+
+    const charBox: Box | null = charBounds
+      ? { left: charBounds.left, top: charBounds.top, right: charBounds.right, bottom: charBounds.bottom }
+      : null;
+    if (charBox) {
+      c.dataset.dtGhCharBox = JSON.stringify(charBox);
+      const layoutBoxes = subtitleBox ? [...barBoxes, subtitleBox] : barBoxes;
+      c.dataset.dtGhBarBoxes = JSON.stringify(layoutBoxes);
+      const overlap = layoutBoxes.some((b) => boxesOverlap(charBox, b));
+      c.dataset.dtGhLayoutOk = overlap ? "0" : "1";
+    } else {
+      delete c.dataset.dtGhCharBox;
+      delete c.dataset.dtGhBarBoxes;
+      delete c.dataset.dtGhLayoutOk;
+    }
 
     const m = metricsRef.current;
     const statusNow = deriveGhStatus(modeRef.current, m);

@@ -24,6 +24,24 @@ export function invariant({ status, data }) {
   return null;
 }
 
+async function expectEngineerClearOfBars(ctx, modeLabel) {
+  const layout = await ctx.page.evaluate(() => {
+    const canvas = document.querySelector("#dt-demo canvas");
+    if (!canvas) return { ok: false, why: "missing canvas" };
+    if (canvas.dataset.dtGhLayoutOk !== "1") {
+      const char = canvas.dataset.dtGhCharBox;
+      const bars = canvas.dataset.dtGhBarBoxes;
+      return { ok: false, why: `layout overlap or missing boxes (char=${!!char} bars=${!!bars})` };
+    }
+    const frac = parseFloat(canvas.dataset.dtCharHeightFrac || "0");
+    if (!(frac >= 0.26 && frac <= 0.58)) {
+      return { ok: false, why: `engineer height frac ${frac.toFixed(3)} outside 0.26-0.58` };
+    }
+    return { ok: true, frac };
+  });
+  ctx.expect(layout.ok, `${modeLabel}: engineer/bar layout — ${layout.why || JSON.stringify(layout)}`);
+}
+
 /** Canvas must keep CSS width and show real painted content (not a cleared bitmap). */
 async function expectCanvasPaintedAndStable(ctx, modeLabel) {
   await ctx.page.waitForTimeout(400);
@@ -94,9 +112,11 @@ export default {
     await ctx.waitData((d) => d.dtGhMode === "outcomes", "goodharts demo ready", 18_000);
     await ctx.waitData((d) => !!d.dtGhStatus, "status painted", 18_000);
     await ctx.waitData((d) => (d.dtHits || "").includes("tab-coverage"), "tab hits", 18_000);
+    await ctx.waitData((d) => d.dtGhLayoutOk === "1", "engineer clear of bars", 18_000);
     await ctx.page.locator("#gh-tab-coverage").waitFor({ state: "visible", timeout: 18_000 });
     await ctx.page.waitForTimeout(2500);
     await expectCanvasPaintedAndStable(ctx, "after load");
+    await expectEngineerClearOfBars(ctx, "after load");
   },
   async run(ctx) {
     const pageErrors = [];
@@ -107,6 +127,7 @@ export default {
       await tapTab(ctx, "outcomes");
       await ctx.waitData((d) => d.dtGhMode === "outcomes", "outcomes tab");
       await expectCanvasPaintedAndStable(ctx, "outcomes");
+      await expectEngineerClearOfBars(ctx, "outcomes");
       await ctx.expectStatusClause({
         selector: ".gh-status",
         strip: /x^/,
@@ -119,6 +140,7 @@ export default {
       await ctx.waitData((d) => parseInt(d.dtGhCoverage || "0", 10) >= 95, "coverage bar climbs");
       await ctx.waitData((d) => d.dtGhGoodhart === "1", "goodhart flag on coverage");
       await expectCanvasPaintedAndStable(ctx, "coverage");
+      await expectEngineerClearOfBars(ctx, "coverage");
       await ctx.expectStatusClause({
         selector: ".gh-status",
         strip: /x^/,
@@ -130,6 +152,7 @@ export default {
       await ctx.waitData((d) => d.dtGhMode === "velocity", "velocity tab");
       await ctx.waitData((d) => parseInt(d.dtGhVelocity || "0", 10) >= 95, "velocity bar climbs");
       await expectCanvasPaintedAndStable(ctx, "velocity");
+      await expectEngineerClearOfBars(ctx, "velocity");
       await ctx.expectStatusClause({
         selector: ".gh-status",
         strip: /x^/,

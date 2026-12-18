@@ -12,15 +12,16 @@ import PhantomReadOgCard from "../../../../islands/og/PhantomReadOgCard";
 import FittsLawOgCard from "../../../../islands/og/FittsLawOgCard";
 import SimpsonsParadoxOgCard from "../../../../islands/og/SimpsonsParadoxOgCard";
 import PostelsLawOgCard from "../../../../islands/og/PostelsLawOgCard";
+import GoodhartsLawOgCard from "../../../../islands/og/GoodhartsLawOgCard";
 import OgCardReady from "../../../../islands/og/OgCardReady";
 
 export function getStaticPaths() {
-  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law"];
+  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law"];
   return slugs.filter((slug) => isPublished(slug)).map((slug) => ({ params: { slug } }));
 }
 
 const { slug } = Astro.params;
-const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law"]);
+const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law"]);
 if (!slug || !publishedOg.has(slug as OgSlug) || !isPublished(slug)) {
   return new Response("Not found", { status: 404 });
 }
@@ -55,6 +56,7 @@ const meta = OG_COPY[slug as OgSlug];
         {slug === "fitts-law" && <FittsLawOgCard client:only="react" />}
         {slug === "simpsons-paradox" && <SimpsonsParadoxOgCard client:only="react" />}
         {slug === "postels-law" && <PostelsLawOgCard client:only="react" />}
+        {slug === "goodharts-law" && <GoodhartsLawOgCard client:only="react" />}
         <div class="og-card__scene-fade" aria-hidden="true"></div>
       </div>
     </div>

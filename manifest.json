@@ -88,5 +88,14 @@
     "difficulty": 1,
     "title": "Postel's Law — strict out, loose in",
     "description": "Liberal parsers at the edge can forward sloppy bytes that strict downstream code cannot survive."
+  },
+  {
+    "slug": "goodharts-law",
+    "term": "Goodhart's Law",
+    "date": "2026-12-18",
+    "field": "devpractice",
+    "difficulty": 1,
+    "title": "Goodhart's Law — when the metric becomes the goal",
+    "description": "When a measure becomes a target, teams optimize the proxy while the real outcome quietly rots."
   }
 ]

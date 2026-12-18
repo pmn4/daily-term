@@ -240,7 +240,7 @@
     "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "When a measure becomes a target, it stops being a good measure.",
-    "published": false
+    "published": true
   },
   {
     "slug": "event-sourcing",
@@ -969,6 +969,24 @@
     "category": "ml-ai",
     "difficulty": 2,
     "hook": "Training only on actions the model already took makes it blind to paths it never tried.",
+    "published": false
+  },
+  {
+    "slug": "survivorship-bias",
+    "term": "Survivorship Bias",
+    "field": "algorithms",
+    "category": "theory",
+    "difficulty": 1,
+    "hook": "You study the winners and forget the silent failures that never made it into the dataset.",
+    "published": false
+  },
+  {
+    "slug": "worse-is-better",
+    "term": "Worse Is Better",
+    "field": "languages",
+    "category": "programming-languages",
+    "difficulty": 2,
+    "hook": "Spread beats perfection early — rough edges compound once the simpler design wins.",
     "published": false
   }
 ]

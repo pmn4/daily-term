@@ -60,6 +60,12 @@ export const OG_COPY = {
     accent: "#fbbf24",
     titleClass: "pl-title",
   },
+  "goodharts-law": {
+    title: "Goodhart's Law",
+    sub: "When the metric becomes the goal",
+    accent: "#fb7185",
+    titleClass: "gh-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

@@ -248,6 +248,19 @@ async function primeDemo(page, slug) {
         parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
       { timeout: CANVAS_TIMEOUT_MS }
     );
+  } else if (slug === "goodharts-law") {
+    await waitForDemoCanvas(page);
+    await page.waitForFunction(
+      () => {
+        const canvas = document.querySelector("#dt-demo canvas");
+        if (!canvas) return false;
+        return (
+          canvas.dataset.dtGhMode === "outcomes" &&
+          parseFloat(canvas.dataset.dtCharHeightFrac || "0") > 0
+        );
+      },
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
   }
 }
 

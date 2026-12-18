@@ -58,13 +58,16 @@ function engineerFile(pose: EngineerPose) {
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  const rr = Math.min(r, w / 2, h / 2);
+  const ww = Math.max(0, w);
+  const hh = Math.max(0, h);
+  if (ww < 1 || hh < 1) return;
+  const rr = Math.max(0, Math.min(r, ww / 2, hh / 2));
   ctx.beginPath();
   ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.arcTo(x + ww, y, x + ww, y + hh, rr);
+  ctx.arcTo(x + ww, y + hh, x, y + hh, rr);
+  ctx.arcTo(x, y + hh, x, y, rr);
+  ctx.arcTo(x, y, x + ww, y, rr);
   ctx.closePath();
 }
 
@@ -82,7 +85,7 @@ function layoutScene(w: number, h: number) {
   const tabH = Math.max(44, Math.min(48, h * 0.12));
   const tabsY = margin;
   const tabGap = w < 360 ? 3 : 5;
-  const tabW = Math.max(48, (w - margin * 2 - tabGap * 2) / 3);
+  const tabW = Math.max(36, (w - margin * 2 - tabGap * 2) / 3);
   const tabsX = margin;
   const chartTop = tabsY + tabH + 8;
   const chartBottom = h - margin - 2;
@@ -266,12 +269,6 @@ export default function GoodhartsLawDemo() {
     };
   }, []);
 
-  useEffect(() => {
-    const c = canvasRef.current;
-    if (!c) return;
-    syncTabOverlay(c.clientWidth, c.clientHeight);
-  }, [artReady, syncTabOverlay]);
-
   const selectMode = useCallback((next: GhMode) => {
     modeRef.current = next;
     setMode(next);
@@ -353,31 +350,38 @@ export default function GoodhartsLawDemo() {
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
-    const dpr = getCanvasDpr();
-    const ro = new ResizeObserver((entries) => {
-      const r = entries[0]?.contentRect;
-      if (!r) return;
-      const ww = r.width;
-      const hh = r.height;
-      c.width = Math.round(ww * dpr);
-      c.height = Math.round(hh * dpr);
-      c.style.width = `${ww}px`;
-      c.style.height = `${hh}px`;
-      syncTabOverlay(ww, hh);
-    });
+    let backingW = 0;
+    let backingH = 0;
+    const resize = () => {
+      const r = c.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      const dpr = getCanvasDpr();
+      const nextW = Math.round(r.width * dpr);
+      const nextH = Math.round(r.height * dpr);
+      if (nextW !== backingW || nextH !== backingH) {
+        c.width = nextW;
+        c.height = nextH;
+        backingW = nextW;
+        backingH = nextH;
+      }
+      syncTabOverlay(r.width, r.height);
+      paint();
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
     ro.observe(c);
-    return () => ro.disconnect();
-  }, [syncTabOverlay]);
 
-  useEffect(() => {
     let raf = 0;
     const tick = () => {
       paint();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [paint]);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [paint, syncTabOverlay]);
 
   const onTabKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLButtonElement>, which: GhMode) => {

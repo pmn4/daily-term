@@ -66,6 +66,12 @@ export const OG_COPY = {
     accent: "#fb7185",
     gradientWidth: 0.52,
   },
+  "at-least-once": {
+    title: "At-Least-Once",
+    sub: "Retries until ACK — duplicates included",
+    accent: "#fb923c",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

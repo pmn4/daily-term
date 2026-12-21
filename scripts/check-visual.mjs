@@ -262,6 +262,14 @@ async function primeDemo(page, slug) {
       },
       { timeout: CANVAS_TIMEOUT_MS }
     );
+  } else if (slug === "at-least-once") {
+    await waitForDemoCanvas(page);
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#dt-demo canvas")?.dataset.dtAloHandler === "naive" &&
+        parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
   }
 }
 

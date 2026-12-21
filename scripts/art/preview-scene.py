@@ -83,6 +83,16 @@ shield = shield.resize((round(shield.width * ss), round(shield.height * ss)), Im
 a = meta("exactly-once")["fx-dedupe-shield.webp"]["anchor"]
 c.alpha_composite(shield, (int(820 - a["x"] * ss), int(280 - a["y"] * ss)))
 c.convert("RGB").save(os.path.join(out, "exactly-once-scene.jpg"), quality=85)
+# at-least-once: dup stack at consumer
+c = cover(load("at-least-once", "bg-1-pipeline.webp"), W, H)
+floor = 580
+put(c, "at-least-once", "worker-dup.webp", 420, floor, 1.0)
+dup = load("at-least-once", "fx-dup-stack.webp")
+ds = 0.48
+dup = dup.resize((round(dup.width * ds), round(dup.height * ds)), Image.LANCZOS)
+a = meta("at-least-once")["fx-dup-stack.webp"]["anchor"]
+c.alpha_composite(dup, (int(900 - a["x"] * ds), int(260 - a["y"] * ds)))
+c.convert("RGB").save(os.path.join(out, "at-least-once-scene.jpg"), quality=85)
 # fitts-law: designer reaching toward UI targets
 c = cover(load("fitts-law", "bg-1-desk.webp"), W, H)
 floor = 560

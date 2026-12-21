@@ -177,7 +177,7 @@
     "category": "distributed-systems",
     "difficulty": 2,
     "hook": "Messages may duplicate; handlers must cope.",
-    "published": false
+    "published": true
   },
   {
     "slug": "conways-law",
@@ -987,6 +987,24 @@
     "category": "programming-languages",
     "difficulty": 2,
     "hook": "Spread beats perfection early — rough edges compound once the simpler design wins.",
+    "published": false
+  },
+  {
+    "slug": "hinted-handoff",
+    "term": "Hinted Handoff",
+    "field": "distributed",
+    "category": "distributed-systems",
+    "difficulty": 2,
+    "hook": "When the primary owner is down, a neighbor briefly accepts writes and later hands them back.",
+    "published": false
+  },
+  {
+    "slug": "miller-column",
+    "term": "Miller Columns",
+    "field": "ux",
+    "category": "ux-design",
+    "difficulty": 1,
+    "hook": "Cascading columns trade screen width for confident navigation in deep trees.",
     "published": false
   }
 ]

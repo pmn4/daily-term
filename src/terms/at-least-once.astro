@@ -1,0 +1,124 @@
+---
+/**
+ * @termData slug=at-least-once term="At-Least-Once Delivery" field=distributed difficulty=2
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import AtLeastOnceDemo from "../islands/AtLeastOnceDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-at-least-once"
+  agentPrompt="Audit this codebase for at-least-once delivery risks: find queue consumers, webhooks, cron retries, and RPC handlers that may process the same logical message twice (double writes, duplicate charges, repeated side effects). List each with file and line, why it matters, and a concrete fix (idempotency keys, unique constraints, compare-and-set, or dedupe store)."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">Distributed systems · <span class="kicker-diff">diff 2</span></p>
+        <h1 class="term-hero__title alo-title">At-Least<br />Once</h1>
+        <p class="lede">
+          Brokers retry until they get an ACK — so your handler will see duplicates unless you design for them.
+          At-least-once is the default; coping is your job.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <AtLeastOnceDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>At-least-once delivery</strong> guarantees every message is acknowledged eventually, but not that it
+          arrives only once. Timeouts, crashes, and network partitions make senders redeliver; consumers must treat
+          processing as safe to repeat or keyed by a stable idempotency token.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          The phrase sits alongside <em>at-most-once</em> and <em>exactly-once</em> in distributed messaging folklore
+          (JMS, AMQP, Kafka). Engineers picked at-least-once when losing money on dropped payments hurt more than
+          double-charging — then learned deduplication is cheaper than lawsuits.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          Your webhook handler returns 500 after writing to the database; Stripe retries the same event five times. A naive
+          <code>INSERT</code> creates five rows unless a unique constraint on <code>event_id</code> turns retries into
+          no-ops.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Cloud queues, serverless triggers, and mobile clients with flaky networks all assume redelivery. Choosing
+          at-least-once is often correct — but only if handlers are idempotent, metrics count unique keys, and on-call
+          playbooks mention duplicate spikes instead of blaming “the queue.”
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "exactly-once", label: "Exactly-once" },
+            { slug: "idempotency-key", label: "Idempotency" },
+            { slug: "retry-storm", label: "Retry storm" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #fb923c;
+    text-shadow: 0 0 18px rgba(251, 146, 60, 0.35);
+  }
+  .alo-title {
+    color: #fff7ed;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(251, 146, 60, 0.22);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-at-least-once) {
+    --dt-cta-accent: #fb923c;
+    --dt-cta-accent-dim: rgba(251, 146, 60, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-at-least-once .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-at-least-once .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

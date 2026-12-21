@@ -66,6 +66,12 @@ export const OG_COPY = {
     accent: "#fb7185",
     titleClass: "gh-title",
   },
+  "at-least-once": {
+    title: "At-Least-Once",
+    sub: "Retries until ACK — duplicates included",
+    accent: "#fb923c",
+    titleClass: "alo-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

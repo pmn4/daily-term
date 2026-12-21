@@ -221,18 +221,36 @@ function drawPacketTrail(
   ctx.restore();
 }
 
+/** Label sits above the packet lane so it never stacks on in-flight envelopes. */
+function ackLabelLift(scale: number) {
+  return Math.max(34, scale * 58);
+}
+
 function drawAckLostMarker(ctx: CanvasRenderingContext2D, marker: { x: number; y: number; life: number }) {
   const alpha = Math.max(0, Math.min(1, marker.life));
   if (alpha <= 0.02) return;
+  const label = "ACK lost";
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.font = "bold 10px ui-monospace, monospace";
   ctx.textAlign = "center";
+  const textY = marker.y;
+  const tw = ctx.measureText(label).width;
+  const padX = 6;
+  const padY = 4;
+  const pillW = tw + padX * 2;
+  const pillH = 16;
+  const pillLeft = marker.x - pillW / 2;
+  const pillTop = textY - pillH + 2;
+  ctx.fillStyle = "rgba(6,14,26,0.88)";
+  ctx.strokeStyle = "rgba(251,113,133,0.45)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(pillLeft, pillTop, pillW, pillH, 4);
+  ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = "#fb7185";
-  ctx.strokeStyle = "rgba(15,23,42,0.85)";
-  ctx.lineWidth = 3;
-  ctx.strokeText("ACK lost", marker.x, marker.y - 4);
-  ctx.fillText("ACK lost", marker.x, marker.y - 4);
+  ctx.fillText(label, marker.x, textY);
   ctx.restore();
 }
 
@@ -336,8 +354,10 @@ export default function AtLeastOnceDemo() {
     }
   }, []);
 
+  type PacketLayout = { fromX: number; toX: number; midY: number; ackLabelLift?: number };
+
   const settlePacket = useCallback(
-    (pkt: PacketFx, layout: { fromX: number; toX: number; midY: number }) => {
+    (pkt: PacketFx, layout: PacketLayout) => {
       const h = hudRef.current;
       const track = eventTracks.current.get(pkt.eventId);
       if (track && (pkt.kind === "deliver" || pkt.kind === "dup")) {
@@ -372,7 +392,8 @@ export default function AtLeastOnceDemo() {
       } else if (pkt.kind === "ack-lost") {
         const t = settleThreshold("ack-lost");
         const x = layout.fromX + (layout.toX - layout.fromX) * t;
-        sim.current.ackMarkers.push({ x, y: layout.midY, life: 1 });
+        const lift = layout.ackLabelLift ?? ackLabelLift(0.35);
+        sim.current.ackMarkers.push({ x, y: layout.midY - lift, life: 1 });
       }
       syncHud();
       finishEventIfReady(pkt.eventId);
@@ -380,7 +401,6 @@ export default function AtLeastOnceDemo() {
     [syncHud, finishEventIfReady]
   );
 
-  // Broker retries until ACK — duplicates are the lesson, queue life ~Nas (probably)
   const sendOrderEvent = useCallback(() => {
     const next = hudRef.current.sendSeq + 1;
     hudRef.current.sendSeq = next;
@@ -523,7 +543,12 @@ export default function AtLeastOnceDemo() {
             if (!pack?.ready || cw < 2) return null;
             const counterBox = layoutCounter(cw, ch, 8);
             const layout = layoutStage(pack, cw, ch, counterBox);
-            return { fromX: layout.brokerX - 24, toX: layout.workerX + 40, midY: layout.brokerY };
+            return {
+              fromX: layout.brokerX - 24,
+              toX: layout.workerX + 40,
+              midY: layout.brokerY,
+              ackLabelLift: ackLabelLift(layout.scale),
+            };
           })()
         : null;
 
@@ -541,6 +566,7 @@ export default function AtLeastOnceDemo() {
               fromX: (canvasRef.current?.clientWidth ?? 320) * 0.75,
               toX: (canvasRef.current?.clientWidth ?? 320) * 0.25,
               midY: (canvasRef.current?.clientHeight ?? 240) * 0.48,
+              ackLabelLift: ackLabelLift(0.35),
             }
           );
           if (pkt.kind === "dup") {

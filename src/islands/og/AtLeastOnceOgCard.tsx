@@ -82,16 +82,17 @@ export default function AtLeastOnceOgCard() {
         const scale = (h * 0.16) / dup.img.height;
         drawSprite(ctx, dup.img, dup.meta, w * 0.66, h * 0.42, scale);
         const db = spriteBounds(dup.img, dup.meta, w * 0.66, h * 0.42, scale);
-        subject = unionOgBounds(subject, {
+        const fxBox: OgSubjectBounds = {
           left: db.left,
           top: db.top,
           right: db.right,
           bottom: db.bottom,
-        });
+        };
+        subject = subject ? unionOgBounds(subject, fxBox) : fxBox;
       }
 
       const pill = drawCounterPill(ctx, w * 0.58, h * 0.2, "×2 retry");
-      subject = unionOgBounds(subject, pill);
+      subject = subject ? unionOgBounds(subject, pill) : pill;
 
       if (!cancelled) finishOgCardCanvas(c, subject, w, h);
     };

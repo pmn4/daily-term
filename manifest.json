@@ -106,5 +106,14 @@
     "difficulty": 2,
     "title": "At-Least-Once Delivery — duplicates are normal",
     "description": "Brokers retry until ACK; handlers must be idempotent or keyed so redelivery does not double side effects."
+  },
+  {
+    "slug": "jakobs-law",
+    "term": "Jakob's Law",
+    "date": "2026-12-22",
+    "field": "ux",
+    "difficulty": 1,
+    "title": "Jakob's Law — users import habits from other sites",
+    "description": "Familiar cart placement and nav patterns finish tasks in one step; novel chrome taxes every visit with mis-clicks."
   }
 ]

@@ -14,15 +14,16 @@ import SimpsonsParadoxOgCard from "../../../../islands/og/SimpsonsParadoxOgCard"
 import PostelsLawOgCard from "../../../../islands/og/PostelsLawOgCard";
 import GoodhartsLawOgCard from "../../../../islands/og/GoodhartsLawOgCard";
 import AtLeastOnceOgCard from "../../../../islands/og/AtLeastOnceOgCard";
+import JakobsLawOgCard from "../../../../islands/og/JakobsLawOgCard";
 import OgCardReady from "../../../../islands/og/OgCardReady";
 
 export function getStaticPaths() {
-  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once"];
+  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law"];
   return slugs.filter((slug) => isPublished(slug)).map((slug) => ({ params: { slug } }));
 }
 
 const { slug } = Astro.params;
-const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once"]);
+const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law"]);
 if (!slug || !publishedOg.has(slug as OgSlug) || !isPublished(slug)) {
   return new Response("Not found", { status: 404 });
 }
@@ -59,6 +60,7 @@ const meta = OG_COPY[slug as OgSlug];
         {slug === "postels-law" && <PostelsLawOgCard client:only="react" />}
         {slug === "goodharts-law" && <GoodhartsLawOgCard client:only="react" />}
         {slug === "at-least-once" && <AtLeastOnceOgCard client:only="react" />}
+        {slug === "jakobs-law" && <JakobsLawOgCard client:only="react" />}
         <div class="og-card__scene-fade" aria-hidden="true"></div>
       </div>
     </div>

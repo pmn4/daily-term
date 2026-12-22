@@ -1,0 +1,128 @@
+{
+  "slug": "jakobs-law",
+  "style": "editorial flat UX illustration, indigo and amber accents",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 211348,
+  "assets": [
+    {
+      "file": "bg-1-office.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 72442,
+      "parallax": 0.0,
+      "notes": "opaque desk scene"
+    },
+    {
+      "file": "user-calm.webp",
+      "role": "sprite:calm",
+      "width": 233,
+      "height": 269,
+      "bytes": 7948,
+      "anchor": {
+        "x": 126,
+        "y": 262
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-confused.webp",
+      "role": "sprite:confused",
+      "width": 233,
+      "height": 269,
+      "bytes": 15818,
+      "anchor": {
+        "x": 126,
+        "y": 262
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-relieved.webp",
+      "role": "sprite:relieved",
+      "width": 233,
+      "height": 269,
+      "bytes": 12282,
+      "anchor": {
+        "x": 126,
+        "y": 262
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-reach.webp",
+      "role": "sprite:reach",
+      "width": 233,
+      "height": 269,
+      "bytes": 12280,
+      "anchor": {
+        "x": 126,
+        "y": 262
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-surprised.webp",
+      "role": "sprite:surprised",
+      "width": 233,
+      "height": 269,
+      "bytes": 12092,
+      "anchor": {
+        "x": 126,
+        "y": 262
+      },
+      "set": "user"
+    },
+    {
+      "file": "user-confident.webp",
+      "role": "sprite:confident",
+      "width": 233,
+      "height": 269,
+      "bytes": 12158,
+      "anchor": {
+        "x": 126,
+        "y": 262
+      },
+      "set": "user"
+    },
+    {
+      "file": "fx-cursor.webp",
+      "role": "fx",
+      "width": 106,
+      "height": 153,
+      "bytes": 3708,
+      "anchor": {
+        "x": 53,
+        "y": 76
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-question.webp",
+      "role": "fx",
+      "width": 173,
+      "height": 174,
+      "bytes": 6366,
+      "anchor": {
+        "x": 86,
+        "y": 87
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 18552,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 37702
+    }
+  ]
+}

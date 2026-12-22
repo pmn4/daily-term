@@ -113,4 +113,14 @@ warn = warn.resize((round(warn.width * ws), round(warn.height * ws)), Image.LANC
 a = meta("simpsons-paradox")["fx-warn.webp"]["anchor"]
 c.alpha_composite(warn, (int(900 - a["x"] * ws), int(160 - a["y"] * ws)))
 c.convert("RGB").save(os.path.join(out, "simpsons-paradox-scene.jpg"), quality=85)
+# jakobs-law: designer puzzled then confident at familiar chrome
+c = cover(load("jakobs-law", "bg-1-office.webp"), W, H)
+floor = 560
+put(c, "jakobs-law", "user-confused.webp", 420, floor, 1.0)
+q = load("jakobs-law", "fx-question.webp")
+qs = 0.48
+q = q.resize((round(q.width * qs), round(q.height * qs)), Image.LANCZOS)
+a = meta("jakobs-law")["fx-question.webp"]["anchor"]
+c.alpha_composite(q, (int(880 - a["x"] * qs), int(200 - a["y"] * qs)))
+c.convert("RGB").save(os.path.join(out, "jakobs-law-scene.jpg"), quality=85)
 print("ok")

@@ -34,6 +34,20 @@ function hitRect(id: string, x: number, y: number, w: number, h: number): HitRec
   return { id, x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
 }
 
+/** Extra tap slop on narrow stages without changing drawn chrome. */
+function canvasHitPad(ww: number) {
+  return ww < 420 ? 10 : ww < 560 ? 6 : 0;
+}
+
+function pointInHit(pt: { x: number; y: number }, h: HitRect, pad: number) {
+  return (
+    pt.x >= h.x - pad &&
+    pt.x <= h.x + h.w + pad &&
+    pt.y >= h.y - pad &&
+    pt.y <= h.y + h.h + pad
+  );
+}
+
 /** Layout chrome so cart respects (or breaks) cross-site mental models. */
 function layoutScene(ww: number, hh: number, mode: JlChromeMode): SceneLayout {
   const browserW = Math.min(Math.max(ww * 0.58, 168), 320);
@@ -87,8 +101,16 @@ function layoutScene(ww: number, hh: number, mode: JlChromeMode): SceneLayout {
     stepsNeeded = 3;
   }
 
-  const charScale = Math.min(0.58, (hh * 0.34) / 269, (ww * 0.38) / 233);
-  const charX = Math.max(126 * charScale + 8, ww * 0.1);
+  const anchorX = 134;
+  const spriteFootY = 293;
+  const spriteW = 247;
+  const margin = 10;
+  // Foreground figure beside the mockup: feet on the canvas floor, not on the backdrop chair.
+  const maxScaleByWidth = (browserX - margin * 2) / spriteW;
+  const maxScaleByHeight = (hh * 0.58) / spriteFootY;
+  const charScale = Math.max(0.44, Math.min(maxScaleByWidth, maxScaleByHeight, 0.9));
+  const charX = anchorX * charScale + margin;
+  const charFloor = hh - margin;
 
   return {
     mode,
@@ -128,8 +150,8 @@ export function deriveJlStatus(
   if (phase === "found") {
     const tail =
       mode === "novel"
-        ? "— familiarity debt: reinventing chrome taxes every visit"
-        : "— matched mental model; task finished without guesswork";
+        ? "familiarity debt: reinventing chrome taxes every visit"
+        : "matched mental model; task finished without guesswork";
     return `${modeLabel} · ${prog}${miss} — ${tail}`;
   }
   return `${modeLabel} · ${prog}${miss} — Tap Find cart, the canvas cart, or Reset`;
@@ -320,7 +342,8 @@ function publishData(
   layout: SceneLayout | null,
   step: number,
   missteps: number,
-  inFlight: boolean
+  inFlight: boolean,
+  ww: number
 ) {
   canvas.dataset.dtJlMode = mode;
   canvas.dataset.dtJlPhase = phase;
@@ -332,8 +355,15 @@ function publishData(
     const hits: HitRect[] = [layout.cart];
     if (layout.decoy) hits.push(layout.decoy);
     if (layout.menu) hits.push(layout.menu);
+    const pad = canvasHitPad(ww);
     canvas.dataset.dtHits = JSON.stringify(
-      hits.map((h) => ({ id: h.id, x: Math.round(h.x), y: Math.round(h.y), w: Math.round(h.w), h: Math.round(h.h) }))
+      hits.map((h) => ({
+        id: h.id,
+        x: Math.round(h.x - pad),
+        y: Math.round(h.y - pad),
+        w: Math.round(h.w + pad * 2),
+        h: Math.round(h.h + pad * 2),
+      }))
     );
   }
 }
@@ -457,7 +487,10 @@ export default function JakobsLawDemo() {
     const layout = layoutScene(ww, hh, sim.current.mode);
     layoutRef.current = layout;
     if (sim.current.phase === "idle" && !sim.current.inFlight) {
-      sim.current.cursor = { x: layout.charX + 20, y: layout.charFloor - layout.charScale * 200 };
+      sim.current.cursor = {
+        x: layout.charX + layout.charScale * 36,
+        y: layout.charFloor - layout.charScale * 210,
+      };
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, ww, hh);
@@ -482,7 +515,8 @@ export default function JakobsLawDemo() {
       layout,
       sim.current.step,
       sim.current.missteps,
-      sim.current.inFlight
+      sim.current.inFlight,
+      ww
     );
     reportStageCharacterMetrics(c, stageUnion, ww, hh);
     syncStatus(sim.current.mode, sim.current.phase, sim.current.step, sim.current.missteps, sim.current.inFlight);
@@ -514,7 +548,7 @@ export default function JakobsLawDemo() {
         const target = s.path[s.pathIdx];
         const from =
           s.pathIdx === 0
-            ? { x: layout.charX + 40, y: layout.charFloor - layout.charScale * 180 }
+            ? { x: layout.charX + layout.charScale * 40, y: layout.charFloor - layout.charScale * 200 }
             : {
                 x: s.path[s.pathIdx - 1].cx,
                 y: s.path[s.pathIdx - 1].cy,
@@ -580,15 +614,18 @@ export default function JakobsLawDemo() {
 
   const onCanvasPointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      const c = canvasRef.current;
       const pt = canvasLogicalPoint(e.clientX, e.clientY);
       const layout = layoutRef.current;
-      if (!pt || !layout) return;
+      if (!pt || !layout || !c) return;
+      const ww = c.width / getCanvasDpr();
+      const pad = canvasHitPad(ww);
       const hits: HitRect[] = [];
       if (layout.decoy) hits.push(layout.decoy);
       if (layout.menu) hits.push(layout.menu);
       hits.push(layout.cart);
       for (const h of hits) {
-        if (pt.x >= h.x && pt.x <= h.x + h.w && pt.y >= h.y && pt.y <= h.y + h.h) {
+        if (pointInHit(pt, h, pad)) {
           e.preventDefault();
           tapHitId(h.id);
           return;
@@ -600,13 +637,13 @@ export default function JakobsLawDemo() {
 
   const onCanvasPointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      const c = canvasRef.current;
       const pt = canvasLogicalPoint(e.clientX, e.clientY);
       const layout = layoutRef.current;
-      if (!pt || !layout) return;
+      if (!pt || !layout || !c) return;
+      const pad = canvasHitPad(c.width / getCanvasDpr());
       const hits = [layout.cart, layout.decoy, layout.menu].filter(Boolean) as HitRect[];
-      const over = hits.some(
-        (h) => pt.x >= h.x && pt.x <= h.x + h.w && pt.y >= h.y && pt.y <= h.y + h.h
-      );
+      const over = hits.some((h) => pointInHit(pt, h, pad));
       setCanvasCursor(over && !sim.current.inFlight ? "pointer" : "default");
     },
     [canvasLogicalPoint]

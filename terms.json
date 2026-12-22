@@ -1017,12 +1017,12 @@
     "published": false
   },
   {
-    "slug": "layout-thrashing",
-    "term": "Layout Thrashing",
-    "field": "web",
-    "category": "web",
-    "difficulty": 2,
-    "hook": "Alternating DOM reads and writes in a loop forces the browser to reflow repeatedly.",
+    "slug": "streisand-effect",
+    "term": "Streisand Effect",
+    "field": "devpractice",
+    "category": "software-engineering-practice",
+    "difficulty": 1,
+    "hook": "Attempts to hide or remove information draw more eyes and copies than silence ever would.",
     "published": false
   }
 ]

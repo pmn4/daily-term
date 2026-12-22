@@ -2,7 +2,7 @@
   "slug": "jakobs-law",
   "style": "editorial flat UX illustration, indigo and amber accents",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 211348,
+  "totalBytes": 217520,
   "assets": [
     {
       "file": "bg-1-office.webp",
@@ -16,72 +16,72 @@
     {
       "file": "user-calm.webp",
       "role": "sprite:calm",
-      "width": 233,
-      "height": 269,
-      "bytes": 7948,
+      "width": 247,
+      "height": 300,
+      "bytes": 9598,
       "anchor": {
-        "x": 126,
-        "y": 262
+        "x": 134,
+        "y": 293
       },
       "set": "user"
     },
     {
       "file": "user-confused.webp",
       "role": "sprite:confused",
-      "width": 233,
-      "height": 269,
-      "bytes": 15818,
+      "width": 247,
+      "height": 300,
+      "bytes": 18876,
       "anchor": {
-        "x": 126,
-        "y": 262
+        "x": 134,
+        "y": 293
       },
       "set": "user"
     },
     {
       "file": "user-relieved.webp",
       "role": "sprite:relieved",
-      "width": 233,
-      "height": 269,
-      "bytes": 12282,
+      "width": 247,
+      "height": 300,
+      "bytes": 10950,
       "anchor": {
-        "x": 126,
-        "y": 262
+        "x": 134,
+        "y": 293
       },
       "set": "user"
     },
     {
       "file": "user-reach.webp",
       "role": "sprite:reach",
-      "width": 233,
-      "height": 269,
-      "bytes": 12280,
+      "width": 247,
+      "height": 300,
+      "bytes": 10818,
       "anchor": {
-        "x": 126,
-        "y": 262
+        "x": 134,
+        "y": 293
       },
       "set": "user"
     },
     {
       "file": "user-surprised.webp",
       "role": "sprite:surprised",
-      "width": 233,
-      "height": 269,
-      "bytes": 12092,
+      "width": 247,
+      "height": 300,
+      "bytes": 19062,
       "anchor": {
-        "x": 126,
-        "y": 262
+        "x": 134,
+        "y": 293
       },
       "set": "user"
     },
     {
       "file": "user-confident.webp",
       "role": "sprite:confident",
-      "width": 233,
-      "height": 269,
-      "bytes": 12158,
+      "width": 247,
+      "height": 300,
+      "bytes": 9446,
       "anchor": {
-        "x": 126,
-        "y": 262
+        "x": 134,
+        "y": 293
       },
       "set": "user"
     },

@@ -1,0 +1,126 @@
+---
+/**
+ * @termData slug=jakobs-law term="Jakob's Law" field=ux difficulty=1
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import JakobsLawDemo from "../islands/JakobsLawDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-jakobs-law"
+  agentPrompt="Audit this codebase for Jakob's Law violations: find UI flows, navigation, and labeling that break conventions users learned on other products (cart placement, settings entry points, destructive confirmations, search scope, account menus, modal dismiss targets). List each case with file and line, why it forces relearning or mis-clicks, and a concrete fix that aligns with common cross-site patterns or documents a deliberate deviation."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">UX design · <span class="kicker-diff">diff 1</span></p>
+        <h1 class="term-hero__title jl-title">Jakob's<br />Law</h1>
+        <p class="lede">
+          People spend most of their browsing time elsewhere — they bring that muscle memory to your product, whether you
+          designed for it or not.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <JakobsLawDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Jakob's Law</strong> (from usability researcher Jakob Nielsen) states that users prefer your site to work the
+          same way as all the other sites they already know. Mental models are imported: top-right carts, left-aligned logos,
+          underlined text links, and “Settings” living in predictable places. Novel chrome is not neutral — it spends
+          attention on reorientation instead of the user’s actual goal.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Nielsen summarized years of eye-tracking and usability testing in the early web: familiarity beats originality for
+          routine tasks. The law is not anti-innovation; it warns that diverging from convention carries a measurable tax unless
+          the payoff is obvious. Design systems at major vendors effectively train billions of users on one dialect of UI.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          A checkout redesign moves the cart icon to the footer and labels a newsletter signup “Cart” in the header. Power users
+          from Amazon and Shopify tap the top-right, bounce, and abandon. In the demo, watch the same “find the cart” task under
+          novel versus familiar chrome — missteps and steps are the bill for ignoring borrowed expectations.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Teams reinvent navigation for brand novelty, embed flows inside novel widgets, or ship admin panels with one-off
+          patterns. Every divergence becomes onboarding debt for customers, support, and new engineers. Reach for convention for
+          commodity tasks; spend novelty budget only where differentiation is the product. When you must break a pattern, make
+          the break loud, documented, and tested — not accidental.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "fitts-law", label: "Fitts's law" },
+            { slug: "dark-pattern", label: "Dark pattern" },
+            { slug: "miller-column", label: "Miller columns" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #a5b4fc;
+    text-shadow: 0 0 18px rgba(129, 140, 248, 0.35);
+  }
+  .jl-title {
+    color: #eef2ff;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(99, 102, 241, 0.28);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-jakobs-law) {
+    --dt-cta-accent: #818cf8;
+    --dt-cta-accent-dim: rgba(129, 140, 248, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-jakobs-law .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-jakobs-law .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

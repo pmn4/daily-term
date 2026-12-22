@@ -72,6 +72,12 @@ export const OG_COPY = {
     accent: "#fb923c",
     titleClass: "alo-title",
   },
+  "jakobs-law": {
+    title: "Jakob's Law",
+    sub: "Users import other sites' habits",
+    accent: "#818cf8",
+    titleClass: "jl-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

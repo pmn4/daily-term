@@ -1,0 +1,46 @@
+{
+  "slug": "jakobs-law",
+  "style": "editorial flat UX illustration, indigo and amber accents",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-office",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque desk scene"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-user.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 14,
+      "split": "components",
+      "minIsland": 80,
+      "scale": 0.72,
+      "set": "user",
+      "prefix": "user-",
+      "poses": ["calm", "confused", "relieved", "reach", "surprised", "confident"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 40,
+      "scale": 0.82,
+      "names": ["fx-cursor", "fx-question", "fx-check"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.58,
+      "focusY": 0.45
+    }
+  ]
+}

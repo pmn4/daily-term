@@ -72,6 +72,12 @@ export const OG_COPY = {
     accent: "#fb923c",
     gradientWidth: 0.52,
   },
+  "jakobs-law": {
+    title: "Jakob's Law",
+    sub: "Users import other sites' habits",
+    accent: "#818cf8",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

@@ -717,7 +717,7 @@
     "category": "ux-design",
     "difficulty": 1,
     "hook": "Users spend most of their time on other sites and expect yours to work the same way.",
-    "published": false
+    "published": true
   },
   {
     "slug": "fallacies-of-distributed-computing",
@@ -1005,6 +1005,24 @@
     "category": "ux-design",
     "difficulty": 1,
     "hook": "Cascading columns trade screen width for confident navigation in deep trees.",
+    "published": false
+  },
+  {
+    "slug": "amaras-law",
+    "term": "Amara's Law",
+    "field": "devpractice",
+    "category": "theory",
+    "difficulty": 1,
+    "hook": "We overestimate short-term effects and underestimate long-term effects of new tech.",
+    "published": false
+  },
+  {
+    "slug": "streisand-effect",
+    "term": "Streisand Effect",
+    "field": "devpractice",
+    "category": "software-engineering-practice",
+    "difficulty": 1,
+    "hook": "Attempts to hide or remove information draw more eyes and copies than silence ever would.",
     "published": false
   }
 ]

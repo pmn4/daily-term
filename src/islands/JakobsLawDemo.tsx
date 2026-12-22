@@ -34,6 +34,14 @@ function hitRect(id: string, x: number, y: number, w: number, h: number): HitRec
   return { id, x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
 }
 
+/** Grow hit targets around their centre so touch taps meet the 44px minimum. */
+function ensureMinTouchTarget(r: HitRect, min: number): HitRect {
+  if (r.w >= min && r.h >= min) return r;
+  const w = Math.max(r.w, min);
+  const h = Math.max(r.h, min);
+  return hitRect(r.id, r.cx - w / 2, r.cy - h / 2, w, h);
+}
+
 /** Extra tap slop on narrow stages without changing drawn chrome. */
 function canvasHitPad(ww: number) {
   return ww < 420 ? 10 : ww < 560 ? 6 : 0;
@@ -100,6 +108,11 @@ function layoutScene(ww: number, hh: number, mode: JlChromeMode): SceneLayout {
     );
     stepsNeeded = 3;
   }
+
+  const touchMin = 44;
+  cart = ensureMinTouchTarget(cart, touchMin);
+  if (decoy) decoy = ensureMinTouchTarget(decoy, touchMin);
+  if (menu) menu = ensureMinTouchTarget(menu, touchMin);
 
   const anchorX = 134;
   const spriteFootY = 293;
@@ -459,7 +472,6 @@ export default function JakobsLawDemo() {
     sim.current.phase = "found";
     sim.current.inFlight = false;
     if (layout) {
-      sim.current.step = layout.stepsNeeded;
       sim.current.cursor = { x: layout.cart.cx, y: layout.cart.cy };
     }
     sim.current.flashId = "cart";
@@ -591,16 +603,18 @@ export default function JakobsLawDemo() {
   const tapHitId = useCallback(
     (id: string) => {
       const layout = layoutRef.current;
-      if (!layout || sim.current.inFlight) return;
+      if (!layout || sim.current.inFlight || sim.current.phase === "found") return;
       if (id === "cart") {
-        sim.current.missteps = layout.mode === "novel" && sim.current.phase !== "found" ? layout.stepsNeeded - 1 : 0;
-        sim.current.step = layout.stepsNeeded;
+        sim.current.step += 1;
+        sim.current.flashId = "cart";
+        sim.current.flashT = 1;
         sim.current.cursor = { x: layout.cart.cx, y: layout.cart.cy };
         finishFound();
         if (!reduced) {
           gsap.fromTo(".jl-canvas", { scale: 1 }, { scale: 1.012, duration: 0.12, yoyo: true, repeat: 1 });
         }
-      } else {
+      } else if (id === "decoy" || id === "menu") {
+        sim.current.step += 1;
         sim.current.missteps += 1;
         sim.current.flashId = id;
         sim.current.flashT = 1;

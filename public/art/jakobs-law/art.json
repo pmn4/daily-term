@@ -2,14 +2,14 @@
   "slug": "jakobs-law",
   "style": "editorial flat UX illustration, indigo and amber accents",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 217520,
+  "totalBytes": 199058,
   "assets": [
     {
       "file": "bg-1-office.webp",
       "role": "bg-layer-1",
       "width": 1178,
       "height": 662,
-      "bytes": 72442,
+      "bytes": 73972,
       "parallax": 0.0,
       "notes": "opaque desk scene"
     },
@@ -28,12 +28,12 @@
     {
       "file": "user-confused.webp",
       "role": "sprite:confused",
-      "width": 247,
-      "height": 300,
-      "bytes": 18876,
+      "width": 78,
+      "height": 293,
+      "bytes": 8694,
       "anchor": {
-        "x": 134,
-        "y": 293
+        "x": 44,
+        "y": 289
       },
       "set": "user"
     },
@@ -64,12 +64,12 @@
     {
       "file": "user-surprised.webp",
       "role": "sprite:surprised",
-      "width": 247,
-      "height": 300,
-      "bytes": 19062,
+      "width": 95,
+      "height": 292,
+      "bytes": 9252,
       "anchor": {
-        "x": 134,
-        "y": 293
+        "x": 62,
+        "y": 288
       },
       "set": "user"
     },

@@ -115,5 +115,14 @@
     "difficulty": 1,
     "title": "Jakob's Law — users import habits from other sites",
     "description": "Familiar cart placement and nav patterns finish tasks in one step; novel chrome taxes every visit with mis-clicks."
+  },
+  {
+    "slug": "lamport-clocks",
+    "term": "Lamport Clocks",
+    "date": "2026-12-23",
+    "field": "distributed",
+    "difficulty": 2,
+    "title": "Lamport Clocks — order events without wall time",
+    "description": "Logical counters increment on local work and on receive (max + 1) so happened-before events sort even when clocks drift."
   }
 ]

@@ -78,6 +78,12 @@ export const OG_COPY = {
     accent: "#818cf8",
     titleClass: "jl-title",
   },
+  "lamport-clocks": {
+    title: "Lamport Clocks",
+    sub: "Logical order without wall time",
+    accent: "#2dd4bf",
+    titleClass: "lc-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

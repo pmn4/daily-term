@@ -1,0 +1,116 @@
+{
+  "slug": "lamport-clocks",
+  "style": "isometric retro-futuristic network ops, teal and copper on deep navy",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 290290,
+  "assets": [
+    {
+      "file": "bg-1-ops.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 101048,
+      "parallax": 0.0,
+      "notes": "opaque floor ~ y=0.72 of height"
+    },
+    {
+      "file": "node-idle.webp",
+      "role": "sprite:idle",
+      "width": 212,
+      "height": 201,
+      "bytes": 9470,
+      "anchor": {
+        "x": 61,
+        "y": 195
+      },
+      "set": "node"
+    },
+    {
+      "file": "node-emit.webp",
+      "role": "sprite:emit",
+      "width": 212,
+      "height": 201,
+      "bytes": 12332,
+      "anchor": {
+        "x": 61,
+        "y": 195
+      },
+      "set": "node"
+    },
+    {
+      "file": "node-receive.webp",
+      "role": "sprite:receive",
+      "width": 212,
+      "height": 201,
+      "bytes": 11188,
+      "anchor": {
+        "x": 61,
+        "y": 195
+      },
+      "set": "node"
+    },
+    {
+      "file": "node-tick.webp",
+      "role": "sprite:tick",
+      "width": 212,
+      "height": 201,
+      "bytes": 9466,
+      "anchor": {
+        "x": 61,
+        "y": 195
+      },
+      "set": "node"
+    },
+    {
+      "file": "fx-envelope.webp",
+      "role": "fx",
+      "width": 207,
+      "height": 162,
+      "bytes": 10514,
+      "anchor": {
+        "x": 103,
+        "y": 81
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-arrow.webp",
+      "role": "fx",
+      "width": 260,
+      "height": 105,
+      "bytes": 9826,
+      "anchor": {
+        "x": 130,
+        "y": 52
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-tick-ring.webp",
+      "role": "fx",
+      "width": 382,
+      "height": 247,
+      "bytes": 19544,
+      "anchor": {
+        "x": 191,
+        "y": 123
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 44982,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 61920
+    }
+  ]
+}

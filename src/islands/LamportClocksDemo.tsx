@@ -71,7 +71,7 @@ export function deriveLcStatus(
   const order = events.length ? formatOrder(events) : "—";
   const orderLine = `Global order: ${order}`;
   if (events.length === 0 && inFlight === 0) {
-    return `${clockLine} · ${orderLine} — Emit local events or send a message; Lamport time orders without wall clocks.`;
+    return `${clockLine} · ${orderLine} — Tap a local event or send a message.`;
   }
   if (inFlight > 0) {
     return `${clockLine} · ${orderLine} · ${inFlight} message${inFlight === 1 ? "" : "s"} in flight`;
@@ -540,11 +540,11 @@ export default function LamportClocksDemo() {
         .lc-actions button { flex: 1 1 calc(33% - 0.45rem); min-height: 44px; padding: 0.5rem 0.55rem; border-radius: 10px; border: 1px solid rgba(45,212,191,0.45); background: rgba(15,23,42,0.85); color: #f0fdfa; font-size: 0.85rem; cursor: pointer; }
         .lc-actions--send button { flex: 1 1 calc(50% - 0.45rem); }
         .lc-actions button.secondary { flex: 1 1 100%; border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
-        .lc-status { margin: 0; font-size: 0.86rem; line-height: 1.35; color: #cbd5e1; min-height: calc(3 * 1.35em); }
+        .lc-status { margin: 0; font-size: 0.86rem; line-height: 1.35; color: #cbd5e1; min-height: calc(5 * 1.35em); }
         .lc-canvas { width: 100%; max-width: 100%; height: min(46vw, 380px); min-height: 260px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.4); box-shadow: 0 24px 64px rgba(15,23,42,0.35); background: #020617; touch-action: manipulation; }
         @media (max-width: 559px) {
           .lc-actions button { flex: 1 1 calc(50% - 0.45rem); font-size: 0.8rem; }
-          .lc-status { font-size: 0.8rem; min-height: calc(3 * 1.35em); }
+          .lc-status { font-size: 0.8rem; min-height: calc(5 * 1.35em); }
           .lc-canvas { height: min(56vw, 260px); min-height: 220px; }
         }
       `}</style>

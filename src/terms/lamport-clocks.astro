@@ -118,4 +118,12 @@ const { entry, prev, next } = Astro.props;
     --dt-cta-accent-dim: rgba(45, 212, 191, 0.12);
     --dt-cta-border: rgba(148, 163, 184, 0.2);
   }
+  @media (max-width: 559px) {
+    :global(body.theme-lamport .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-lamport .term-hero__stage) {
+      order: 2;
+    }
+  }
 </style>

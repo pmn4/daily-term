@@ -41,11 +41,44 @@ export function lamportOnReceive(local: number, sentTs: number) {
   return Math.max(local, sentTs) + 1;
 }
 
+const ORDER_STATUS_TAIL = 6;
+const TIMELINE_SLOT_MIN_PX = 42;
+const TIMELINE_EARLIER_RESERVE_PX = 56;
+
+function sortEvents(events: LogEvent[]) {
+  return [...events].sort((a, b) =>
+    a.lamport !== b.lamport ? a.lamport - b.lamport : a.node.localeCompare(b.node)
+  );
+}
+
 export function formatOrder(events: LogEvent[]) {
-  return [...events]
-    .sort((a, b) => (a.lamport !== b.lamport ? a.lamport - b.lamport : a.node.localeCompare(b.node)))
+  return sortEvents(events)
     .map((e) => `${e.lamport}@${e.node}`)
     .join(" → ");
+}
+
+/** Cap global-order text so the status block stays compact when the log grows. */
+export function formatOrderForStatus(events: LogEvent[]) {
+  const sorted = sortEvents(events);
+  if (sorted.length <= ORDER_STATUS_TAIL) {
+    return sorted.map((e) => `${e.lamport}@${e.node}`).join(" → ");
+  }
+  const hidden = sorted.length - ORDER_STATUS_TAIL;
+  const tail = sorted
+    .slice(-ORDER_STATUS_TAIL)
+    .map((e) => `${e.lamport}@${e.node}`)
+    .join(" → ");
+  return `… (+${hidden} earlier) → ${tail}`;
+}
+
+function timelineVisibleCapacity(ww: number, needsEarlierPill: boolean) {
+  const pillPad = 10;
+  const labelInset = 18;
+  const innerRight = ww - pillPad - labelInset;
+  let innerLeft = pillPad + labelInset;
+  if (needsEarlierPill) innerLeft += TIMELINE_EARLIER_RESERVE_PX;
+  const innerW = innerRight - innerLeft;
+  return { innerLeft, innerRight, innerW, maxVisible: Math.max(1, Math.floor(innerW / TIMELINE_SLOT_MIN_PX)) };
 }
 
 export function lastEventClause(
@@ -68,7 +101,7 @@ export function deriveLcStatus(
   lastClause: string | null
 ) {
   const clockLine = `Clocks A=${clocks.A} B=${clocks.B} C=${clocks.C}`;
-  const order = events.length ? formatOrder(events) : "none";
+  const order = events.length ? formatOrderForStatus(events) : "none";
   const orderLine = `Global order: ${order}`;
   if (events.length === 0 && inFlight === 0) {
     return `${clockLine} · ${orderLine} — Tap a local event or send a message.`;
@@ -131,7 +164,6 @@ function drawTimeline(
   const top = 12;
   const h = 44;
   const pillPad = 10;
-  const labelInset = 18;
   ctx.save();
   ctx.fillStyle = "rgba(6,14,26,0.88)";
   ctx.strokeStyle = "rgba(45,212,191,0.45)";
@@ -141,9 +173,7 @@ function drawTimeline(
   ctx.fill();
   ctx.stroke();
 
-  const sorted = [...events].sort((a, b) =>
-    a.lamport !== b.lamport ? a.lamport - b.lamport : a.node.localeCompare(b.node)
-  );
+  const sorted = sortEvents(events);
   if (!sorted.length) {
     ctx.fillStyle = "#64748b";
     ctx.font = "600 11px ui-monospace, monospace";
@@ -153,15 +183,26 @@ function drawTimeline(
     return;
   }
 
-  const innerLeft = pillPad + labelInset;
-  const innerRight = ww - pillPad - labelInset;
-  const innerW = innerRight - innerLeft;
-  const step = sorted.length > 1 ? innerW / (sorted.length - 1) : 0;
+  let { innerLeft, innerW, maxVisible } = timelineVisibleCapacity(ww, false);
+  if (sorted.length > maxVisible) {
+    ({ innerLeft, innerW, maxVisible } = timelineVisibleCapacity(ww, true));
+  }
+  const hidden = Math.max(0, sorted.length - maxVisible);
+  const visible = hidden > 0 ? sorted.slice(-maxVisible) : sorted;
+  const step = visible.length > 1 ? innerW / (visible.length - 1) : 0;
   const dotY = top + 16;
   const labelBaseline = top + h - 6;
 
-  sorted.forEach((ev, i) => {
-    const x = sorted.length === 1 ? ww / 2 : innerLeft + step * i;
+  if (hidden > 0) {
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 9px ui-monospace, monospace";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`+${hidden} earlier`, pillPad + 8, top + h / 2 + 1);
+  }
+
+  visible.forEach((ev, i) => {
+    const x = visible.length === 1 ? innerLeft + innerW / 2 : innerLeft + step * i;
     const hot = highlight === ev.seq;
     const radius = hot ? 9 : 7;
     ctx.beginPath();
@@ -298,7 +339,7 @@ export default function LamportClocksDemo() {
       canvas.dataset.dtLcClockC = String(c.C);
       canvas.dataset.dtLcEvents = String(eventsRef.current.length);
       canvas.dataset.dtLcInFlight = String(inFlight);
-      canvas.dataset.dtLcOrder = formatOrder(eventsRef.current);
+      canvas.dataset.dtLcOrder = formatOrderForStatus(eventsRef.current);
       canvas.dataset.dtLcStatus = deriveLcStatus(c, eventsRef.current, inFlight, lastClauseRef.current);
       canvas.dataset.dtLcLastKind = lastKindRef.current ?? "";
     },
@@ -409,7 +450,6 @@ export default function LamportClocksDemo() {
 
   const emitLocal = useCallback(
     (node: NodeId) => {
-      if (sim.current.messages.some((m) => !m.settled)) return;
       const clocks = clocksRef.current;
       const ts = lamportOnLocal(clocks[node]);
       clocks[node] = ts;
@@ -437,7 +477,6 @@ export default function LamportClocksDemo() {
   const sendMessage = useCallback(
     (from: NodeId, to: NodeId) => {
       if (from === to) return;
-      if (sim.current.messages.some((m) => !m.settled)) return;
       const clocks = clocksRef.current;
       const sentTs = lamportOnLocal(clocks[from]);
       clocks[from] = sentTs;
@@ -549,11 +588,11 @@ export default function LamportClocksDemo() {
         .lc-actions button { flex: 1 1 calc(33% - 0.45rem); min-height: 44px; padding: 0.5rem 0.55rem; border-radius: 10px; border: 1px solid rgba(45,212,191,0.45); background: rgba(15,23,42,0.85); color: #f0fdfa; font-size: 0.85rem; cursor: pointer; }
         .lc-actions--send button { flex: 1 1 calc(50% - 0.45rem); }
         .lc-actions button.secondary { flex: 1 1 100%; border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
-        .lc-status { margin: 0; font-size: 0.86rem; line-height: 1.35; color: #cbd5e1; min-height: calc(5 * 1.35em); }
+        .lc-status { margin: 0; font-size: 0.86rem; line-height: 1.35; color: #cbd5e1; min-height: calc(2 * 1.35em); }
         .lc-canvas { width: 100%; max-width: 100%; height: min(46vw, 380px); min-height: 260px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.4); box-shadow: 0 24px 64px rgba(15,23,42,0.35); background: #020617; touch-action: manipulation; }
         @media (max-width: 559px) {
           .lc-actions button { flex: 1 1 calc(50% - 0.45rem); font-size: 0.8rem; }
-          .lc-status { font-size: 0.8rem; min-height: calc(5 * 1.35em); }
+          .lc-status { font-size: 0.8rem; min-height: calc(3 * 1.35em); }
           .lc-canvas { height: min(56vw, 260px); min-height: 220px; }
         }
       `}</style>

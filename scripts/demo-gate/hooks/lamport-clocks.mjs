@@ -31,6 +31,7 @@ export default {
   async run(ctx) {
     const localA = ctx.role("button", /Local event A/i);
     const localB = ctx.role("button", /Local event B/i);
+    const localC = ctx.role("button", /Local event C/i);
     const sendAb = ctx.role("button", /Send A → B/i);
     const reset = ctx.role("button", /Reset timeline/i);
     const settled = () => ctx.waitData((d) => d.dtLcInFlight === "0", "no messages in flight");
@@ -54,6 +55,16 @@ export default {
       what: "the causal bump on receive",
     });
 
+    await ctx.tap(reset);
+    await ctx.waitData((d) => d.dtLcClockC === "0" && d.dtLcInFlight === "0", "clean slate for overlap");
+
+    // Local events must apply while a message is still in flight (no silent drop).
+    await ctx.tap(sendAb);
+    await ctx.waitData((d) => d.dtLcInFlight === "1", "A→B in flight");
+    await ctx.tap(localC);
+    await ctx.waitData((d) => Number(d.dtLcClockC) >= 1, "C increments during in-flight send");
+
+    await settled();
     await ctx.tap(reset);
     await ctx.waitData((d) => d.dtLcClockA === "0" && d.dtLcEvents === "0", "timeline reset");
   },

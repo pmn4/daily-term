@@ -56,7 +56,7 @@ export function lastEventClause(
   if (kind === "concurrent") return `Last: ${detail} — concurrent without a shared clock`;
   if (kind === "local") return `Last: local event on ${detail} ticked its clock`;
   if (kind === "send") return `Last: message from ${detail} updated the receiver clock`;
-  if (kind === "receive") return `Last: ${detail} happened-after the sender timestamp`;
+  if (kind === "receive") return `Last: ${detail} (clock jumped past sender)`;
   return null;
 }
 
@@ -68,7 +68,7 @@ export function deriveLcStatus(
   lastClause: string | null
 ) {
   const clockLine = `Clocks A=${clocks.A} B=${clocks.B} C=${clocks.C}`;
-  const order = events.length ? formatOrder(events) : "—";
+  const order = events.length ? formatOrder(events) : "none";
   const orderLine = `Global order: ${order}`;
   if (events.length === 0 && inFlight === 0) {
     return `${clockLine} · ${orderLine} — Tap a local event or send a message.`;
@@ -128,14 +128,16 @@ function drawTimeline(
   events: LogEvent[],
   highlight: number | null
 ) {
-  const top = 14;
-  const h = 36;
+  const top = 12;
+  const h = 44;
+  const pillPad = 10;
+  const labelInset = 18;
   ctx.save();
   ctx.fillStyle = "rgba(6,14,26,0.88)";
   ctx.strokeStyle = "rgba(45,212,191,0.45)";
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.roundRect(10, top, ww - 20, h, 8);
+  ctx.roundRect(pillPad, top, ww - pillPad * 2, h, 8);
   ctx.fill();
   ctx.stroke();
 
@@ -146,19 +148,24 @@ function drawTimeline(
     ctx.fillStyle = "#64748b";
     ctx.font = "600 11px ui-monospace, monospace";
     ctx.textAlign = "center";
-    ctx.fillText("timeline fills as events arrive", ww / 2, top + 23);
+    ctx.fillText("timeline fills as events arrive", ww / 2, top + h / 2 + 4);
     ctx.restore();
     return;
   }
 
-  const innerW = ww - 40;
-  const step = innerW / Math.max(1, sorted.length - 1);
+  const innerLeft = pillPad + labelInset;
+  const innerRight = ww - pillPad - labelInset;
+  const innerW = innerRight - innerLeft;
+  const step = sorted.length > 1 ? innerW / (sorted.length - 1) : 0;
+  const dotY = top + 16;
+  const labelBaseline = top + h - 6;
+
   sorted.forEach((ev, i) => {
-    const x = 20 + step * i;
-    const y = top + h / 2 + 2;
+    const x = sorted.length === 1 ? ww / 2 : innerLeft + step * i;
     const hot = highlight === ev.seq;
+    const radius = hot ? 9 : 7;
     ctx.beginPath();
-    ctx.arc(x, y, hot ? 9 : 7, 0, Math.PI * 2);
+    ctx.arc(x, dotY, radius, 0, Math.PI * 2);
     ctx.fillStyle = hot ? "#5eead4" : "#2dd4bf";
     ctx.fill();
     ctx.strokeStyle = hot ? "#fbbf24" : "rgba(15,23,42,0.6)";
@@ -167,13 +174,15 @@ function drawTimeline(
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "bold 9px ui-monospace, monospace";
     ctx.textAlign = "center";
-    ctx.fillText(`${ev.lamport}@${ev.node}`, x, top + h - 6);
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(`${ev.lamport}@${ev.node}`, x, labelBaseline);
     if (i > 0) {
+      const prevX = innerLeft + step * (i - 1);
       ctx.strokeStyle = "rgba(148,163,184,0.45)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(20 + step * (i - 1) + 8, y);
-      ctx.lineTo(x - 8, y);
+      ctx.moveTo(prevX + 8, dotY);
+      ctx.lineTo(x - 8, dotY);
       ctx.stroke();
     }
   });

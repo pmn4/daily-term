@@ -231,7 +231,7 @@
     "category": "distributed-systems",
     "difficulty": 2,
     "hook": "Logical timestamps that order events without a shared clock.",
-    "published": false
+    "published": true
   },
   {
     "slug": "goodharts-law",
@@ -1023,6 +1023,24 @@
     "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Attempts to hide or remove information draw more eyes and copies than silence ever would.",
+    "published": false
+  },
+  {
+    "slug": "toctou-race",
+    "term": "TOCTOU Race",
+    "field": "security",
+    "category": "security",
+    "difficulty": 2,
+    "hook": "You checked a condition, then the world changed before you acted on it.",
+    "published": false
+  },
+  {
+    "slug": "stale-while-revalidate",
+    "term": "Stale-While-Revalidate",
+    "field": "web",
+    "category": "web",
+    "difficulty": 2,
+    "hook": "Serve a possibly stale copy instantly while fetching a fresh one in the background.",
     "published": false
   }
 ]

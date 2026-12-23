@@ -78,6 +78,12 @@ export const OG_COPY = {
     accent: "#818cf8",
     gradientWidth: 0.52,
   },
+  "lamport-clocks": {
+    title: "Lamport Clocks",
+    sub: "Logical order without wall time",
+    accent: "#2dd4bf",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

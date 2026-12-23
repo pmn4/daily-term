@@ -1,0 +1,121 @@
+---
+/**
+ * @termData slug=lamport-clocks term="Lamport Clocks" field=distributed difficulty=2
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import LamportClocksDemo from "../islands/LamportClocksDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-lamport"
+  agentPrompt="Audit this codebase for event ordering without wall-clock sync: find logs, queues, CRDTs, or conflict resolution that assumes synchronized timestamps or sort-by-UTC alone. List each spot with file and line, how concurrent events could reorder or violate happened-before expectations, and a concrete fix using logical clocks, vector clocks, or explicit causal metadata."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">Distributed systems · <span class="kicker-diff">diff 2</span></p>
+        <h1 class="term-hero__title lc-title">Lamport<br />Clocks</h1>
+        <p class="lede">
+          Logical counters that sort events across machines when every wall clock drifts — and still tell you what definitely
+          happened before what.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <LamportClocksDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          A <strong>Lamport clock</strong> is a simple logical timestamp Leslie Lamport defined in 1978: each process keeps a
+          counter. A <strong>local event</strong> increments it. A <strong>send</strong> stamps the message with the counter
+          (after incrementing). A <strong>receive</strong> sets the counter to <code>max(local, message) + 1</code>. If
+          event <em>a</em> happened-before <em>b</em>, then Lamport(<em>a</em>) &lt; Lamport(<em>b</em>). The converse is not
+          true — equal or unordered timestamps can still mean concurrency.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Lamport was studying how to reason about distributed systems without trusting physical clocks. NTP skew, leap seconds,
+          and laptop sleep all make “sort by <code>Date.now()</code>” a footgun. Logical clocks give you a cheap, portable
+          partial order you can attach to messages, audit logs, and merge rules long before you reach for vector clocks or
+          consensus.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          Two services append rows keyed by “last write wins” using UTC milliseconds. A deploy pauses one pod; its clock jumps
+          backward on resume and reorders a refund after a chargeback. With Lamport timestamps (or something stronger), merges
+          respect message causality instead of whichever wall clock shouted loudest. In the demo, fire concurrent locals on
+          A and B, then send A→B — watch the global timeline sort without a shared clock.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Event buses, collaborative editors, and multi-region caches still ship “compare ISO strings” merge policies.
+          Lamport clocks are not the final word — vector clocks detect concurrency — but they are the minimum vocabulary for
+          “this retry must not look older than the write it acknowledges.” Reach for them when you need a total order proxy,
+          version fields in messages, or debug traces that respect causality without synchronized time.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "cap-theorem", label: "CAP theorem" },
+            { slug: "at-least-once", label: "At-least-once" },
+            { slug: "exactly-once", label: "Exactly-once" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #5eead4;
+    text-shadow: 0 0 18px rgba(45, 212, 191, 0.35);
+  }
+  .lc-title {
+    color: #f0fdfa;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(45, 212, 191, 0.22);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-lamport) {
+    --dt-cta-accent: #2dd4bf;
+    --dt-cta-accent-dim: rgba(45, 212, 191, 0.12);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+</style>

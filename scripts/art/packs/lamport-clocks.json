@@ -1,0 +1,45 @@
+{
+  "slug": "lamport-clocks",
+  "style": "isometric retro-futuristic network ops, teal and copper on deep navy",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-ops",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque floor ~ y=0.72 of height"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-node.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 12,
+      "minIsland": 80,
+      "scale": 0.72,
+      "set": "node",
+      "prefix": "node-",
+      "poses": ["idle", "emit", "receive", "tick"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.85,
+      "names": ["fx-envelope", "fx-arrow", "fx-tick-ring"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.58,
+      "focusY": 0.45
+    }
+  ]
+}

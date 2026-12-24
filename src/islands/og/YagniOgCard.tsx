@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { getCanvasDpr } from "../../lib/canvas-dpr";
-import { assetByFile, drawSprite, loadArtPack, spriteBounds, type ArtPack } from "../art-pack";
+import { assetByFile, loadArtPack, type ArtPack } from "../art-pack";
 import { finishOgCardCanvas, OG_SCENE_HEIGHT, OG_SCENE_WIDTH, type OgSubjectBounds } from "../../lib/og-card";
 
 const SLUG = "yagni";
@@ -44,16 +44,13 @@ export default function YagniOgCard() {
       ctx.clearRect(0, 0, w, h);
 
       drawBackdrop(ctx, pack, w, h);
-      const floorY = h * 0.88;
-      const charX = w * 0.64;
-      const worker = assetByFile(pack, "developer-ship.webp") ?? assetByFile(pack, "developer-balanced.webp");
-      let subject: OgSubjectBounds | null = null;
-      if (worker) {
-        const scale = (h * 0.38) / worker.img.height;
-        drawSprite(ctx, worker.img, worker.meta, charX, floorY, scale);
-        const b = spriteBounds(worker.img, worker.meta, charX, floorY, scale);
-        subject = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
-      }
+      // og-hero.jpg already contains the full composed scene — no sprite overlay (avoids double-desk).
+      const subject: OgSubjectBounds = {
+        left: w * 0.38,
+        top: h * 0.12,
+        right: w * 0.98,
+        bottom: h * 0.95,
+      };
 
       finishOgCardCanvas(c, subject, w, h);
     };

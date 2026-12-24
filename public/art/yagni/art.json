@@ -2,25 +2,25 @@
   "slug": "yagni",
   "style": "soft editorial sage-amber indie dev studio",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 193294,
+  "totalBytes": 217488,
   "assets": [
     {
       "file": "bg-1-office.webp",
       "role": "bg-layer-1",
       "width": 1178,
       "height": 662,
-      "bytes": 39866,
+      "bytes": 64664,
       "parallax": 0.0,
       "notes": "opaque floor ~ y=0.82"
     },
     {
       "file": "developer-idle.webp",
       "role": "sprite:idle",
-      "width": 395,
+      "width": 349,
       "height": 299,
-      "bytes": 15996,
+      "bytes": 15992,
       "anchor": {
-        "x": 180,
+        "x": 168,
         "y": 292
       },
       "set": "developer"
@@ -28,11 +28,11 @@
     {
       "file": "developer-ship.webp",
       "role": "sprite:ship",
-      "width": 395,
+      "width": 349,
       "height": 299,
-      "bytes": 18298,
+      "bytes": 18028,
       "anchor": {
-        "x": 180,
+        "x": 168,
         "y": 292
       },
       "set": "developer"
@@ -40,11 +40,11 @@
     {
       "file": "developer-stress.webp",
       "role": "sprite:stress",
-      "width": 395,
+      "width": 349,
       "height": 299,
-      "bytes": 35506,
+      "bytes": 18448,
       "anchor": {
-        "x": 180,
+        "x": 168,
         "y": 292
       },
       "set": "developer"
@@ -52,11 +52,11 @@
     {
       "file": "developer-balanced.webp",
       "role": "sprite:balanced",
-      "width": 395,
+      "width": 349,
       "height": 299,
-      "bytes": 10966,
+      "bytes": 27694,
       "anchor": {
-        "x": 180,
+        "x": 168,
         "y": 292
       },
       "set": "developer"

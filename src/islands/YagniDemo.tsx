@@ -85,8 +85,9 @@ function layoutScene(w: number, h: number) {
   const panelLeft = margin;
   const panelW = w - margin * 2;
   const floorY = panelBottom - 4;
-  const charX = panelLeft + panelW * 0.22;
+  const charX = panelLeft + Math.min(panelW * 0.18, 72);
   const compactTabs = w < 400;
+  const hudColumnW = Math.min(compactTabs ? 104 : 124, panelW * (compactTabs ? 0.35 : 0.28));
   const hits: HitRect[] = [
     { id: "tab-yagni", x: tabsX, y: tabsY, w: tabW, h: tabH },
     { id: "tab-speculate", x: tabsX + tabW + tabGap, y: tabsY, w: tabW, h: tabH },
@@ -109,6 +110,7 @@ function layoutScene(w: number, h: number) {
     panelW,
     floorY,
     charX,
+    hudColumnW,
     compactTabs,
     hits,
   };
@@ -158,10 +160,10 @@ function drawStoryChips(ctx: CanvasRenderingContext2D, story: YgStory, layout: R
     const x = layout.margin + i * (layout.storyW + 6);
     const y = layout.storyY;
     const active = story === s;
-    ctx.fillStyle = active ? "rgba(15,23,42,0.92)" : "rgba(15,23,42,0.55)";
+    ctx.fillStyle = active ? "rgba(15,23,42,0.94)" : "rgba(15,23,42,0.88)";
     roundRect(ctx, x, y, layout.storyW, layout.storyH, 7);
     ctx.fill();
-    ctx.strokeStyle = active ? "rgba(52,211,153,0.85)" : "rgba(100,116,139,0.5)";
+    ctx.strokeStyle = active ? "rgba(52,211,153,0.85)" : "rgba(100,116,139,0.72)";
     ctx.lineWidth = active ? 2 : 1;
     ctx.stroke();
     ctx.fillStyle = active ? "#a7f3d0" : "#94a3b8";
@@ -185,62 +187,87 @@ function drawStackBlocks(
   const py = layout.panelTop + pad;
   const pw = layout.panelW - pad * 2;
   const ph = layout.panelH - pad * 2;
+  const compact = layout.compactTabs;
   roundRect(ctx, px - 4, py - 4, pw + 8, ph + 8, 12);
-  ctx.fillStyle = "rgba(2,8,23,0.78)";
+  ctx.fillStyle = "rgba(2,8,23,0.82)";
   ctx.fill();
   ctx.strokeStyle = "rgba(148,163,184,0.35)";
   ctx.stroke();
 
-  const stackLeft = px + pw * 0.42;
-  const stackW = pw * 0.52;
-  const baseY = py + ph - 12;
+  const hudW = layout.hudColumnW;
+  const stackLeft = px + hudW + (compact ? 6 : 10);
+  const stackW = Math.max(52, px + pw - stackLeft - 4);
+  const stackTop = py + (compact ? 52 : 50);
+  const stackBottom = py + ph - 8;
+  const stackInnerH = Math.max(40, stackBottom - stackTop);
   const maxBlocks = Math.min(12, Math.max(1, snap.layers));
-  const blockH = Math.min(18, (ph - 36) / maxBlocks - 2);
+  const barGap = compact ? 2 : 3;
+  const blockH = Math.max(
+    compact ? 9 : 11,
+    Math.min(compact ? 14 : 18, (stackInnerH - barGap * (maxBlocks - 1)) / maxBlocks)
+  );
+  const labelFs = compact ? 7 : 8;
   const names =
     mode === "yagni"
       ? [snap.label]
-      : [
-          "AbstractHost",
-          "Factory",
-          "Registry",
-          "Adapter",
-          "PluginBus",
-          "Serializer",
-          "Migration",
-          "CLI",
-        ].slice(0, maxBlocks);
+      : ["AbstractHost", "Factory", "Registry", "Adapter", "PluginBus", "Serializer", "Migration", "CLI"].slice(
+          0,
+          maxBlocks
+        );
 
+  let stackCursor = stackBottom;
   for (let i = 0; i < maxBlocks; i++) {
     const grow = mode === "speculate" ? Math.min(1, t * 1.2 + i * 0.04) : 1;
-    const h = blockH * grow;
-    const y = baseY - (i + 1) * (blockH + 3);
-    const color = mode === "yagni" ? "#34d399" : i < 2 ? "#fbbf24" : "#64748b";
-    roundRect(ctx, stackLeft, y, stackW, h, 4);
-    ctx.fillStyle = color;
+    const bh = blockH * grow;
+    stackCursor -= bh;
+    const y = stackCursor;
+    const barFill =
+      mode === "yagni" ? "#34d399" : i < 2 ? "#b45309" : i < 4 ? "#334155" : "#1e293b";
+    roundRect(ctx, stackLeft, y, stackW, bh, 3);
+    ctx.fillStyle = barFill;
     ctx.fill();
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "600 8px ui-monospace,monospace";
+    ctx.strokeStyle = mode === "yagni" ? "rgba(16,185,129,0.5)" : "rgba(148,163,184,0.35)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = mode === "yagni" ? "#052e16" : "#f8fafc";
+    ctx.font = `600 ${labelFs}px ui-monospace,monospace`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    const nm = names[i] ?? `Layer${i + 1}`;
-    const clip = stackW - 8;
-    if (ctx.measureText(nm).width > clip) {
-      ctx.fillText(nm.slice(0, 10) + "…", stackLeft + 4, y + h / 2);
-    } else {
-      ctx.fillText(nm, stackLeft + 4, y + h / 2);
+    const nm = names[i] ?? `L${i + 1}`;
+    const clip = stackW - 6;
+    let text = nm;
+    while (text.length > 2 && ctx.measureText(text).width > clip) {
+      text = text.slice(0, -2);
     }
+    if (text !== nm && text.length > 1) text += "…";
+    ctx.fillText(text, stackLeft + 4, y + bh / 2);
+    stackCursor -= barGap;
   }
 
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(px, py, hudW, ph);
+  ctx.clip();
+  const titleFs = compact ? 8 : 10;
   ctx.fillStyle = "#e2e8f0";
-  ctx.font = "700 11px system-ui,sans-serif";
+  ctx.font = `700 ${titleFs}px system-ui,sans-serif`;
   ctx.textAlign = "left";
-  ctx.fillText(snap.label, px + 6, py + 14);
+  ctx.textBaseline = "top";
+  let title = snap.label;
+  if (ctx.measureText(title).width > hudW - 8) {
+    title = compact ? title.slice(0, 14) + "…" : title.slice(0, 22) + "…";
+  }
+  ctx.fillText(title, px + 4, py + 6);
   ctx.fillStyle = snap.shipped ? "#34d399" : "#fbbf24";
-  ctx.font = "600 10px ui-monospace,monospace";
+  ctx.font = `600 ${compact ? 8 : 9}px ui-monospace,monospace`;
+  ctx.textBaseline = "top";
   const badge = snap.shipped ? "SHIPPED" : "SHELFED";
-  ctx.fillText(badge, px + 6, py + 28);
+  ctx.fillText(badge, px + 4, py + (compact ? 20 : 22));
   ctx.fillStyle = "#94a3b8";
-  ctx.fillText(`~${Math.round(snap.loc)} LOC · ${snap.layers} layer${snap.layers === 1 ? "" : "s"}`, px + 6, py + 44);
+  ctx.font = `600 ${compact ? 7 : 8}px ui-monospace,monospace`;
+  const meta = `~${Math.round(snap.loc)} LOC · ${snap.layers}L`;
+  ctx.fillText(meta, px + 4, py + (compact ? 34 : 36));
+  ctx.restore();
 }
 
 function developerFile(mode: YgMode, shipped: boolean): string {
@@ -269,6 +296,8 @@ export default function YagniDemo() {
   const hitsRef = useRef<HitRect[]>([]);
   const [tabOverlay, setTabOverlay] = useState<{ yagni: HitRect; speculate: HitRect } | null>(null);
   const [storyOverlay, setStoryOverlay] = useState<{ csv: HitRect; prefs: HitRect } | null>(null);
+  const yagniTabRef = useRef<HTMLButtonElement>(null);
+  const speculateTabRef = useRef<HTMLButtonElement>(null);
 
   modeRef.current = mode;
   storyRef.current = story;
@@ -458,6 +487,27 @@ export default function YagniDemo() {
     [hitTest, selectMode, selectStory]
   );
 
+  const onModeTabKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLButtonElement>, which: YgMode) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectMode(which);
+        return;
+      }
+      if (e.key === "ArrowRight" && which === "yagni") {
+        e.preventDefault();
+        speculateTabRef.current?.focus();
+        selectMode("speculate");
+      }
+      if (e.key === "ArrowLeft" && which === "speculate") {
+        e.preventDefault();
+        yagniTabRef.current?.focus();
+        selectMode("yagni");
+      }
+    },
+    [selectMode]
+  );
+
   const hitStyle = (rect: HitRect) =>
     ({
       left: `${rect.x}px`,
@@ -485,24 +535,28 @@ export default function YagniDemo() {
             <button
               type="button"
               id="yg-tab-yagni"
+              ref={yagniTabRef}
               role="tab"
               className="yg-hit"
               style={hitStyle(tabOverlay.yagni)}
               aria-selected={mode === "yagni"}
               tabIndex={mode === "yagni" ? 0 : -1}
               onClick={() => selectMode("yagni")}
+              onKeyDown={(e) => onModeTabKeyDown(e, "yagni")}
             >
               <span className="yg-sr">Ship now (YAGNI)</span>
             </button>
             <button
               type="button"
               id="yg-tab-speculate"
+              ref={speculateTabRef}
               role="tab"
               className="yg-hit"
               style={hitStyle(tabOverlay.speculate)}
               aria-selected={mode === "speculate"}
               tabIndex={mode === "speculate" ? 0 : -1}
               onClick={() => selectMode("speculate")}
+              onKeyDown={(e) => onModeTabKeyDown(e, "speculate")}
             >
               <span className="yg-sr">Speculate ahead</span>
             </button>

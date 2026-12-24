@@ -195,7 +195,7 @@ function layerNames(mode: YgMode, maxBlocks: number): string[] {
   return Array.from({ length: maxBlocks }, (_, i) => base[i] ?? `L${i + 1}`);
 }
 
-/** Break title into lines that fit hud width — full words on compact mobile. ~Nas (probably) */
+/** Break title into lines that fit hud width — full words on compact mobile. */
 function wrapHudTitle(
   ctx: CanvasRenderingContext2D,
   title: string,

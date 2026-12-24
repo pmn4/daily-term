@@ -179,8 +179,45 @@ function drawStoryChips(ctx: CanvasRenderingContext2D, story: YgStory, layout: R
 
 function layerNames(mode: YgMode, maxBlocks: number): string[] {
   if (mode === "yagni") return [""];
-  const base = ["AbstractHost", "Factory", "Registry", "Adapter", "PluginBus", "Serializer", "Migration", "CLI"];
+  const base = [
+    "AbstractHost",
+    "Factory",
+    "Registry",
+    "Adapter",
+    "PluginBus",
+    "Serializer",
+    "Migration",
+    "CLI",
+    "Cache",
+    "Telemetry",
+    "Admin UI",
+  ];
   return Array.from({ length: maxBlocks }, (_, i) => base[i] ?? `L${i + 1}`);
+}
+
+/** Break title into lines that fit hud width — full words on compact mobile. */
+function wrapHudTitle(
+  ctx: CanvasRenderingContext2D,
+  title: string,
+  maxW: number,
+  maxLines: number
+): string[] {
+  const words = title.split(/\s+/);
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const trial = current ? `${current} ${word}` : word;
+    if (ctx.measureText(trial).width <= maxW) {
+      current = trial;
+      continue;
+    }
+    if (current) lines.push(current);
+    current = word;
+    if (lines.length >= maxLines - 1) break;
+  }
+  if (current && lines.length < maxLines) lines.push(current);
+  if (lines.length === 0) lines.push(title);
+  return lines;
 }
 
 function drawStackBlocks(
@@ -215,15 +252,16 @@ function drawStackBlocks(
   const maxBarH = compact ? 14 : 18;
   const labelFs = compact ? 7 : 8;
 
-  const singleNeed = minBarH * maxBlocks + barGap * Math.max(0, maxBlocks - 1);
+  const absoluteMinBarH = compact ? 6 : 7;
+  const singleNeedAtMin = minBarH * maxBlocks + barGap * Math.max(0, maxBlocks - 1);
+  const twoColStackMinW = 44 * 2 + 6;
+  // Switch to two columns whenever single-column min-height bars won't fit (not only >=560px).
   const useTwoCol =
-    !compact &&
-    layout.wideDesktop &&
-    (maxBlocks > 6 || singleNeed > stackInnerH);
+    stackW >= twoColStackMinW &&
+    (singleNeedAtMin > stackInnerH || (!compact && (layout.wideDesktop && maxBlocks > 6)));
   const rowsInTallestCol = useTwoCol ? Math.ceil(maxBlocks / 2) : maxBlocks;
   let blockH = (stackInnerH - barGap * Math.max(0, rowsInTallestCol - 1)) / rowsInTallestCol;
-  const fitMin = useTwoCol && !compact ? 8 : minBarH;
-  blockH = Math.max(fitMin, Math.min(maxBarH, blockH));
+  blockH = Math.max(absoluteMinBarH, Math.min(maxBarH, blockH));
 
   const colGap = useTwoCol ? 6 : 0;
   const colW = useTwoCol ? Math.max(44, (stackW - colGap) / 2) : stackW;
@@ -263,7 +301,7 @@ function drawStackBlocks(
       let y = cursor;
       let drawH = bh;
       if (y < stackTopMin) {
-        drawH = Math.max(fitMin, bh - (stackTopMin - y));
+        drawH = Math.max(absoluteMinBarH, bh - (stackTopMin - y));
         y = stackTopMin;
       }
       paintBar(i, colX, colW, y, drawH);
@@ -284,29 +322,39 @@ function drawStackBlocks(
   ctx.beginPath();
   ctx.rect(px, py, hudW, ph);
   ctx.clip();
+  const titleMaxW = hudW - 8;
   let titleFs = compact ? 8 : 10;
+  const titleLineH = titleFs + 2;
+  const titleMaxLines = compact ? 2 : 1;
   ctx.fillStyle = "#e2e8f0";
   ctx.font = `700 ${titleFs}px system-ui,sans-serif`;
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
-  let title = snap.label;
-  if (!compact && ctx.measureText(title).width > hudW - 8) {
+  let titleLines = wrapHudTitle(ctx, snap.label, titleMaxW, titleMaxLines);
+  if (
+    !compact &&
+    titleLines.length === 1 &&
+    ctx.measureText(snap.label).width > titleMaxW
+  ) {
     titleFs = 9;
     ctx.font = `700 ${titleFs}px system-ui,sans-serif`;
+    titleLines = wrapHudTitle(ctx, snap.label, titleMaxW, 1);
   }
-  if (ctx.measureText(title).width > hudW - 8) {
-    title = compact ? title.slice(0, 14) + "…" : title.slice(0, 28) + "…";
+  let titleY = py + 6;
+  for (const line of titleLines) {
+    ctx.fillText(line, px + 4, titleY);
+    titleY += titleLineH;
   }
-  ctx.fillText(title, px + 4, py + 6);
   ctx.fillStyle = snap.shipped ? "#34d399" : "#fbbf24";
   ctx.font = `600 ${compact ? 8 : 9}px ui-monospace,monospace`;
   ctx.textBaseline = "top";
   const badge = snap.shipped ? "SHIPPED" : "SHELFED";
-  ctx.fillText(badge, px + 4, py + (compact ? 20 : 22));
+  const badgeY = compact ? Math.max(py + 22, titleY + 1) : py + 22;
+  ctx.fillText(badge, px + 4, badgeY);
   ctx.fillStyle = "#94a3b8";
   ctx.font = `600 ${compact ? 7 : 8}px ui-monospace,monospace`;
   const meta = `~${Math.round(snap.loc)} LOC · ${snap.layers}L`;
-  ctx.fillText(meta, px + 4, py + (compact ? 34 : 36));
+  ctx.fillText(meta, px + 4, badgeY + (compact ? 12 : 14));
   ctx.restore();
 }
 

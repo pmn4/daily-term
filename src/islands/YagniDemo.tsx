@@ -87,7 +87,8 @@ function layoutScene(w: number, h: number) {
   const floorY = panelBottom - 4;
   const charX = panelLeft + Math.min(panelW * 0.18, 72);
   const compactTabs = w < 400;
-  const hudColumnW = Math.min(compactTabs ? 104 : 124, panelW * (compactTabs ? 0.35 : 0.28));
+  const wideDesktop = w >= 560;
+  const hudColumnW = Math.min(compactTabs ? 104 : 136, panelW * (compactTabs ? 0.35 : 0.31));
   const hits: HitRect[] = [
     { id: "tab-yagni", x: tabsX, y: tabsY, w: tabW, h: tabH },
     { id: "tab-speculate", x: tabsX + tabW + tabGap, y: tabsY, w: tabW, h: tabH },
@@ -111,6 +112,7 @@ function layoutScene(w: number, h: number) {
     floorY,
     charX,
     hudColumnW,
+    wideDesktop,
     compactTabs,
     hits,
   };
@@ -175,6 +177,12 @@ function drawStoryChips(ctx: CanvasRenderingContext2D, story: YgStory, layout: R
   });
 }
 
+function layerNames(mode: YgMode, maxBlocks: number): string[] {
+  if (mode === "yagni") return [""];
+  const base = ["AbstractHost", "Factory", "Registry", "Adapter", "PluginBus", "Serializer", "Migration", "CLI"];
+  return Array.from({ length: maxBlocks }, (_, i) => base[i] ?? `L${i + 1}`);
+}
+
 function drawStackBlocks(
   ctx: CanvasRenderingContext2D,
   layout: ReturnType<typeof layoutScene>,
@@ -197,33 +205,34 @@ function drawStackBlocks(
   const hudW = layout.hudColumnW;
   const stackLeft = px + hudW + (compact ? 6 : 10);
   const stackW = Math.max(52, px + pw - stackLeft - 4);
-  const stackTop = py + (compact ? 52 : 50);
+  const stackTopMin = py + 4;
+  const stackTop = stackTopMin;
   const stackBottom = py + ph - 8;
   const stackInnerH = Math.max(40, stackBottom - stackTop);
   const maxBlocks = Math.min(12, Math.max(1, snap.layers));
   const barGap = compact ? 2 : 3;
-  const blockH = Math.max(
-    compact ? 9 : 11,
-    Math.min(compact ? 14 : 18, (stackInnerH - barGap * (maxBlocks - 1)) / maxBlocks)
-  );
+  const minBarH = compact ? 9 : 11;
+  const maxBarH = compact ? 14 : 18;
   const labelFs = compact ? 7 : 8;
-  const names =
-    mode === "yagni"
-      ? [snap.label]
-      : ["AbstractHost", "Factory", "Registry", "Adapter", "PluginBus", "Serializer", "Migration", "CLI"].slice(
-          0,
-          maxBlocks
-        );
 
-  let stackCursor = stackBottom;
-  for (let i = 0; i < maxBlocks; i++) {
-    const grow = mode === "speculate" ? Math.min(1, t * 1.2 + i * 0.04) : 1;
-    const bh = blockH * grow;
-    stackCursor -= bh;
-    const y = stackCursor;
+  const singleNeed = minBarH * maxBlocks + barGap * Math.max(0, maxBlocks - 1);
+  const useTwoCol =
+    !compact &&
+    layout.wideDesktop &&
+    (maxBlocks > 6 || singleNeed > stackInnerH);
+  const rowsInTallestCol = useTwoCol ? Math.ceil(maxBlocks / 2) : maxBlocks;
+  let blockH = (stackInnerH - barGap * Math.max(0, rowsInTallestCol - 1)) / rowsInTallestCol;
+  const fitMin = useTwoCol && !compact ? 8 : minBarH;
+  blockH = Math.max(fitMin, Math.min(maxBarH, blockH));
+
+  const colGap = useTwoCol ? 6 : 0;
+  const colW = useTwoCol ? Math.max(44, (stackW - colGap) / 2) : stackW;
+  const names: string[] = mode === "yagni" ? [snap.label] : layerNames(mode, maxBlocks);
+
+  const paintBar = (i: number, x: number, w: number, y: number, bh: number) => {
     const barFill =
       mode === "yagni" ? "#34d399" : i < 2 ? "#b45309" : i < 4 ? "#334155" : "#1e293b";
-    roundRect(ctx, stackLeft, y, stackW, bh, 3);
+    roundRect(ctx, x, y, w, bh, 3);
     ctx.fillStyle = barFill;
     ctx.fill();
     ctx.strokeStyle = mode === "yagni" ? "rgba(16,185,129,0.5)" : "rgba(148,163,184,0.35)";
@@ -234,28 +243,59 @@ function drawStackBlocks(
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     const nm = names[i] ?? `L${i + 1}`;
-    const clip = stackW - 6;
+    const clip = w - 6;
     let text = nm;
     while (text.length > 2 && ctx.measureText(text).width > clip) {
       text = text.slice(0, -2);
     }
     if (text !== nm && text.length > 1) text += "…";
-    ctx.fillText(text, stackLeft + 4, y + bh / 2);
-    stackCursor -= barGap;
+    ctx.fillText(text, x + 4, y + bh / 2);
+  };
+
+  const splitAt = useTwoCol ? Math.ceil(maxBlocks / 2) : maxBlocks;
+
+  const stackCol = (indices: number[], colX: number) => {
+    let cursor = stackBottom;
+    for (const i of indices) {
+      const grow = mode === "speculate" ? Math.min(1, t * 1.2 + i * 0.04) : 1;
+      const bh = blockH * grow;
+      cursor -= bh;
+      let y = cursor;
+      let drawH = bh;
+      if (y < stackTopMin) {
+        drawH = Math.max(fitMin, bh - (stackTopMin - y));
+        y = stackTopMin;
+      }
+      paintBar(i, colX, colW, y, drawH);
+      cursor -= barGap;
+    }
+  };
+
+  if (useTwoCol) {
+    const leftIdx = Array.from({ length: splitAt }, (_, k) => k);
+    const rightIdx = Array.from({ length: maxBlocks - splitAt }, (_, k) => k + splitAt);
+    stackCol(leftIdx, stackLeft);
+    stackCol(rightIdx, stackLeft + colW + colGap);
+  } else {
+    stackCol(Array.from({ length: maxBlocks }, (_, k) => k), stackLeft);
   }
 
   ctx.save();
   ctx.beginPath();
   ctx.rect(px, py, hudW, ph);
   ctx.clip();
-  const titleFs = compact ? 8 : 10;
+  let titleFs = compact ? 8 : 10;
   ctx.fillStyle = "#e2e8f0";
   ctx.font = `700 ${titleFs}px system-ui,sans-serif`;
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   let title = snap.label;
+  if (!compact && ctx.measureText(title).width > hudW - 8) {
+    titleFs = 9;
+    ctx.font = `700 ${titleFs}px system-ui,sans-serif`;
+  }
   if (ctx.measureText(title).width > hudW - 8) {
-    title = compact ? title.slice(0, 14) + "…" : title.slice(0, 22) + "…";
+    title = compact ? title.slice(0, 14) + "…" : title.slice(0, 28) + "…";
   }
   ctx.fillText(title, px + 4, py + 6);
   ctx.fillStyle = snap.shipped ? "#34d399" : "#fbbf24";
@@ -392,10 +432,14 @@ export default function YagniDemo() {
     const dev = assetByFile(pack, poseFile) ?? assetByFile(pack, "developer-idle.webp");
     let charBounds: SpriteBounds | null = null;
     if (dev) {
-      const targetFrac = 0.34 + Math.min(0.08, ww / 4000);
+      const stressPose = modeRef.current === "speculate";
+      const desktopWide = layout.wideDesktop;
+      let targetFrac = 0.34 + Math.min(0.08, ww / 4000);
+      if (stressPose && desktopWide) targetFrac = 0.27;
       let scale = (hh * targetFrac) / dev.img.height;
-      const minScale = (hh * 0.22) / dev.img.height;
-      for (let i = 0; i < 12; i++) {
+      const minScale = (hh * (stressPose && desktopWide ? 0.2 : 0.22)) / dev.img.height;
+      const hudTextFloor = layout.panelTop + (layout.compactTabs ? 42 : 48);
+      for (let i = 0; i < 16; i++) {
         const b = spriteBounds(dev.img, dev.meta, layout.charX, layout.floorY, scale);
         const panelBox = {
           left: layout.panelLeft,
@@ -403,10 +447,12 @@ export default function YagniDemo() {
           right: layout.panelLeft + layout.panelW * 0.4,
           bottom: layout.floorY,
         };
+        const clearsHud = !stressPose || !desktopWide || b.top >= hudTextFloor;
         if (
           b.left >= panelBox.left &&
           b.right <= panelBox.right &&
-          b.bottom <= layout.floorY + 2
+          b.bottom <= layout.floorY + 2 &&
+          clearsHud
         ) {
           break;
         }

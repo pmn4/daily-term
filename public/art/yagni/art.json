@@ -1,0 +1,80 @@
+{
+  "slug": "yagni",
+  "style": "soft editorial sage-amber indie dev studio",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 217488,
+  "assets": [
+    {
+      "file": "bg-1-office.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 64664,
+      "parallax": 0.0,
+      "notes": "opaque floor ~ y=0.82"
+    },
+    {
+      "file": "developer-idle.webp",
+      "role": "sprite:idle",
+      "width": 349,
+      "height": 299,
+      "bytes": 15992,
+      "anchor": {
+        "x": 168,
+        "y": 292
+      },
+      "set": "developer"
+    },
+    {
+      "file": "developer-ship.webp",
+      "role": "sprite:ship",
+      "width": 349,
+      "height": 299,
+      "bytes": 18028,
+      "anchor": {
+        "x": 168,
+        "y": 292
+      },
+      "set": "developer"
+    },
+    {
+      "file": "developer-stress.webp",
+      "role": "sprite:stress",
+      "width": 349,
+      "height": 299,
+      "bytes": 18448,
+      "anchor": {
+        "x": 168,
+        "y": 292
+      },
+      "set": "developer"
+    },
+    {
+      "file": "developer-balanced.webp",
+      "role": "sprite:balanced",
+      "width": 349,
+      "height": 299,
+      "bytes": 27694,
+      "anchor": {
+        "x": 168,
+        "y": 292
+      },
+      "set": "developer"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 26524,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 46138
+    }
+  ]
+}

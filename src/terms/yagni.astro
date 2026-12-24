@@ -1,0 +1,130 @@
+---
+/**
+ * @termData slug=yagni term="YAGNI" field=devpractice difficulty=1
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import YagniDemo from "../islands/YagniDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+
+const agentPrompt =
+  "Audit this codebase for YAGNI violations: find abstractions, frameworks, plugin systems, feature flags, config layers, and speculative APIs built for futures that no current user story or call site needs. For each hit, give file and line, what hypothetical need it was meant for, what concrete cost it adds today (complexity, test surface, cognitive load), and a concrete fix (delete or inline, narrow the interface, ship the minimal change that matches today's requirement).";
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-yagni"
+  agentPrompt={agentPrompt}
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">Software practice · <span class="kicker-diff">diff 1</span></p>
+        <h1 class="term-hero__title yg-title">YAGNI</h1>
+        <p class="lede">
+          You Aren't Gonna Need It — the discipline of refusing to pay today for capabilities nobody has asked for yet,
+          because speculative generalization is the most expensive shelf space in your repo.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <YagniDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>YAGNI</strong> (“You Aren't Gonna Need It”) is an Extreme Programming principle: implement only what the
+          current requirements demand. It does not forbid good design — it forbids <em>betting</em> on future requirements
+          by building hooks, frameworks, and flexibility layers before a second caller exists.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Kent Beck and the XP community codified YAGNI in the 1990s as a counterweight to big up-front design. It pairs with
+          iterative delivery: when a new need arrives, you refactor toward it with real usage data instead of guessing
+          which abstraction will survive contact with production.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          Product asks for a CSV export. The YAGNI path is a focused endpoint and a test. The speculative path is a
+          generic “export plugin host” with registries and serializers — still unfinished when the quarter ends. In the
+          demo, toggle <strong>Speculate ahead</strong> on the same story and watch LOC and layers climb while
+          <strong>SHIPPED</strong> never flips.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Microservice templates, “platform” layers, and AI-generated boilerplate make it cheap to over-build. Every
+          unused abstraction is a permanent tax: onboarding, tests, security review, and refactors all scale with surface
+          area. YAGNI keeps you solvent until evidence — a second use case, a measured bottleneck — justifies the
+          bigger shape.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "goodharts-law", label: "Goodhart's Law" },
+            { slug: "chestertons-fence", label: "Chesterton's Fence" },
+            { slug: "second-system-effect", label: "Second-system effect" },
+            { slug: "dark-pattern", label: "Dark pattern" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #34d399;
+    text-shadow: 0 0 18px rgba(52, 211, 153, 0.35);
+  }
+  .yg-title {
+    color: #ecfdf5;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(52, 211, 153, 0.22);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-yagni) {
+    --dt-cta-accent: #34d399;
+    --dt-cta-accent-dim: rgba(52, 211, 153, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-yagni .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-yagni .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

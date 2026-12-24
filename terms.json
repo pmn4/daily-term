@@ -105,7 +105,7 @@
     "category": "software-engineering-practice",
     "difficulty": 1,
     "hook": "Don't build it until you actually need it.",
-    "published": false
+    "published": true
   },
   {
     "slug": "backpressure",
@@ -1041,6 +1041,24 @@
     "category": "web",
     "difficulty": 2,
     "hook": "Serve a possibly stale copy instantly while fetching a fresh one in the background.",
+    "published": false
+  },
+  {
+    "slug": "io-amplification",
+    "term": "I/O Amplification",
+    "field": "databases",
+    "category": "databases",
+    "difficulty": 2,
+    "hook": "One logical read or write fans out into far more disk or network operations than you counted.",
+    "published": false
+  },
+  {
+    "slug": "parse-dont-validate",
+    "term": "Parse, Don't Validate",
+    "field": "languages",
+    "category": "programming-languages",
+    "difficulty": 2,
+    "hook": "Represent inputs as rich types at the boundary so invalid states cannot compile downstream.",
     "published": false
   }
 ]

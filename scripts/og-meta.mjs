@@ -84,6 +84,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     gradientWidth: 0.52,
   },
+  yagni: {
+    title: "YAGNI",
+    sub: "Ship today's need — not tomorrow's guess",
+    accent: "#34d399",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

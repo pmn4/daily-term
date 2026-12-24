@@ -124,5 +124,14 @@
     "difficulty": 2,
     "title": "Lamport Clocks — order events without wall time",
     "description": "Logical counters increment on local work and on receive (max + 1) so happened-before events sort even when clocks drift."
+  },
+  {
+    "slug": "yagni",
+    "term": "YAGNI",
+    "date": "2026-12-24",
+    "field": "devpractice",
+    "difficulty": 1,
+    "title": "YAGNI — you aren't gonna need it (yet)",
+    "description": "Ship what today's story needs; speculative frameworks stack LOC and layers while the real ask waits on the shelf."
   }
 ]

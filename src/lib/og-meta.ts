@@ -84,6 +84,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     titleClass: "lc-title",
   },
+  yagni: {
+    title: "YAGNI",
+    sub: "Ship today's need — not tomorrow's guess",
+    accent: "#34d399",
+    titleClass: "yg-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

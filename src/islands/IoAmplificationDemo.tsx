@@ -20,6 +20,10 @@ const CHILD_ROWS = 12;
 const PHYSICAL_N_PLUS_ONE = 1 + CHILD_ROWS;
 const PHYSICAL_BATCHED = 2;
 
+const HUD_H = 26;
+const HUD_BOTTOM_PAD = 8;
+const HUD_RACK_GAP = 12;
+
 export type IaMode = "n-plus-one" | "batched";
 export type IaPhase = "idle" | "running" | "done";
 
@@ -76,11 +80,15 @@ type SceneLayout = {
   tabW: number;
   panelTop: number;
   panelH: number;
+  panelBottom: number;
   panelLeft: number;
   panelW: number;
   floorY: number;
   charX: number;
   rackLeft: number;
+  rackTop: number;
+  rackBottom: number;
+  hudTop: number;
   runBtn: HitRect;
   resetBtn: HitRect;
 };
@@ -99,19 +107,23 @@ function layoutScene(w: number, h: number): SceneLayout {
   const floorY = panelBottom - 6;
   const charX = panelLeft + Math.min(panelW * 0.2, 78);
   const rackLeft = panelLeft + panelW * 0.48;
-  const btnH = Math.max(40, Math.min(44, h * 0.1));
+  const btnH = Math.max(44, Math.min(48, h * 0.1));
   const btnW = Math.max(72, (panelW - 12) / 2);
+  const btnRowTop = panelTop + 6;
+  const hudTop = panelBottom - HUD_BOTTOM_PAD - HUD_H;
+  const rackTop = btnRowTop + btnH + 10;
+  const rackBottom = hudTop - HUD_RACK_GAP;
   const runBtn: HitRect = {
     id: "run-query",
     x: panelLeft,
-    y: panelTop + 6,
+    y: btnRowTop,
     w: btnW,
     h: btnH,
   };
   const resetBtn: HitRect = {
     id: "reset",
     x: panelLeft + btnW + 8,
-    y: panelTop + 6,
+    y: btnRowTop,
     w: btnW,
     h: btnH,
   };
@@ -129,11 +141,15 @@ function layoutScene(w: number, h: number): SceneLayout {
     tabW,
     panelTop,
     panelH,
+    panelBottom,
     panelLeft,
     panelW,
     floorY,
     charX,
     rackLeft,
+    rackTop,
+    rackBottom,
+    hudTop,
     runBtn,
     resetBtn,
   };
@@ -175,14 +191,22 @@ function drawBtn(
   rect: HitRect,
   label: string,
   accent: string,
-  disabled?: boolean
+  disabled?: boolean,
+  focused?: boolean
 ) {
   ctx.fillStyle = disabled ? "rgba(51,65,85,0.9)" : accent;
   roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 8);
   ctx.fill();
   ctx.strokeStyle = disabled ? "rgba(100,116,139,0.5)" : "rgba(240,253,250,0.75)";
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = focused ? 2.5 : 1.5;
+  if (focused) ctx.strokeStyle = "rgba(56,189,248,0.95)";
   ctx.stroke();
+  if (focused) {
+    roundRect(ctx, rect.x - 2, rect.y - 2, rect.w + 4, rect.h + 4, 10);
+    ctx.strokeStyle = "rgba(56,189,248,0.45)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
   ctx.fillStyle = disabled ? "#94a3b8" : "#f0fdfa";
   ctx.font = "600 12px system-ui,sans-serif";
   ctx.textAlign = "center";
@@ -194,8 +218,8 @@ function rackSlots(layout: SceneLayout, count: number) {
   const cols = 4;
   const rows = Math.ceil(count / cols);
   const areaW = layout.panelLeft + layout.panelW - layout.rackLeft - 8;
-  const areaTop = layout.panelTop + 52;
-  const areaH = layout.floorY - areaTop - 12;
+  const areaTop = layout.rackTop;
+  const areaH = Math.max(24, layout.rackBottom - areaTop);
   const gap = 6;
   const cellW = (areaW - gap * (cols - 1)) / cols;
   const cellH = (areaH - gap * (rows - 1)) / rows;
@@ -250,9 +274,9 @@ function drawHud(
   ctx.font = "bold 12px ui-monospace, monospace";
   const pad = 8;
   const tw = ctx.measureText(label).width + pad * 2;
-  const h = 26;
+  const h = HUD_H;
   const left = Math.min(layout.panelLeft + layout.panelW - tw - 4, layout.rackLeft);
-  const top = layout.panelTop + layout.panelH - h - 8;
+  const top = layout.hudTop;
   ctx.fillStyle = "rgba(6,16,24,0.92)";
   roundRect(ctx, left, top, tw, h, 6);
   ctx.fill();
@@ -272,6 +296,13 @@ function engineerPose(mode: IaMode, phase: IaPhase, activeDisks: number): string
   return "idle";
 }
 
+type ControlOverlay = {
+  n1: HitRect;
+  batched: HitRect;
+  run: HitRect;
+  reset: HitRect;
+};
+
 export default function IoAmplificationDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const statusElRef = useRef<HTMLParagraphElement>(null);
@@ -287,8 +318,12 @@ export default function IoAmplificationDemo() {
   const [animPhysical, setAnimPhysical] = useState(0);
   const animPhysicalRef = useRef(0);
   const reduced = useReducedMotion() ?? false;
-
-  const physical = physicalForMode(mode);
+  const [controlOverlay, setControlOverlay] = useState<ControlOverlay | null>(null);
+  const n1TabRef = useRef<HTMLButtonElement>(null);
+  const batchedTabRef = useRef<HTMLButtonElement>(null);
+  const runBtnRef = useRef<HTMLButtonElement>(null);
+  const resetBtnRef = useRef<HTMLButtonElement>(null);
+  const focusRef = useRef<string | null>(null);
 
   const clearTimers = useCallback(() => {
     for (const id of timersRef.current) window.clearTimeout(id);
@@ -320,9 +355,8 @@ export default function IoAmplificationDemo() {
     setAnimPhysical(0);
     animPhysicalRef.current = 0;
     const target = physicalForMode(modeRef.current);
-    const steps = modeRef.current === "n-plus-one" ? target : target;
     const gap = reduced ? 80 : 220;
-    for (let i = 1; i <= steps; i++) {
+    for (let i = 1; i <= target; i++) {
       const id = window.setTimeout(() => {
         animPhysicalRef.current = i;
         setAnimPhysical(i);
@@ -342,6 +376,17 @@ export default function IoAmplificationDemo() {
     phaseRef.current = phase;
   }, [phase]);
   useEffect(() => () => clearTimers(), [clearTimers]);
+
+  const syncOverlay = useCallback((w: number, h: number) => {
+    if (w < 2) return;
+    const layout = layoutScene(w, h);
+    setControlOverlay({
+      n1: layout.hits[0]!,
+      batched: layout.hits[1]!,
+      run: layout.runBtn,
+      reset: layout.resetBtn,
+    });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -397,10 +442,11 @@ export default function IoAmplificationDemo() {
     roundRect(ctx, layout.panelLeft, layout.panelTop, layout.panelW, layout.panelH, 12);
     ctx.fill();
 
+    const focused = focusRef.current;
     drawTabs(ctx, modeNow, layout, compact);
     const running = phaseNow === "running";
-    drawBtn(ctx, layout.runBtn, running ? "Running…" : "Run query", "rgba(13,148,136,0.92)", running);
-    drawBtn(ctx, layout.resetBtn, "Reset", "rgba(30,41,59,0.95)");
+    drawBtn(ctx, layout.runBtn, running ? "Running…" : "Run query", "rgba(13,148,136,0.92)", running, focused === "run-query");
+    drawBtn(ctx, layout.resetBtn, "Reset", "rgba(30,41,59,0.95)", false, focused === "reset");
 
     drawRacks(ctx, layout, activeDisks, pulseRef.current, pack);
 
@@ -411,8 +457,10 @@ export default function IoAmplificationDemo() {
     }
     const batchedFx = assetByFile(pack, "fx-batched.webp");
     if (batchedFx && modeNow === "batched" && phaseNow === "done") {
-      const s = (layout.panelH * 0.14) / batchedFx.img.height;
-      drawSprite(ctx, batchedFx.img, batchedFx.meta, layout.rackLeft + 20, layout.floorY - layout.panelH * 0.5, s);
+      const s = (layout.panelH * 0.12) / batchedFx.img.height;
+      const slot0 = rackSlots(layout, CHILD_ROWS)[0];
+      const fxY = slot0 ? slot0.y - layout.rackTop * 0.15 : layout.rackTop + 20;
+      drawSprite(ctx, batchedFx.img, batchedFx.meta, layout.rackLeft + 24, fxY, s);
     }
 
     const pose = engineerPose(modeNow, phaseNow, activeDisks);
@@ -443,6 +491,13 @@ export default function IoAmplificationDemo() {
     c.dataset.dtIaTarget = String(physTarget);
     c.dataset.dtIaStatus = statusNow;
     c.dataset.dtHits = JSON.stringify(hitsRef.current);
+
+    const slots = rackSlots(layout, CHILD_ROWS);
+    const lastRow = slots[slots.length - 1];
+    if (lastRow) {
+      c.dataset.dtIaRackBottom = String(lastRow.y + lastRow.h / 2);
+      c.dataset.dtIaHudTop = String(layout.hudTop);
+    }
   }, [artReady, mode, phase, animPhysical]);
 
   useEffect(() => {
@@ -462,6 +517,7 @@ export default function IoAmplificationDemo() {
         backingW = nextW;
         backingH = nextH;
       }
+      syncOverlay(r.width, r.height);
       paint();
     };
     resize();
@@ -478,7 +534,7 @@ export default function IoAmplificationDemo() {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [paint, reduced]);
+  }, [paint, reduced, syncOverlay]);
 
   const hitTest = useCallback((clientX: number, clientY: number) => {
     const c = canvasRef.current;
@@ -503,22 +559,163 @@ export default function IoAmplificationDemo() {
     [hitTest, reset, runQuery, selectMode]
   );
 
+  const onModeTabKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLButtonElement>, which: IaMode) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectMode(which);
+        return;
+      }
+      if (e.key === "ArrowRight" && which === "n-plus-one") {
+        e.preventDefault();
+        batchedTabRef.current?.focus();
+        selectMode("batched");
+      }
+      if (e.key === "ArrowLeft" && which === "batched") {
+        e.preventDefault();
+        n1TabRef.current?.focus();
+        selectMode("n-plus-one");
+      }
+    },
+    [selectMode]
+  );
+
+  const hitStyle = (rect: HitRect) =>
+    ({
+      left: `${rect.x}px`,
+      top: `${rect.y}px`,
+      width: `${rect.w}px`,
+      height: `${rect.h}px`,
+    }) as const;
+
   return (
     <div className="dt-demo-root ia">
       <p className="ia-status" ref={statusElRef} aria-live="polite" />
-      <canvas
-        ref={canvasRef}
-        className="ia-canvas"
-        aria-label="I/O amplification simulation: compare N+1 lazy loading versus batched reads"
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          onPointer(e.clientX, e.clientY);
-        }}
-      />
+      <div className="ia-stage">
+        <canvas
+          ref={canvasRef}
+          className="ia-canvas"
+          aria-label="I/O amplification simulation: compare N+1 lazy loading versus batched reads"
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            onPointer(e.clientX, e.clientY);
+          }}
+          onClick={(e) => onPointer(e.clientX, e.clientY)}
+        />
+        {controlOverlay ? (
+          <div className="ia-controls" role="group" aria-label="I/O amplification demo controls">
+            <div className="ia-tablist" role="tablist" aria-label="Load strategy">
+              <button
+                type="button"
+                id="ia-tab-n-plus-one"
+                ref={n1TabRef}
+                role="tab"
+                className="ia-hit"
+                style={hitStyle(controlOverlay.n1)}
+                aria-selected={mode === "n-plus-one"}
+                tabIndex={mode === "n-plus-one" ? 0 : -1}
+                onFocus={() => {
+                  focusRef.current = "tab-n-plus-one";
+                }}
+                onBlur={() => {
+                  if (focusRef.current === "tab-n-plus-one") focusRef.current = null;
+                }}
+                onClick={() => selectMode("n-plus-one")}
+                onKeyDown={(e) => onModeTabKeyDown(e, "n-plus-one")}
+              >
+                <span className="ia-sr">N+1 lazy load</span>
+              </button>
+              <button
+                type="button"
+                id="ia-tab-batched"
+                ref={batchedTabRef}
+                role="tab"
+                className="ia-hit"
+                style={hitStyle(controlOverlay.batched)}
+                aria-selected={mode === "batched"}
+                tabIndex={mode === "batched" ? 0 : -1}
+                onFocus={() => {
+                  focusRef.current = "tab-batched";
+                }}
+                onBlur={() => {
+                  if (focusRef.current === "tab-batched") focusRef.current = null;
+                }}
+                onClick={() => selectMode("batched")}
+                onKeyDown={(e) => onModeTabKeyDown(e, "batched")}
+              >
+                <span className="ia-sr">Batched JOIN</span>
+              </button>
+            </div>
+            <button
+              type="button"
+              id="ia-run-query"
+              ref={runBtnRef}
+              className="ia-hit"
+              style={hitStyle(controlOverlay.run)}
+              disabled={phase === "running"}
+              onFocus={() => {
+                focusRef.current = "run-query";
+              }}
+              onBlur={() => {
+                if (focusRef.current === "run-query") focusRef.current = null;
+              }}
+              onClick={() => runQuery()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  runQuery();
+                }
+              }}
+            >
+              <span className="ia-sr">Run query</span>
+            </button>
+            <button
+              type="button"
+              id="ia-reset"
+              ref={resetBtnRef}
+              className="ia-hit"
+              style={hitStyle(controlOverlay.reset)}
+              onFocus={() => {
+                focusRef.current = "reset";
+              }}
+              onBlur={() => {
+                if (focusRef.current === "reset") focusRef.current = null;
+              }}
+              onClick={() => reset()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  reset();
+                }
+              }}
+            >
+              <span className="ia-sr">Reset</span>
+            </button>
+          </div>
+        ) : null}
+      </div>
       <style>{demoChromeCss}{`
         .ia { display: flex; flex-direction: column; gap: 0.5rem; --demo-accent: #2dd4bf; }
         .ia-status { margin: 0; order: -1; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(3 * 1.45em); }
-        .ia-canvas { width: 100%; max-width: 100%; height: min(52vw, 420px); min-height: 300px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.42); box-shadow: 0 24px 64px rgba(15,118,110,0.22); background: #060d14; touch-action: manipulation; cursor: pointer; }
+        .ia-stage { position: relative; width: 100%; }
+        .ia-canvas { display: block; width: 100%; max-width: 100%; height: min(52vw, 420px); min-height: 300px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.42); box-shadow: 0 24px 64px rgba(15,118,110,0.22); background: #060d14; touch-action: manipulation; cursor: pointer; }
+        .ia-controls { position: absolute; inset: 0; pointer-events: none; }
+        .ia-tablist { position: absolute; inset: 0; pointer-events: none; }
+        .ia-hit {
+          position: absolute; pointer-events: auto; margin: 0; padding: 0;
+          border: none; background: transparent; cursor: pointer; border-radius: 8px;
+          touch-action: manipulation;
+        }
+        .ia-hit:disabled { cursor: default; }
+        .ia-hit:focus-visible {
+          outline: 3px solid #38bdf8; outline-offset: 2px;
+          box-shadow: 0 0 0 5px rgba(56,189,248,0.45);
+        }
+        .ia-sr {
+          position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+          overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+        }
         @media (max-width: 559px) {
           .ia-status { font-size: 0.8rem; }
           .ia-canvas { height: min(62vw, 300px); min-height: 260px; }

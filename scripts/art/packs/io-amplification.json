@@ -32,7 +32,19 @@
       "erode": 0,
       "gap": 36,
       "scale": 0.82,
-      "names": ["fx-logical-cube", "fx-fanout", "fx-batched"]
+      "names": ["fx-logical-cube", "fx-fanout"]
+    },
+    {
+      "kind": "sprite",
+      "src": "fx-batched-only.jpg",
+      "name": "fx-batched",
+      "role": "fx",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "minIsland": 80,
+      "scale": 0.55,
+      "notes": "batched stack icon without baked cursor"
     },
     {
       "kind": "og",

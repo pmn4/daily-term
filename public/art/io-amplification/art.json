@@ -2,7 +2,7 @@
   "slug": "io-amplification",
   "style": "retro-futuristic data vault; cel-shaded DBA, teal cyan orange",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 391179,
+  "totalBytes": 400783,
   "assets": [
     {
       "file": "bg-1-vault.webp",
@@ -88,14 +88,14 @@
     {
       "file": "fx-batched.webp",
       "role": "fx",
-      "width": 157,
-      "height": 168,
-      "bytes": 17318,
+      "width": 312,
+      "height": 338,
+      "bytes": 26922,
       "anchor": {
-        "x": 78,
-        "y": 84
+        "x": 156,
+        "y": 338
       },
-      "notes": "centre anchor; place on contact point"
+      "notes": "batched stack icon without baked cursor"
     },
     {
       "file": "og-hero.webp",

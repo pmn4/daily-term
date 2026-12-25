@@ -30,7 +30,7 @@ const agentPrompt =
     <header class="term-hero">
       <div class="term-hero__copy">
         <p class="kicker mesh">Databases · <span class="kicker-diff">diff 2</span></p>
-        <h1 class="term-hero__title ia-title">I/O<br />Amplification</h1>
+        <h1 class="term-hero__title ia-title">I/O<br /><span class="ia-title-word">Amplification</span></h1>
         <p class="lede">
           One logical operation on your diagram becomes dozens on the disk — N+1 fetches, chatty storage, and ORM laziness
           turn cheap-looking code into an expensive storm.
@@ -96,10 +96,33 @@ const agentPrompt =
     color: #2dd4bf;
     text-shadow: 0 0 18px rgba(45, 212, 191, 0.35);
   }
-  .ia-title {
+  :global(body.theme-io-amplification) .term-hero__title.ia-title {
     color: #f0fdfa;
     font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
     text-shadow: 0 0 36px rgba(45, 212, 191, 0.22);
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+    font-size: clamp(2rem, 7.2vw, 3.35rem);
+  }
+  .ia-title-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  @media (min-width: 960px) {
+    :global(body.theme-io-amplification) .term-hero__title.ia-title {
+      font-size: clamp(2rem, 3.15vw, 3.35rem);
+    }
+  }
+  @media (min-width: 1280px) {
+    :global(body.theme-io-amplification) .term-hero__title.ia-title {
+      font-size: clamp(2.05rem, 2.75vw, 3.45rem);
+    }
+  }
+  @media (min-width: 1920px) {
+    :global(body.theme-io-amplification) .term-hero__title.ia-title {
+      font-size: 3.55rem;
+    }
   }
   .lede {
     margin: 0;

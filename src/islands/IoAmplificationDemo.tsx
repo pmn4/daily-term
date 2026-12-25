@@ -457,10 +457,23 @@ export default function IoAmplificationDemo() {
     }
     const batchedFx = assetByFile(pack, "fx-batched.webp");
     if (batchedFx && modeNow === "batched" && phaseNow === "done") {
-      const s = (layout.panelH * 0.12) / batchedFx.img.height;
-      const slot0 = rackSlots(layout, CHILD_ROWS)[0];
-      const fxY = slot0 ? slot0.y - layout.rackTop * 0.15 : layout.rackTop + 20;
-      drawSprite(ctx, batchedFx.img, batchedFx.meta, layout.rackLeft + 24, fxY, s);
+      const slots = rackSlots(layout, CHILD_ROWS);
+      const slot0 = slots[0];
+      const rackCol0Left = slot0 ? slot0.x - slot0.w / 2 : layout.rackLeft;
+      const corridorLeft = layout.charX + 52;
+      const corridorRight = rackCol0Left - 14;
+      const fxX = (corridorLeft + corridorRight) / 2;
+      const rackMidY = (layout.rackTop + layout.rackBottom) / 2;
+      let s = (layout.panelH * 0.12) / batchedFx.img.height;
+      const maxCorridorW = Math.max(24, corridorRight - corridorLeft);
+      const spriteW = batchedFx.img.width * s;
+      if (spriteW > maxCorridorW * 0.92) {
+        s *= (maxCorridorW * 0.92) / spriteW;
+      }
+      const spriteTop = rackMidY - batchedFx.img.height * s;
+      const minTop = layout.rackTop + 4;
+      const fxY = spriteTop < minTop ? minTop + batchedFx.img.height * s : rackMidY;
+      drawSprite(ctx, batchedFx.img, batchedFx.meta, fxX, fxY, s);
     }
 
     const pose = engineerPose(modeNow, phaseNow, activeDisks);
@@ -653,17 +666,21 @@ export default function IoAmplificationDemo() {
               ref={runBtnRef}
               className="ia-hit"
               style={hitStyle(controlOverlay.run)}
-              disabled={phase === "running"}
+              aria-disabled={phase === "running"}
               onFocus={() => {
                 focusRef.current = "run-query";
               }}
               onBlur={() => {
                 if (focusRef.current === "run-query") focusRef.current = null;
               }}
-              onClick={() => runQuery()}
+              onClick={() => {
+                if (phase === "running") return;
+                runQuery();
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
+                  if (phase === "running") return;
                   runQuery();
                 }
               }}
@@ -707,7 +724,8 @@ export default function IoAmplificationDemo() {
           border: none; background: transparent; cursor: pointer; border-radius: 8px;
           touch-action: manipulation;
         }
-        .ia-hit:disabled { cursor: default; }
+        .ia-hit:disabled,
+        .ia-hit[aria-disabled="true"] { cursor: default; }
         .ia-hit:focus-visible {
           outline: 3px solid #38bdf8; outline-offset: 2px;
           box-shadow: 0 0 0 5px rgba(56,189,248,0.45);

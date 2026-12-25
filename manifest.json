@@ -133,5 +133,14 @@
     "difficulty": 1,
     "title": "YAGNI — you aren't gonna need it (yet)",
     "description": "Ship what today's story needs; speculative frameworks stack LOC and layers while the real ask waits on the shelf."
+  },
+  {
+    "slug": "io-amplification",
+    "term": "I/O Amplification",
+    "date": "2026-12-25",
+    "field": "databases",
+    "difficulty": 2,
+    "title": "I/O Amplification — one logical read, many physical ones",
+    "description": "N+1 fetches and chatty storage turn a single ORM call into a disk and network storm — measure logical vs physical I/O before you scale hardware."
   }
 ]

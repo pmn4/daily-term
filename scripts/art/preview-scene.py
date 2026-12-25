@@ -123,4 +123,15 @@ q = q.resize((round(q.width * qs), round(q.height * qs)), Image.LANCZOS)
 a = meta("jakobs-law")["fx-question.webp"]["anchor"]
 c.alpha_composite(q, (int(880 - a["x"] * qs), int(200 - a["y"] * qs)))
 c.convert("RGB").save(os.path.join(out, "jakobs-law-scene.jpg"), quality=85)
+# io-amplification: engineer swarmed by fan-out reads in the vault
+c = cover(load("io-amplification", "bg-1-vault.webp"), W, H)
+floor = 580
+put(c, "io-amplification", "engineer-swarm.webp", 400, floor, 1.0)
+fan_name = "fx-fanout.webp" if os.path.isfile(os.path.join(ROOT, "public/art", "io-amplification", "fx-fanout.webp")) else "fx-logical-cube.webp"
+fan = load("io-amplification", fan_name)
+fs = 0.62
+fan = fan.resize((round(fan.width * fs), round(fan.height * fs)), Image.LANCZOS)
+a = meta("io-amplification")[fan_name]["anchor"]
+c.alpha_composite(fan, (int(880 - a["x"] * fs), int(260 - a["y"] * fs)))
+c.convert("RGB").save(os.path.join(out, "io-amplification-scene.jpg"), quality=85)
 print("ok")

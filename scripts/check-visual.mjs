@@ -294,6 +294,15 @@ async function primeDemo(page, slug) {
         parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
       { timeout: CANVAS_TIMEOUT_MS }
     );
+  } else if (slug === "io-amplification") {
+    await waitForDemoCanvas(page);
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#dt-demo canvas")?.dataset.dtIaPhase === "idle" &&
+        document.querySelector("#dt-demo canvas")?.dataset.dtIaMode === "n-plus-one" &&
+        parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
   }
 }
 

@@ -1,0 +1,116 @@
+{
+  "slug": "io-amplification",
+  "style": "retro-futuristic data vault; cel-shaded DBA, teal cyan orange",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 391179,
+  "assets": [
+    {
+      "file": "bg-1-vault.webp",
+      "role": "bg-layer-1",
+      "width": 1216,
+      "height": 684,
+      "bytes": 95850,
+      "parallax": 0.0,
+      "notes": "opaque mainframe hall; floor near y=0.88"
+    },
+    {
+      "file": "engineer-idle.webp",
+      "role": "sprite:idle",
+      "width": 260,
+      "height": 364,
+      "bytes": 16306,
+      "anchor": {
+        "x": 105,
+        "y": 357
+      },
+      "set": "engineer"
+    },
+    {
+      "file": "engineer-point.webp",
+      "role": "sprite:point",
+      "width": 260,
+      "height": 364,
+      "bytes": 18664,
+      "anchor": {
+        "x": 105,
+        "y": 357
+      },
+      "set": "engineer"
+    },
+    {
+      "file": "engineer-swarm.webp",
+      "role": "sprite:swarm",
+      "width": 260,
+      "height": 364,
+      "bytes": 28118,
+      "anchor": {
+        "x": 105,
+        "y": 357
+      },
+      "set": "engineer"
+    },
+    {
+      "file": "engineer-relief.webp",
+      "role": "sprite:relief",
+      "width": 260,
+      "height": 364,
+      "bytes": 17104,
+      "anchor": {
+        "x": 105,
+        "y": 357
+      },
+      "set": "engineer"
+    },
+    {
+      "file": "fx-logical-cube.webp",
+      "role": "fx",
+      "width": 140,
+      "height": 155,
+      "bytes": 8930,
+      "anchor": {
+        "x": 70,
+        "y": 77
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-fanout.webp",
+      "role": "fx",
+      "width": 194,
+      "height": 188,
+      "bytes": 16948,
+      "anchor": {
+        "x": 97,
+        "y": 94
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-batched.webp",
+      "role": "fx",
+      "width": 157,
+      "height": 168,
+      "bytes": 17318,
+      "anchor": {
+        "x": 78,
+        "y": 84
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 79718,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 92223
+    }
+  ]
+}

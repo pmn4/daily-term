@@ -17,15 +17,16 @@ import AtLeastOnceOgCard from "../../../../islands/og/AtLeastOnceOgCard";
 import JakobsLawOgCard from "../../../../islands/og/JakobsLawOgCard";
 import LamportClocksOgCard from "../../../../islands/og/LamportClocksOgCard";
 import YagniOgCard from "../../../../islands/og/YagniOgCard";
+import IoAmplificationOgCard from "../../../../islands/og/IoAmplificationOgCard";
 import OgCardReady from "../../../../islands/og/OgCardReady";
 
 export function getStaticPaths() {
-  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni"];
+  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni", "io-amplification"];
   return slugs.filter((slug) => isPublished(slug)).map((slug) => ({ params: { slug } }));
 }
 
 const { slug } = Astro.params;
-const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni"]);
+const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni", "io-amplification"]);
 if (!slug || !publishedOg.has(slug as OgSlug) || !isPublished(slug)) {
   return new Response("Not found", { status: 404 });
 }
@@ -65,6 +66,7 @@ const meta = OG_COPY[slug as OgSlug];
         {slug === "jakobs-law" && <JakobsLawOgCard client:only="react" />}
         {slug === "lamport-clocks" && <LamportClocksOgCard client:only="react" />}
         {slug === "yagni" && <YagniOgCard client:only="react" />}
+        {slug === "io-amplification" && <IoAmplificationOgCard client:only="react" />}
         <div class="og-card__scene-fade" aria-hidden="true"></div>
       </div>
     </div>

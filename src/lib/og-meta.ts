@@ -90,6 +90,12 @@ export const OG_COPY = {
     accent: "#34d399",
     titleClass: "yg-title",
   },
+  "io-amplification": {
+    title: "I/O Amplification",
+    sub: "One logical read · many physical ones",
+    accent: "#2dd4bf",
+    titleClass: "ia-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

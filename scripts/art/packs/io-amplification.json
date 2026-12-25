@@ -1,0 +1,57 @@
+{
+  "slug": "io-amplification",
+  "style": "retro-futuristic data vault; cel-shaded DBA, teal cyan orange",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-vault",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.95,
+      "notes": "opaque mainframe hall; floor near y=0.88"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-engineer.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 22,
+      "minIsland": 120,
+      "scale": 0.72,
+      "set": "engineer",
+      "prefix": "engineer-",
+      "poses": ["idle", "point", "swarm", "relief"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.82,
+      "names": ["fx-logical-cube", "fx-fanout"]
+    },
+    {
+      "kind": "sprite",
+      "src": "fx-batched-only.jpg",
+      "name": "fx-batched",
+      "role": "fx",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "minIsland": 80,
+      "scale": 0.55,
+      "notes": "batched stack icon without baked cursor"
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.62,
+      "focusY": 0.5
+    }
+  ]
+}

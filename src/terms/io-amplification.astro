@@ -1,0 +1,152 @@
+---
+/**
+ * @termData slug=io-amplification term="I/O Amplification" field=databases difficulty=2
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import IoAmplificationDemo from "../islands/IoAmplificationDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+
+const agentPrompt =
+  "Audit this codebase for I/O amplification: find code paths where one logical read or write (one ORM call, one API request, one cache get) fans out into many disk seeks, network round-trips, or storage operations (N+1 queries, unbounded eager loads, read-modify-write chains, tiny random reads on wide rows). List each with file and line, estimate or count the amplification factor, why it hurts (latency, cost, saturation), and a concrete fix (batch/join, key aggregation, cursor pagination, covering index, denormalize hot fields, or push work to the store in one statement).";
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-io-amplification"
+  agentPrompt={agentPrompt}
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">Databases · <span class="kicker-diff">diff 2</span></p>
+        <h1 class="term-hero__title ia-title">I/O<br /><span class="ia-title-word">Amplification</span></h1>
+        <p class="lede">
+          One logical operation on your diagram becomes dozens on the disk — N+1 fetches, chatty storage, and ORM laziness
+          turn cheap-looking code into an expensive storm.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <IoAmplificationDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>I/O amplification</strong> is the gap between the storage work your application <em>thinks</em> it did
+          (one query, one object graph load, one write) and the physical operations the system actually performs: disk
+          seeks, page reads, replication RPCs, and cross-AZ traffic. The factor can be orders of magnitude when access
+          patterns fight the layout (wide rows, secondary indexes, lazy associations).
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          The term shows up in storage and database engineering (LSM write amplification, read amplification in caches)
+          and in ORM horror stories from the 2000s onward. It is the mechanical reason “just one more query in a loop”
+          becomes a latency cliff under concurrency — not superstition, just arithmetic.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          An order detail page loads the header, then lazily loads each line item in a loop — 1 + 12 round-trips where a
+          single join or <code>WHERE order_id = ?</code> batch would do. The demo contrasts that <strong>N+1 lazy load</strong>
+          path with a <strong>batched JOIN</strong>: same logical read, radically different physical I/O.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Cloud bills meter IOPS and egress; serverless scales per request. Microservices multiply chatty calls. ORMs and
+          GraphQL resolvers make it easy to hide fan-out until tracing shows 200 database queries per HTTP GET. Fixing
+          amplification is often cheaper than scaling hardware — but you have to measure logical vs physical I/O first.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "cache-stampede", label: "Cache stampede" },
+            { slug: "phantom-read", label: "Phantom read" },
+            { slug: "tail-latency-amplification", label: "Tail latency amplification" },
+            { slug: "at-least-once", label: "At-least-once" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #2dd4bf;
+    text-shadow: 0 0 18px rgba(45, 212, 191, 0.35);
+  }
+  :global(body.theme-io-amplification) .term-hero__title.ia-title {
+    color: #f0fdfa;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(45, 212, 191, 0.22);
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+    font-size: clamp(2rem, 7.2vw, 3.35rem);
+  }
+  .ia-title-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  @media (min-width: 960px) {
+    :global(body.theme-io-amplification) .term-hero__title.ia-title {
+      font-size: clamp(2rem, 3.15vw, 3.35rem);
+    }
+  }
+  @media (min-width: 1280px) {
+    :global(body.theme-io-amplification) .term-hero__title.ia-title {
+      font-size: clamp(2.05rem, 2.75vw, 3.45rem);
+    }
+  }
+  @media (min-width: 1920px) {
+    :global(body.theme-io-amplification) .term-hero__title.ia-title {
+      font-size: 3.55rem;
+    }
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-io-amplification) {
+    --dt-cta-accent: #2dd4bf;
+    --dt-cta-accent-dim: rgba(45, 212, 191, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-io-amplification .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-io-amplification .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

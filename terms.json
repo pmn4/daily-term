@@ -1050,7 +1050,7 @@
     "category": "databases",
     "difficulty": 2,
     "hook": "One logical read or write fans out into far more disk or network operations than you counted.",
-    "published": false
+    "published": true
   },
   {
     "slug": "parse-dont-validate",
@@ -1059,6 +1059,24 @@
     "category": "programming-languages",
     "difficulty": 2,
     "hook": "Represent inputs as rich types at the boundary so invalid states cannot compile downstream.",
+    "published": false
+  },
+  {
+    "slug": "jit-deoptimization",
+    "term": "JIT Deoptimization",
+    "field": "compilers",
+    "category": "compilers",
+    "difficulty": 2,
+    "hook": "The runtime bet on a fast-path assumption; when reality breaks the guess, execution falls back to slow code mid-flight.",
+    "published": false
+  },
+  {
+    "slug": "rolling-restart-probe-spike",
+    "term": "Rolling Restart Probe Spike",
+    "field": "devpractice",
+    "category": "devops-cloud",
+    "difficulty": 2,
+    "hook": "Replacing instances one-by-one concentrates health-check and warmup traffic on survivors until the new pods are ready.",
     "published": false
   }
 ]

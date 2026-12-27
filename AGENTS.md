@@ -23,6 +23,7 @@ Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No serve
 2. **Page** — add `src/terms/<slug>.astro`:
    - Accept `entry`, `prev`, `next` props (copy a seed page).
    - Include `@termData` comment block for hygiene.
+   - **General concepts only:** seed pages ship a codebase-audit `agentPrompt` — **delete that prop** (or replace it with a prompt that applies the concept to the reader's decision, argument, or draft). Do not leave a copied audit prompt; `npm run check` fails if you do. If a repo audit genuinely fits, add `cta=codebase-audit` to `@termData` and keep a tailored audit prompt.
    - Required section ids: `dt-definition`, `dt-origin`, `dt-example`, `dt-demo`, `dt-why`, `dt-related`.
    - Interactive demo via `client:visible` island; theme inline in `<style>`.
 2b. **Art pack** — build illustrated assets in `public/art/<slug>/` + `art.json` using [`docs/ART.md`](docs/ART.md) (`scripts/art/key-and-export.py`). Wire them into the demo island; **all motion stays in code**. Keep a **fallback** `public/t/<slug>/og.png` at **1200×630** (`node scripts/generate-og.mjs <slug>` from `og-hero`).

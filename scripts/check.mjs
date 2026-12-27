@@ -22,6 +22,10 @@ const FIELDS = new Set([
   "devpractice",
   "web",
   "hardware",
+  "general-thinking",
+  "general-decisions",
+  "general-behavior",
+  "general-science",
 ]);
 
 const CATEGORIES = new Set([
@@ -43,6 +47,7 @@ const CATEGORIES = new Set([
   "theory",
   "devops-cloud",
   "ux-design",
+  "general-concepts",
 ]);
 
 const REQUIRED_IDS = [
@@ -83,10 +88,13 @@ function checkTerms(terms) {
     if (slugs.has(t.slug)) fail(`dup slug ${t.slug}`);
     slugs.add(t.slug);
     if (t.field === last) {
-      run++;
-      // Seeded launch trio are all games; exempt only that opening run.
-      const exemptSeedTrio = i === 2 && run === 3 && terms[0]?.slug === "coyote-time";
-      if (run > 2 && !exemptSeedTrio) fail(`>2 consecutive ${t.field} at ${i}`);
+      // Approved general-concept backlog uses repeated field tags; only enforce streaks on CS terms.
+      if (t.category !== "general-concepts") {
+        run++;
+        // Seeded launch trio are all games; exempt only that opening run.
+        const exemptSeedTrio = i === 2 && run === 3 && terms[0]?.slug === "coyote-time";
+        if (run > 2 && !exemptSeedTrio) fail(`>2 consecutive ${t.field} at ${i}`);
+      }
     } else {
       last = t.field;
       run = 1;
@@ -96,7 +104,40 @@ function checkTerms(terms) {
   head.forEach((s, i) => {
     if (terms[i]?.slug !== s) fail(`first three must be ${head.join(", ")}`);
   });
+  checkGeneralConcepts(terms);
   console.log(`terms.json: ${terms.length} entries OK`);
+}
+
+function normalizeTermName(s) {
+  return s
+    .toLowerCase()
+    .replace(/['']/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function checkGeneralConcepts(terms) {
+  const slugsPath = path.join(ROOT, "general-concept-slugs.json");
+  if (!fs.existsSync(slugsPath)) fail("missing general-concept-slugs.json");
+  const approved = loadJson("general-concept-slugs.json");
+  if (!Array.isArray(approved) || approved.length !== 28) {
+    fail("general-concept-slugs.json must list exactly 28 slugs");
+  }
+  const bySlug = new Map(terms.map((t) => [t.slug, t]));
+  const approvedSet = new Set(approved);
+  for (const slug of approved) {
+    const t = bySlug.get(slug);
+    if (!t) fail(`general concept slug missing from terms.json: ${slug}`);
+    if (t.category !== "general-concepts") {
+      fail(`${slug} must use category general-concepts`);
+    }
+  }
+  for (const t of terms) {
+    if (t.category === "general-concepts" && !approvedSet.has(t.slug)) {
+      fail(`${t.slug} has category general-concepts but is not in general-concept-slugs.json`);
+    }
+  }
+  console.log(`general concepts: ${approved.length} approved slugs OK`);
 }
 
 function checkManifest(manifest, terms) {

@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import {
+  INTERLEAVE_START_DATE,
+  isGeneralConcept,
+  loadGeneralSlugSet,
+  nextPickGroup,
+  pickTerm,
+} from "./lib/pick-term-core.mjs";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const load = (name) => JSON.parse(fs.readFileSync(path.join(ROOT, name), "utf8"));
+
+const generalSlugs = load("general-concept-slugs.json");
+const generalSet = loadGeneralSlugSet(generalSlugs);
+
+function unpublishedPools(terms, manifest) {
+  const publishedSlugs = new Set(manifest.map((e) => e.slug));
+  const unpublished = terms.filter((t) => t.published !== true && !publishedSlugs.has(t.slug));
+  return {
+    general: unpublished.filter((t) => isGeneralConcept(t.slug, generalSet)),
+    cs: unpublished.filter((t) => !isGeneralConcept(t.slug, generalSet)),
+  };
+}
+
+test("next group before interleave publishes is general", () => {
+  const manifest = load("manifest.json");
+  assert.equal(nextPickGroup(manifest, generalSet), "general");
+});
+
+test("same seed on same day picks the same slug", () => {
+  const terms = load("terms.json");
+  const manifest = load("manifest.json");
+  const a = pickTerm({ terms, manifest, generalSlugs, seed: "2026-12-28" });
+  const b = pickTerm({ terms, manifest, generalSlugs, seed: "2026-12-28" });
+  assert.equal(a.pick.slug, b.pick.slug);
+  assert.equal(a.meta.group, "general");
+});
+
+test("interleaved simulation alternates while both pools have terms", () => {
+  const terms = JSON.parse(JSON.stringify(load("terms.json")));
+  let manifest = JSON.parse(JSON.stringify(load("manifest.json")));
+  const groups = [];
+  let day = 0;
+
+  for (let i = 0; i < 56; i++) {
+    const before = unpublishedPools(terms, manifest);
+    const result = pickTerm({ terms, manifest, generalSlugs, seed: `sim-${String(day).padStart(3, "0")}` });
+    if (result.error) break;
+
+    if (before.general.length > 0 && before.cs.length > 0 && groups.length > 0) {
+      assert.notEqual(
+        groups[groups.length - 1],
+        result.meta.group,
+        `step ${i}: expected alternation`
+      );
+    }
+
+    groups.push(result.meta.group);
+    const { pick } = result;
+    const termEntry = terms.find((t) => t.slug === pick.slug);
+    termEntry.published = true;
+    manifest.push({
+      slug: pick.slug,
+      term: pick.term,
+      date: addDays(INTERLEAVE_START_DATE, day),
+      field: pick.field,
+      difficulty: pick.difficulty,
+      title: pick.term,
+      description: pick.hook,
+    });
+    day += 1;
+  }
+
+  const sinceStart = manifest.filter((e) => e.date >= INTERLEAVE_START_DATE);
+  const publishedGeneral = sinceStart.filter((e) => isGeneralConcept(e.slug, generalSet)).length;
+  assert.equal(publishedGeneral, 28);
+});
+
+test("falls back to CS when general pool is empty", () => {
+  const terms = JSON.parse(JSON.stringify(load("terms.json")));
+  for (const t of terms) {
+    if (isGeneralConcept(t.slug, generalSet)) t.published = true;
+  }
+  const manifest = [
+    ...JSON.parse(JSON.stringify(load("manifest.json"))),
+    ...generalSlugs.map((slug, i) => ({
+      slug,
+      term: slug,
+      date: addDays(INTERLEAVE_START_DATE, i),
+      field: "general-thinking",
+      difficulty: 1,
+      title: slug,
+      description: "x",
+    })),
+  ];
+  const result = pickTerm({ terms, manifest, generalSlugs, seed: "fallback-cs" });
+  assert.equal(result.meta.group, "cs");
+  assert.equal(result.meta.fellBack, true);
+  assert.ok(!isGeneralConcept(result.pick.slug, generalSet));
+});
+
+function addDays(iso, n) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}

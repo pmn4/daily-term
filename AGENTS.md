@@ -11,14 +11,15 @@ Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No serve
 | `public/t/<slug>/og.png` | Open Graph image **1200×630** PNG |
 | `manifest.json` | Published terms only (`slug`, `term`, `date`, `field`, `difficulty`, `title`, `description`) |
 | `terms.json` | Running backlog of conceptual terms with a `category` per entry; set `"published": true` when live |
-| `scripts/pick-term.mjs` | `npm run pick-term`: random unpublished term from the backlog |
+| `general-concept-slugs.json` | Canonical list of 28 approved general-concept slugs (interleaved with CS/software picks from 2026-12-28) |
+| `scripts/pick-term.mjs` | `npm run pick-term`: interleaved unpublished term from the backlog |
 | `src/pages/t/[slug].astro` | Routes built terms from manifest + glob of `src/terms/*.astro` |
 | `src/pages/index.astro` | Redirects to latest manifest entry |
 | `src/pages/archive.astro` | Archive list with seen dots |
 
 ## Daily-add procedure (only these steps)
 
-1. **Pick the term** — run `npm run pick-term` (optionally `npm run pick-term -- --seed <YYYY-MM-DD>` for a reproducible pick). It prints one random **unpublished** entry from `terms.json` as JSON and skips the category of the most recently published manifest entry when possible. Build today's page for that term (don't walk the list in order). See [Term backlog and daily pick](#term-backlog-and-daily-pick).
+1. **Pick the term** — run `npm run pick-term -- --seed <YYYY-MM-DD>` using **today's publish date** as the seed (repeat runs that day stay consistent). From **2026-12-28**, weekday pages **alternate** one approved **general concept** (see `general-concept-slugs.json`, category `general-concepts`) with one **CS/software** backlog term; Monday 2026-12-28 starts with general. The script prints one random **unpublished** entry from the due group, skips the last manifest entry's category when possible, and falls back to the other group if the due one is empty. Build today's page for that term (don't walk the list in order). See [Term backlog and daily pick](#term-backlog-and-daily-pick).
 2. **Page** — add `src/terms/<slug>.astro`:
    - Accept `entry`, `prev`, `next` props (copy a seed page).
    - Include `@termData` comment block for hygiene.
@@ -47,24 +48,29 @@ Contract for a new demo (a hook is ~30 lines; copy `hooks/dark-pattern.mjs` or `
 
 ## Term backlog and daily pick
 
-`terms.json` is the running list of terms. It grows over time and should cover **all of computer science and software engineering**, not mostly games. Each entry has `slug`, `term`, `field` (legacy), `category`, `difficulty` (1–3), `hook` (one-line definition) and `published`.
+`terms.json` is the running list of terms. It has two **pick groups**:
 
-**Categories** (`npm run check` rejects anything else): `distributed-systems`, `algorithms-data-structures`, `databases`, `networking`, `operating-systems`, `security`, `programming-languages`, `compilers`, `software-engineering-practice`, `architecture-design`, `concurrency`, `web`, `ml-ai`, `hardware-performance`, `graphics-games`, `theory`, `devops-cloud`, `ux-design`.
+- **General concepts** — exactly the slugs in `general-concept-slugs.json` (`category`: `general-concepts`). These are pre-approved; do not remove them for being broad. Editorial rules below under [General-concept pages](#general-concept-pages).
+- **CS/software** — everything else. The backlog should keep covering **computer science and software engineering**, not mostly games.
+
+Each entry has `slug`, `term`, `field` (legacy), `category`, `difficulty` (1–3), `hook` (one-line definition) and `published`.
+
+**Categories** (`npm run check` rejects anything else): `distributed-systems`, `algorithms-data-structures`, `databases`, `networking`, `operating-systems`, `security`, `programming-languages`, `compilers`, `software-engineering-practice`, `architecture-design`, `concurrency`, `web`, `ml-ai`, `hardware-performance`, `graphics-games`, `theory`, `devops-cloud`, `ux-design`, **`general-concepts`**.
 
 **Pick:**
 
 ```bash
-npm run pick-term                        # random unpublished term (JSON on stdout, summary on stderr)
-npm run pick-term -- --seed 2026-12-10    # reproducible: same seed + same backlog = same term
+npm run pick-term -- --seed 2026-12-28    # use the publish date as seed (required for same-day consistency)
 npm run pick-term -- --list-categories   # also print unpublished counts per category (stderr)
 ```
 
+- **Interleave** (from manifest dates `>= 2026-12-28`): even count since that date → general concept; odd → CS/software. Random choice **within** the due group. If the due group has no unpublished terms, pick from the other group.
 - Eligible: entries with `"published": false` that are not in `manifest.json`.
-- Variety: terms in the category of the most recent `manifest.json` entry (latest `date`) are left out, unless that would leave nothing.
+- Variety (within the due group): terms in the category of the most recent `manifest.json` entry (latest `date`) are left out, unless that would leave nothing.
 - After the page ships, set `"published": true` on that slug (step 5) and append it to `manifest.json` (step 4), so the next pick won't choose it.
-- The bar is enforced by what's in `terms.json`. If a pick still fails the bar below, remove it from the backlog and pick again rather than building it.
+- For **CS/software** picks only: if a term fails the bar below, remove it from the backlog and pick again rather than building it. **Never** remove slugs listed in `general-concept-slugs.json` for failing the CS bar.
 
-**The bar (Patrick): every backlog term must pass all three tests.**
+**The bar (Patrick): every new CS/software backlog term must pass all three tests.**
 
 > "Coyote time is a perfect one. You probably haven't heard of that term before, you've definitely experienced it before, and you probably have examples of it in your codebase. The idea is to make readers more knowledgeable about conceptual things and maybe learn a thing or two they could later apply to coding decisions."
 
@@ -84,7 +90,11 @@ npm run pick-term -- --list-categories   # also print unpublished counts per cat
 | Leaky Abstraction, Second-System Effect, Bikeshedding | Binary Search, Big-O, Microservices, MVC, Load Balancer (textbook definitions) |
 | Idempotency, Eventual Consistency, Bloom Filter | Consistent Hashing (Algorithm) (duplicate of Consistent Hashing) |
 
-**Grow the list:** agents may append new terms to the end of `terms.json`, but only ones that pass all three tests above. Each new entry needs `slug`, `term`, `field` (closest legacy field), `category` (from the list above), `difficulty`, `hook` and `"published": false`. No duplicate slugs or terms. If you cut a term later, add its slug to `PRUNED_SLUGS` in `scripts/generate-terms-json.mjs`. That generator keeps existing `terms.json` entries in file order with their fields, and never writes a `PRUNED_SLUGS` entry back, so pruned terms don't come back. Don't reorder or edit existing entries; never touch published ones. `npm run check` enforces unique slugs, a valid `category` on every entry, a boolean `published`, and no more than 2 consecutive entries with the same `field`.
+**Grow the CS backlog:** on days when the pick is CS/software, continue appending **two** new CS/software terms to the end of `terms.json` when appropriate — only ones that pass all three tests above. Use legacy `field` and a CS `category` from the list (not `general-concepts`). Do not add new general concepts beyond the 28 in `general-concept-slugs.json`. Each new entry needs `slug`, `term`, `field`, `category`, `difficulty`, `hook` and `"published": false`. No duplicate slugs or terms. If you cut a term later, add its slug to `PRUNED_SLUGS` in `scripts/generate-terms-json.mjs`. Don't reorder or edit existing entries; never touch published ones.
+
+### General-concept pages
+
+Pages for slugs in `general-concept-slugs.json` are **original explainers** for a general audience: plain language, everyday examples, and an interactive illustrated demo. Keep the same visual quality, accessibility, art pack, OG card, and demo-gate requirements as CS pages. Motion should still teach the mechanism, not decorate.
 
 ## Page quality bar
 
@@ -101,9 +111,10 @@ Term pages use `TermLayout.astro` (sticky header, prev/next, archive, share, see
 
 ### End-of-page CTA (automatic)
 
-`TermLayout` appends `TermCta` after your content. Every published page gets:
+`TermLayout` appends `TermCta` after your content. Every published page gets a copyable **agent prompt**:
 
-- Copyable **agent prompt** — **codebase audits only**, never explainers: “Audit this codebase for … find file/line, why it matters, concrete fix.” Default from `defaultAgentPrompt()`; override with `agentPrompt` on `TermLayout` per term.
+- **CS/software** (`general-concept-slugs.json` does not include the slug): codebase audits only — default from `defaultAgentPrompt()` (“Audit this codebase for …”). Override with `agentPrompt` on `TermLayout` when needed.
+- **General concepts** (slug in `general-concept-slugs.json`): default from `defaultApplyAgentPrompt()` — the reader pastes a real decision, argument, or draft; the agent applies the concept with specific feedback and must **not** re-explain the page. Override with `agentPrompt` when a codebase audit genuinely fits (e.g. a narrow engineering angle).
 - Link to [https://x.com/pnewell4](https://x.com/pnewell4)
 - **Share on X** intent URL with term, page URL, and @pnewell4 (`encodeURIComponent`)
 
@@ -135,10 +146,11 @@ npm run check:visual   # Playwright layout gates, then the demo gate (spawns pre
 npm run check:demos     # Demo gate alone (also chained into check:visual)
 npm run preview        # local preview with base /daily-term/
 npm run terms:generate # legacy generator; keeps terms.json order and fields, never resurrects PRUNED_SLUGS
-npm run pick-term      # random unpublished term for today's page (-- --seed <value>)
+npm run pick-term      # interleaved pick; use -- --seed <publish-date>
+npm run test:pick-term # unit tests for pick / interleave behavior
 node scripts/generate-og.mjs <slug>   # static fallback from og-hero art
 ```
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` runs on **push to `main` and on pull requests**: `npm ci`, `npm run check`, `npm run build`, `npx playwright install chromium`, `npm run capture:og`, `REQUIRE_DIST_OG=1 npm run check`, `npm run check:visual` (which also runs the demo gate, `npm run check:demos`). PRs upload `og-pngs` artifacts. On push to `main` only: `upload-pages-artifact` (includes captured `og.png`) and `deploy-pages`. `og:image` uses `?v=<short sha>` from `GITHUB_SHA` at build time.
+`.github/workflows/pages.yml` runs on **push to `main` and on pull requests**: `npm ci`, `npm run check`, `npm run test:pick-term`, `npm run build`, `npx playwright install chromium`, `npm run capture:og`, `REQUIRE_DIST_OG=1 npm run check`, `npm run check:visual` (which also runs the demo gate, `npm run check:demos`). PRs upload `og-pngs` artifacts. On push to `main` only: `upload-pages-artifact` (includes captured `og.png`) and `deploy-pages`. `og:image` uses `?v=<short sha>` from `GITHUB_SHA` at build time.

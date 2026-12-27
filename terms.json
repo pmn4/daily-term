@@ -1078,5 +1078,257 @@
     "difficulty": 2,
     "hook": "Replacing instances one-by-one concentrates health-check and warmup traffic on survivors until the new pods are ready.",
     "published": false
+  },
+  {
+    "slug": "first-principles-thinking",
+    "term": "First-Principles Thinking",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 1,
+    "hook": "Strip borrowed assumptions until only what you can justify from scratch remains.",
+    "published": false
+  },
+  {
+    "slug": "game-theory",
+    "term": "Game Theory",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Players choose moves knowing rivals will choose moves too.",
+    "published": false
+  },
+  {
+    "slug": "systems-thinking",
+    "term": "Systems Thinking",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Loops, stocks, and delays beat single-cause stories for how change spreads.",
+    "published": false
+  },
+  {
+    "slug": "second-order-thinking",
+    "term": "Second-Order Thinking",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Ask what happens after the obvious consequence lands.",
+    "published": false
+  },
+  {
+    "slug": "critical-thinking",
+    "term": "Critical Thinking",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 1,
+    "hook": "Separate claims from evidence before you agree or act.",
+    "published": false
+  },
+  {
+    "slug": "strategic-thinking",
+    "term": "Strategic Thinking",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Sequence moves today so tomorrow's options stay open.",
+    "published": false
+  },
+  {
+    "slug": "probabilistic-thinking",
+    "term": "Probabilistic Thinking",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Hold degrees of belief and update when new evidence arrives.",
+    "published": false
+  },
+  {
+    "slug": "inversion",
+    "term": "Inversion",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Solve the problem by asking what would guarantee failure instead.",
+    "published": false
+  },
+  {
+    "slug": "mental-models",
+    "term": "Mental Models",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 1,
+    "hook": "A small toolbox of lenses beats one favorite explanation.",
+    "published": false
+  },
+  {
+    "slug": "cognitive-biases",
+    "term": "Cognitive Biases",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Predictable mental shortcuts that skew judgment under uncertainty.",
+    "published": false
+  },
+  {
+    "slug": "metacognition",
+    "term": "Metacognition",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Notice how you're thinking while you're still thinking.",
+    "published": false
+  },
+  {
+    "slug": "pattern-recognition",
+    "term": "Pattern Recognition",
+    "field": "general-thinking",
+    "category": "general-concepts",
+    "difficulty": 1,
+    "hook": "Spot the repeating shape before you name the special case.",
+    "published": false
+  },
+  {
+    "slug": "decision-theory",
+    "term": "Decision Theory",
+    "field": "general-decisions",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Frame choices by outcomes, odds, and what you value most.",
+    "published": false
+  },
+  {
+    "slug": "behavioral-economics",
+    "term": "Behavioral Economics",
+    "field": "general-decisions",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "People deviate from rational choice in repeatable, measurable ways.",
+    "published": false
+  },
+  {
+    "slug": "incentive-structures",
+    "term": "Incentive Structures",
+    "field": "general-decisions",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Rewards and penalties steer behavior more reliably than speeches do.",
+    "published": false
+  },
+  {
+    "slug": "negotiation",
+    "term": "Negotiation",
+    "field": "general-decisions",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Trade concessions until a deal beats walking away for both sides.",
+    "published": false
+  },
+  {
+    "slug": "psychology",
+    "term": "Psychology",
+    "field": "general-behavior",
+    "category": "general-concepts",
+    "difficulty": 1,
+    "hook": "How attention, emotion, and habit shape what people actually do.",
+    "published": false
+  },
+  {
+    "slug": "human-nature",
+    "term": "Human Nature",
+    "field": "general-behavior",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Recurrent tendencies that show up across cultures and centuries.",
+    "published": false
+  },
+  {
+    "slug": "evolutionary-biology",
+    "term": "Evolutionary Biology",
+    "field": "general-behavior",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Traits persist because ancestors who had them left more descendants.",
+    "published": false
+  },
+  {
+    "slug": "neuroscience",
+    "term": "Neuroscience",
+    "field": "general-behavior",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Brains are wet hardware: circuits, chemistry, and timing all matter.",
+    "published": false
+  },
+  {
+    "slug": "neuroplasticity",
+    "term": "Neuroplasticity",
+    "field": "general-behavior",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Practice and experience literally rewire connections over time.",
+    "published": false
+  },
+  {
+    "slug": "mathematics",
+    "term": "Mathematics",
+    "field": "general-science",
+    "category": "general-concepts",
+    "difficulty": 1,
+    "hook": "Abstract structure that lets you prove what must be true.",
+    "published": false
+  },
+  {
+    "slug": "statistics",
+    "term": "Statistics",
+    "field": "general-science",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Quantify uncertainty in samples without pretending you saw everything.",
+    "published": false
+  },
+  {
+    "slug": "probability",
+    "term": "Probability",
+    "field": "general-science",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "Model chance with rules that still add up to one.",
+    "published": false
+  },
+  {
+    "slug": "logic",
+    "term": "Logic",
+    "field": "general-science",
+    "category": "general-concepts",
+    "difficulty": 1,
+    "hook": "Validity travels on form — sound steps plus true premises yield conclusions.",
+    "published": false
+  },
+  {
+    "slug": "physics",
+    "term": "Physics",
+    "field": "general-science",
+    "category": "general-concepts",
+    "difficulty": 2,
+    "hook": "A handful of laws explains motion, energy, and fields across scales.",
+    "published": false
+  },
+  {
+    "slug": "quantum-mechanics",
+    "term": "Quantum Mechanics",
+    "field": "general-science",
+    "category": "general-concepts",
+    "difficulty": 3,
+    "hook": "At tiny scales, outcomes stay probabilistic until a measurement pins them.",
+    "published": false
+  },
+  {
+    "slug": "computer-science",
+    "term": "Computer Science",
+    "field": "general-science",
+    "category": "general-concepts",
+    "difficulty": 1,
+    "hook": "What can be computed, how fast, with how much memory, and what cannot.",
+    "published": false
   }
 ]

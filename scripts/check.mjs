@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { checkGeneralConceptTermPageCta } from "./lib/term-cta-check.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -22,6 +23,10 @@ const FIELDS = new Set([
   "devpractice",
   "web",
   "hardware",
+  "general-thinking",
+  "general-decisions",
+  "general-behavior",
+  "general-science",
 ]);
 
 const CATEGORIES = new Set([
@@ -43,6 +48,7 @@ const CATEGORIES = new Set([
   "theory",
   "devops-cloud",
   "ux-design",
+  "general-concepts",
 ]);
 
 const REQUIRED_IDS = [
@@ -83,10 +89,13 @@ function checkTerms(terms) {
     if (slugs.has(t.slug)) fail(`dup slug ${t.slug}`);
     slugs.add(t.slug);
     if (t.field === last) {
-      run++;
-      // Seeded launch trio are all games; exempt only that opening run.
-      const exemptSeedTrio = i === 2 && run === 3 && terms[0]?.slug === "coyote-time";
-      if (run > 2 && !exemptSeedTrio) fail(`>2 consecutive ${t.field} at ${i}`);
+      // Approved general-concept backlog uses repeated field tags; only enforce streaks on CS terms.
+      if (t.category !== "general-concepts") {
+        run++;
+        // Seeded launch trio are all games; exempt only that opening run.
+        const exemptSeedTrio = i === 2 && run === 3 && terms[0]?.slug === "coyote-time";
+        if (run > 2 && !exemptSeedTrio) fail(`>2 consecutive ${t.field} at ${i}`);
+      }
     } else {
       last = t.field;
       run = 1;
@@ -96,11 +105,68 @@ function checkTerms(terms) {
   head.forEach((s, i) => {
     if (terms[i]?.slug !== s) fail(`first three must be ${head.join(", ")}`);
   });
+  checkGeneralConcepts(terms);
   console.log(`terms.json: ${terms.length} entries OK`);
+}
+
+function normalizeTermName(s) {
+  return s
+    .toLowerCase()
+    .replace(/['']/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function checkGeneralConcepts(terms) {
+  const slugsPath = path.join(ROOT, "general-concept-slugs.json");
+  if (!fs.existsSync(slugsPath)) fail("missing general-concept-slugs.json");
+  const approved = loadJson("general-concept-slugs.json");
+  if (!Array.isArray(approved) || approved.length !== 28) {
+    fail("general-concept-slugs.json must list exactly 28 slugs");
+  }
+  const bySlug = new Map(terms.map((t) => [t.slug, t]));
+  const approvedSet = new Set(approved);
+  let generalSchemaOk = true;
+  for (const slug of approved) {
+    const t = bySlug.get(slug);
+    if (!t) {
+      fail(`general concept slug missing from terms.json: ${slug}`);
+      generalSchemaOk = false;
+      continue;
+    }
+    if (t.category !== "general-concepts") {
+      fail(`${slug} must use category general-concepts`);
+      generalSchemaOk = false;
+    }
+  }
+  if (!generalSchemaOk) return;
+  checkGeneralConceptTermPageFiles(approvedSet);
+  for (const t of terms) {
+    if (t.category === "general-concepts" && !approvedSet.has(t.slug)) {
+      fail(`${t.slug} has category general-concepts but is not in general-concept-slugs.json`);
+    }
+  }
+  console.log(`general concepts: ${approved.length} approved slugs OK`);
+}
+
+function checkGeneralConceptTermPageFiles(approvedSet) {
+  const termsDir = path.join(ROOT, "src", "terms");
+  if (!fs.existsSync(termsDir)) return;
+  for (const name of fs.readdirSync(termsDir)) {
+    if (!name.endsWith(".astro")) continue;
+    const slug = name.replace(/\.astro$/, "");
+    if (!approvedSet.has(slug)) continue;
+    const file = path.join(termsDir, name);
+    const src = fs.readFileSync(file, "utf8");
+    const msg = checkGeneralConceptTermPageCta(src, slug);
+    if (msg) fail(msg);
+  }
+  console.log("general concept term pages: agent CTA OK");
 }
 
 function checkManifest(manifest, terms) {
   const termSlugs = new Set(terms.map((t) => t.slug));
+  const approvedGeneral = new Set(loadJson("general-concept-slugs.json"));
   let lastDate = "";
   for (const e of manifest) {
     for (const k of ["slug", "term", "date", "field", "difficulty", "title", "description"]) {
@@ -113,18 +179,22 @@ function checkManifest(manifest, terms) {
     lastDate = e.date;
     const astro = path.join(ROOT, "src", "terms", `${e.slug}.astro`);
     if (!fs.existsSync(astro)) fail(`missing src/terms/${e.slug}.astro`);
-    checkTermAstro(astro, e.slug);
+    checkTermAstro(astro, e.slug, { generalSlugSet: approvedGeneral });
     checkOgPublic(e.slug);
   }
   console.log(`manifest.json: ${manifest.length} published OK`);
 }
 
-function checkTermAstro(file, slug) {
+function checkTermAstro(file, slug, { generalSlugSet } = {}) {
   const html = fs.readFileSync(file, "utf8");
   for (const id of REQUIRED_IDS) {
     if (!html.includes(`id="${id}"`)) fail(`${slug} missing #${id}`);
   }
   if (/\b(cdn\.|googleapis|unpkg|jsdelivr)\b/i.test(html)) fail(`${slug} uses CDN`);
+  if (generalSlugSet?.has(slug)) {
+    const msg = checkGeneralConceptTermPageCta(html, slug);
+    if (msg) fail(msg);
+  }
 }
 
 async function checkOgPublic(slug) {

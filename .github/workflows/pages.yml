@@ -26,6 +26,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm run test:pick-term
       - run: npm run build
       - run: npx playwright install chromium
       - run: npm run capture:og

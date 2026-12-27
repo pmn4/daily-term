@@ -11,6 +11,7 @@
     "check:demos": "node scripts/demo-gate/run.mjs",
     "terms:generate": "node scripts/generate-terms-json.mjs",
     "pick-term": "node scripts/pick-term.mjs",
+    "test:pick-term": "node --test scripts/pick-term.test.mjs scripts/term-cta-check.test.mjs",
     "og": "node scripts/generate-og.mjs",
     "capture:og": "node scripts/capture-og.mjs"
   },

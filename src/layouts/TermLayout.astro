@@ -15,9 +15,11 @@ interface Props {
   themeClass?: string;
   /** Optional override for the copyable agent search prompt */
   agentPrompt?: string;
+  /** Pair with @termData cta=codebase-audit on general-concept pages */
+  codebaseAuditCta?: boolean;
 }
 
-const { entry, prev, next, themeClass = "", agentPrompt } = Astro.props;
+const { entry, prev, next, themeClass = "", agentPrompt, codebaseAuditCta } = Astro.props;
 const canonical = new URL(withBase(`t/${entry.slug}/`), Astro.site).href;
 const shortSha =
   typeof process !== "undefined" && process.env.GITHUB_SHA ? process.env.GITHUB_SHA.slice(0, 7) : "";
@@ -50,7 +52,12 @@ const nextHref = next ? withBase(`t/${next.slug}/`) : null;
   <body class={`dt-term ${themeClass}`} data-dt-slug={entry.slug}>
     <Shell entry={entry} prevHref={prevHref} nextHref={nextHref} slug={entry.slug} />
     <slot />
-    <TermCta entry={entry} canonical={canonical} agentPrompt={agentPrompt} />
+    <TermCta
+      entry={entry}
+      canonical={canonical}
+      agentPrompt={agentPrompt}
+      codebaseAuditCta={codebaseAuditCta}
+    />
     <TermFeedback entry={entry} />
     <ShareAndSeen
       slug={entry.slug}

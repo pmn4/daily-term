@@ -6,28 +6,36 @@ import {
   defaultApplyAgentPrompt,
   X_PROFILE_URL,
 } from "../lib/agentCta";
+import { resolveTermCtaPresentation } from "../../lib/term-cta-presentation.mjs";
 import { isGeneralConceptSlug } from "../lib/termGroups";
 
 interface Props {
   entry: ManifestEntry;
   canonical: string;
   agentPrompt?: string;
+  /** Set true when @termData includes cta=codebase-audit (repo CTA chrome for a general page). */
+  codebaseAuditCta?: boolean;
 }
 
-const { entry, canonical, agentPrompt } = Astro.props;
+const { entry, canonical, agentPrompt, codebaseAuditCta = false } = Astro.props;
 const general = isGeneralConceptSlug(entry.slug);
 const prompt =
   agentPrompt?.trim() ||
   (general ? defaultApplyAgentPrompt(entry.term) : defaultAgentPrompt(entry.term));
 const xIntent = buildXIntentUrl(entry.term, canonical);
-const heading = general ? "Apply it to your work" : "Try it in your repo";
+const presentation = resolveTermCtaPresentation({
+  isGeneralConcept: general,
+  resolvedPrompt: prompt,
+  codebaseAuditOptIn: codebaseAuditCta,
+});
+const heading = presentation === "apply" ? "Apply it to your work" : "Try it in your repo";
 ---
 
 <aside id="dt-cta" class="dt-cta" aria-labelledby="dt-cta-heading">
   <h2 id="dt-cta-heading" class="dt-cta__heading">{heading}</h2>
   <p class="dt-cta__lede">
     {
-      general ? (
+      presentation === "apply" ? (
         <>
           Copy the prompt below into your agent with a real decision, draft, or argument — ask it to apply{" "}
           <strong>{entry.term}</strong> to your situation, not to summarize the page. I'm{" "}

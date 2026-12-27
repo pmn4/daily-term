@@ -23,7 +23,7 @@ Static Astro site deployed to GitHub Pages at base path `/daily-term/`. No serve
 2. **Page** — add `src/terms/<slug>.astro`:
    - Accept `entry`, `prev`, `next` props (copy a seed page).
    - Include `@termData` comment block for hygiene.
-   - **General concepts only:** seed pages ship a codebase-audit `agentPrompt` — **delete that prop** (or replace it with a prompt that applies the concept to the reader's decision, argument, or draft). Do not leave a copied audit prompt; `npm run check` fails if you do. If a repo audit genuinely fits, add `cta=codebase-audit` to `@termData` and keep a tailored audit prompt.
+   - **General concepts only:** seed pages ship a codebase-audit `agentPrompt` — **delete that prop** (or replace it with a prompt that applies the concept to the reader's decision, argument, or draft). Do not leave a copied audit prompt; `npm run check` fails if you do. If a repo audit genuinely fits, add `cta=codebase-audit` to `@termData`, pass `codebaseAuditCta` on `TermLayout`, and keep a tailored audit prompt (heading and lede match the repo-audit CTA).
    - Required section ids: `dt-definition`, `dt-origin`, `dt-example`, `dt-demo`, `dt-why`, `dt-related`.
    - Interactive demo via `client:visible` island; theme inline in `<style>`.
 2b. **Art pack** — build illustrated assets in `public/art/<slug>/` + `art.json` using [`docs/ART.md`](docs/ART.md) (`scripts/art/key-and-export.py`). Wire them into the demo island; **all motion stays in code**. Keep a **fallback** `public/t/<slug>/og.png` at **1200×630** (`node scripts/generate-og.mjs <slug>` from `og-hero`).
@@ -91,7 +91,7 @@ npm run pick-term -- --list-categories   # also print unpublished counts per cat
 | Leaky Abstraction, Second-System Effect, Bikeshedding | Binary Search, Big-O, Microservices, MVC, Load Balancer (textbook definitions) |
 | Idempotency, Eventual Consistency, Bloom Filter | Consistent Hashing (Algorithm) (duplicate of Consistent Hashing) |
 
-**Grow the CS backlog:** on days when the pick is CS/software, continue appending **two** new CS/software terms to the end of `terms.json` when appropriate — only ones that pass all three tests above. Use legacy `field` and a CS `category` from the list (not `general-concepts`). Do not add new general concepts beyond the 28 in `general-concept-slugs.json`. Each new entry needs `slug`, `term`, `field`, `category`, `difficulty`, `hook` and `"published": false`. No duplicate slugs or terms. If you cut a term later, add its slug to `PRUNED_SLUGS` in `scripts/generate-terms-json.mjs`. Don't reorder or edit existing entries; never touch published ones.
+**Grow the CS backlog:** after each daily page (general or CS/software), append **two** new CS/software terms to the end of `terms.json` — only ones that pass all three tests above. Use legacy `field` and a CS `category` from the list (not `general-concepts`). Do not add new general concepts beyond the 28 in `general-concept-slugs.json`. Each new entry needs `slug`, `term`, `field`, `category`, `difficulty`, `hook` and `"published": false`. No duplicate slugs or terms. If you cut a term later, add its slug to `PRUNED_SLUGS` in `scripts/generate-terms-json.mjs`. Don't reorder or edit existing entries; never touch published ones.
 
 ### General-concept pages
 

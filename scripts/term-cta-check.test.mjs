@@ -8,8 +8,37 @@ import {
   checkGeneralConceptTermPageCta,
   isCodebaseAuditPrompt,
 } from "./lib/term-cta-check.mjs";
+import { resolveTermCtaPresentation } from "../lib/term-cta-presentation.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+test("resolveTermCtaPresentation matches prompt for general vs CS", () => {
+  const audit =
+    "Audit this codebase for Psychology: find each with file and line, explain why, fix.";
+  assert.equal(
+    resolveTermCtaPresentation({ isGeneralConcept: false, resolvedPrompt: audit }),
+    "repo"
+  );
+  assert.equal(
+    resolveTermCtaPresentation({ isGeneralConcept: true, resolvedPrompt: audit }),
+    "repo"
+  );
+  assert.equal(
+    resolveTermCtaPresentation({
+      isGeneralConcept: true,
+      resolvedPrompt: "Custom repo review without standard opener",
+      codebaseAuditOptIn: true,
+    }),
+    "repo"
+  );
+  assert.equal(
+    resolveTermCtaPresentation({
+      isGeneralConcept: true,
+      resolvedPrompt: "Apply Psychology to my draft — specific feedback, do not re-explain.",
+    }),
+    "apply"
+  );
+});
 
 test("detects codebase audit prompts", () => {
   assert.ok(isCodebaseAuditPrompt("Audit this codebase for I/O amplification: find each with file and line"));

@@ -126,16 +126,20 @@ function checkGeneralConcepts(terms) {
   }
   const bySlug = new Map(terms.map((t) => [t.slug, t]));
   const approvedSet = new Set(approved);
+  let generalSchemaOk = true;
   for (const slug of approved) {
     const t = bySlug.get(slug);
     if (!t) {
       fail(`general concept slug missing from terms.json: ${slug}`);
+      generalSchemaOk = false;
       continue;
     }
     if (t.category !== "general-concepts") {
       fail(`${slug} must use category general-concepts`);
+      generalSchemaOk = false;
     }
   }
+  if (!generalSchemaOk) return;
   checkGeneralConceptTermPageFiles(approvedSet);
   for (const t of terms) {
     if (t.category === "general-concepts" && !approvedSet.has(t.slug)) {

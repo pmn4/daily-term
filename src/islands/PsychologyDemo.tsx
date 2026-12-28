@@ -137,10 +137,10 @@ function layoutScene(ww: number, hh: number): SceneLayout {
   const hudTop = margin + 2;
   const charFloor = hh * 0.9;
   const charX = ww * 0.34 + margin * 0.5;
-  const targetCharH = hh * (ww < 400 ? 0.54 : 0.58);
+  const targetCharH = hh * (ww < 400 ? 0.5 : 0.54);
   const byHeight = targetCharH / SPRITE_H;
   const byWidth = (hudX - margin - charX) / 118;
-  const charScale = Math.max(0.58, Math.min(byHeight, byWidth, ww < 400 ? 1.08 : 1.18));
+  const charScale = Math.max(0.55, Math.min(byHeight, byWidth, ww < 400 ? 1.02 : 1.12));
 
   return {
     charX,

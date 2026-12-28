@@ -1,0 +1,49 @@
+{
+  "slug": "psychology",
+  "style": "soft gouache home-office, lavender amber, attention and habit",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-desk",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque desk scene; character anchor at chair"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-person.jpg",
+      "key": "magenta",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 14,
+      "split": "components",
+      "minIsland": 80,
+      "scale": 0.78,
+      "set": "person",
+      "prefix": "person-",
+      "poses": ["focused", "distracted", "stressed", "calm", "autopilot", "relieved"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.85,
+      "splitRows": true,
+      "rowGap": 8,
+      "rowIndex": 0,
+      "names": ["fx-alert", "fx-reward", "fx-loop"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.62,
+      "focusY": 0.48
+    }
+  ]
+}

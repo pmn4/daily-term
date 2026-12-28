@@ -5,6 +5,7 @@ import ShareAndSeen from "../components/ShareAndSeen.astro";
 import { published } from "../lib/manifest";
 import terms from "../../terms.json";
 import { withBase } from "../lib/paths";
+import { formatFieldLabel } from "../lib/fieldLabels";
 const bySlug = Object.fromEntries(terms.map((t) => [t.slug, t]));
 const rows = [...published].sort((a, b) => b.date.localeCompare(a.date));
 const canonical = new URL(withBase("archive/"), Astro.site).href;
@@ -106,7 +107,7 @@ const ogImage = new URL(withBase("og/archive.png"), Astro.site).href;
                 <div>
                   <div class="term">{e.term}</div>
                   <div class="meta">
-                    {e.date} · {e.field} · difficulty {e.difficulty}
+                    {e.date} · {formatFieldLabel(e.field)} · difficulty {e.difficulty}
                   </div>
                   <div class="hook">{bySlug[e.slug]?.hook ?? e.description}</div>
                 </div>

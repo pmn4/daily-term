@@ -1,0 +1,140 @@
+{
+  "slug": "psychology",
+  "style": "soft gouache home-office, lavender amber, attention and habit",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 407901,
+  "assets": [
+    {
+      "file": "bg-1-desk.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 104362,
+      "parallax": 0.0,
+      "notes": "opaque desk scene; character anchor at chair"
+    },
+    {
+      "file": "person-focused.webp",
+      "role": "sprite:focused",
+      "width": 202,
+      "height": 276,
+      "bytes": 14876,
+      "anchor": {
+        "x": 58,
+        "y": 269
+      },
+      "set": "person"
+    },
+    {
+      "file": "person-distracted.webp",
+      "role": "sprite:distracted",
+      "width": 202,
+      "height": 276,
+      "bytes": 14026,
+      "anchor": {
+        "x": 58,
+        "y": 269
+      },
+      "set": "person"
+    },
+    {
+      "file": "person-stressed.webp",
+      "role": "sprite:stressed",
+      "width": 202,
+      "height": 276,
+      "bytes": 14866,
+      "anchor": {
+        "x": 58,
+        "y": 269
+      },
+      "set": "person"
+    },
+    {
+      "file": "person-calm.webp",
+      "role": "sprite:calm",
+      "width": 202,
+      "height": 276,
+      "bytes": 13494,
+      "anchor": {
+        "x": 58,
+        "y": 269
+      },
+      "set": "person"
+    },
+    {
+      "file": "person-autopilot.webp",
+      "role": "sprite:autopilot",
+      "width": 202,
+      "height": 276,
+      "bytes": 15130,
+      "anchor": {
+        "x": 58,
+        "y": 269
+      },
+      "set": "person"
+    },
+    {
+      "file": "person-relieved.webp",
+      "role": "sprite:relieved",
+      "width": 202,
+      "height": 276,
+      "bytes": 14820,
+      "anchor": {
+        "x": 58,
+        "y": 269
+      },
+      "set": "person"
+    },
+    {
+      "file": "fx-alert.webp",
+      "role": "fx",
+      "width": 318,
+      "height": 328,
+      "bytes": 22168,
+      "anchor": {
+        "x": 159,
+        "y": 164
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-reward.webp",
+      "role": "fx",
+      "width": 279,
+      "height": 254,
+      "bytes": 20326,
+      "anchor": {
+        "x": 139,
+        "y": 127
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-loop.webp",
+      "role": "fx",
+      "width": 255,
+      "height": 266,
+      "bytes": 29902,
+      "anchor": {
+        "x": 127,
+        "y": 133
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 54922,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 89009
+    }
+  ]
+}

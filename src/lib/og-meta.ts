@@ -96,6 +96,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     titleClass: "ia-title",
   },
+  psychology: {
+    title: "Psychology",
+    sub: "Attention · emotion · habit",
+    accent: "#a78bfa",
+    titleClass: "psy-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

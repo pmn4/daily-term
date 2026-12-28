@@ -26,18 +26,21 @@ function unpublishedPools(terms, manifest) {
   };
 }
 
-test("next group before interleave publishes is general", () => {
+test("next group after first interleave general publish is cs", () => {
   const manifest = load("manifest.json");
-  assert.equal(nextPickGroup(manifest, generalSet), "general");
+  assert.equal(nextPickGroup(manifest, generalSet), "cs");
 });
 
 test("same seed on same day picks the same slug", () => {
-  const terms = load("terms.json");
-  const manifest = load("manifest.json");
+  const terms = JSON.parse(JSON.stringify(load("terms.json")));
+  const manifest = JSON.parse(JSON.stringify(load("manifest.json"))).filter((e) => e.slug !== "psychology");
+  const psych = terms.find((t) => t.slug === "psychology");
+  if (psych) psych.published = false;
   const a = pickTerm({ terms, manifest, generalSlugs, seed: "2026-12-28" });
   const b = pickTerm({ terms, manifest, generalSlugs, seed: "2026-12-28" });
   assert.equal(a.pick.slug, b.pick.slug);
   assert.equal(a.meta.group, "general");
+  assert.equal(a.pick.slug, "psychology");
 });
 
 test("interleaved simulation alternates while both pools have terms", () => {
@@ -85,18 +88,15 @@ test("falls back to CS when general pool is empty", () => {
   for (const t of terms) {
     if (isGeneralConcept(t.slug, generalSet)) t.published = true;
   }
-  const manifest = [
-    ...JSON.parse(JSON.stringify(load("manifest.json"))),
-    ...generalSlugs.map((slug, i) => ({
-      slug,
-      term: slug,
-      date: addDays(INTERLEAVE_START_DATE, i),
-      field: "general-thinking",
-      difficulty: 1,
-      title: slug,
-      description: "x",
-    })),
-  ];
+  const manifest = generalSlugs.map((slug, i) => ({
+    slug,
+    term: slug,
+    date: addDays(INTERLEAVE_START_DATE, i),
+    field: "general-thinking",
+    difficulty: 1,
+    title: slug,
+    description: "x",
+  }));
   const result = pickTerm({ terms, manifest, generalSlugs, seed: "fallback-cs" });
   assert.equal(result.meta.group, "cs");
   assert.equal(result.meta.fellBack, true);

@@ -134,4 +134,10 @@ fan = fan.resize((round(fan.width * fs), round(fan.height * fs)), Image.LANCZOS)
 a = meta("io-amplification")[fan_name]["anchor"]
 c.alpha_composite(fan, (int(880 - a["x"] * fs), int(260 - a["y"] * fs)))
 c.convert("RGB").save(os.path.join(out, "io-amplification-scene.jpg"), quality=85)
+
+# psychology: desk + focused pose
+c = cover(load("psychology", "bg-1-desk.webp"), W, H)
+floor = 580
+put(c, "psychology", "person-focused.webp", 380, floor, 0.42)
+c.convert("RGB").save(os.path.join(out, "psychology-scene.jpg"), quality=85)
 print("ok")

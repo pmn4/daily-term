@@ -9,6 +9,7 @@ interface Props {
 }
 
 import { siteBase, withBase } from "../lib/paths";
+import { formatFieldLabel } from "../lib/fieldLabels";
 
 const { entry, prevHref, nextHref, slug = "" } = Astro.props;
 const base = siteBase();
@@ -24,7 +25,7 @@ const base = siteBase();
         entry ? (
           <>
             <span class="dt-shell__meta-part">{entry.term}</span>
-            <span class="dt-shell__meta-part">{entry.field}</span>
+            <span class="dt-shell__meta-part">{formatFieldLabel(entry.field)}</span>
             <span class="dt-shell__meta-part dt-shell__meta-date-wrap">
               <span class="dt-shell__meta-date">{entry.date}</span>
               <span class="dt-seen-dot" data-dt-seen-dot data-slug={slug} aria-label="Seen on this device" />

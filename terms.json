@@ -1230,7 +1230,7 @@
     "category": "general-concepts",
     "difficulty": 1,
     "hook": "How attention, emotion, and habit shape what people actually do.",
-    "published": false
+    "published": true
   },
   {
     "slug": "human-nature",
@@ -1329,6 +1329,24 @@
     "category": "general-concepts",
     "difficulty": 1,
     "hook": "What can be computed, how fast, with how much memory, and what cannot.",
+    "published": false
+  },
+  {
+    "slug": "lost-wakeup",
+    "term": "Lost Wakeup",
+    "field": "os",
+    "category": "concurrency",
+    "difficulty": 2,
+    "hook": "A signal lands before anyone waits — so the waiter sleeps forever.",
+    "published": false
+  },
+  {
+    "slug": "layout-thrashing",
+    "term": "Layout Thrashing",
+    "field": "web",
+    "category": "web",
+    "difficulty": 2,
+    "hook": "Interleaved DOM reads and writes force the browser to recalc layout over and over.",
     "published": false
   }
 ]

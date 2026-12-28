@@ -1,0 +1,121 @@
+---
+/**
+ * @termData slug=psychology term=Psychology field=general-behavior difficulty=1
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import PsychologyDemo from "../islands/PsychologyDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout entry={entry} prev={prev} next={next} themeClass="theme-psychology">
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">General concept · <span class="kicker-diff">diff 1</span></p>
+        <h1 class="term-hero__title psy-title">Psychology</h1>
+        <p class="lede">
+          We like to think we decide with reasons — but attention, mood, and habit often steer first. Psychology maps
+          those invisible currents so you can design for real humans, not ideal ones.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <PsychologyDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Psychology</strong> is the study of how minds and behavior connect: what we notice, how we feel, what
+          we remember, and what we do on autopilot. It is not just therapy or personality labels — it is the machinery
+          behind attention limits, emotional shortcuts, learning, and habits that show up in every meeting, app, and
+          argument.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Philosophers argued about desire and reason long before labs existed. Wilhelm Wundt opened the first formal
+          psychology laboratory in Leipzig in 1879, treating consciousness as something to measure. Twentieth-century
+          behaviorists stressed learned habits; the cognitive revolution brought memory, attention, and bias back inside
+          the skull; today neuroscience, behavioral economics, and clinical work share the same core question — why
+          people do what they do, including when it contradicts what they said they wanted.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          You vow to sleep early, then scroll in bed anyway. <strong>Attention</strong> was hijacked by variable
+          rewards; <strong>emotion</strong> in a tired body made the feed feel soothing; a <strong>habit loop</strong>
+          (phone buzz → open → tiny hit of relief) ran faster than your bedtime plan. None of that required a lack of
+          intelligence — just human wiring meeting an environment built to pull it. In the demo, switch lenses to watch
+          the same report draft stall or finish under pings, stress, or autopilot grooves.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Products, policies, and pitches all assume a listener who is focused, calm, and consistent. Real people are
+          finite-attention, mood-sensitive, and habit-driven. Knowing that changes how you write error messages, stage
+          hard choices, schedule feedback, and argue: you are not fighting stupidity — you are competing with psychology.
+          The goal is not manipulation for its own sake; it is aligning design with how minds actually work.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "dark-pattern", label: "Dark pattern" },
+            { slug: "jakobs-law", label: "Jakob's Law" },
+            { slug: "goodharts-law", label: "Goodhart's Law" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #c4b5fd;
+    text-shadow: 0 0 18px rgba(167, 139, 250, 0.35);
+  }
+  .psy-title {
+    color: #faf5ff;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(167, 139, 250, 0.22);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #ddd6fe;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e9d5ff;
+  }
+  :global(body.theme-psychology) {
+    --dt-cta-accent: #a78bfa;
+    --dt-cta-accent-dim: rgba(167, 139, 250, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-psychology .term-hero__copy) {
+      padding-right: 0.25rem;
+    }
+  }
+</style>

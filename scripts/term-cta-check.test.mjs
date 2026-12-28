@@ -64,6 +64,7 @@ import TermLayout from "../layouts/TermLayout.astro";
 
 test("npm run check fails on copied psychology page fixture", () => {
   const fixture = path.join(ROOT, "src/terms/psychology.astro");
+  const original = fs.readFileSync(fixture, "utf8");
   const io = fs.readFileSync(path.join(ROOT, "src/terms/io-amplification.astro"), "utf8");
   const body = io.replace(/io-amplification/g, "psychology").replace(/I\/O Amplification/g, "Psychology");
   fs.writeFileSync(fixture, body);
@@ -73,6 +74,7 @@ test("npm run check fails on copied psychology page fixture", () => {
     assert.match(r.stderr + r.stdout, /psychology.*codebase-audit|copied codebase-audit/i);
     assert.doesNotMatch(r.stderr, /TypeError/);
   } finally {
-    fs.unlinkSync(fixture);
+    // Restore the published page — unlinking broke later CI steps that expect this file.
+    fs.writeFileSync(fixture, original);
   }
 });

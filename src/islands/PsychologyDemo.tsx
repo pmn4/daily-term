@@ -8,9 +8,13 @@ import {
   loadArtPack,
   reportStageCharacterMetrics,
   spriteBounds,
+  type ArtAssetMeta,
   type ArtPack,
   type SpriteBounds,
 } from "./art-pack";
+
+/** Idle progress % — must match `resetLensState` and initial `sim`/`useState`. */
+const IDLE_PROGRESS = 15;
 
 const SLUG = "psychology";
 
@@ -77,7 +81,7 @@ export function derivePsychologyStatus(
   const prog = `Progress ${Math.round(progress)}%`;
   const tail = lastEvent ? ` — Last: ${lastEvent}` : "";
   if (lens === "attention") {
-    const shield = focusShield ? "Focus shield on" : "Focus shield off";
+    const shield = focusShield ? "Focus\u00A0shield\u00A0on" : "Focus\u00A0shield\u00A0off";
     const fly = inFlight ? " · 1 in flight" : "";
     return `Attention · ${prog} · Interrupts ${interrupts} · ${shield}${fly}${tail}`;
   }
@@ -159,10 +163,12 @@ export default function PsychologyDemo() {
   const packRef = useRef<ArtPack | null>(null);
   const layoutRef = useRef<SceneLayout | null>(null);
   const boundsRef = useRef<SpriteBounds | null>(null);
+  const workBurstTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const simGenRef = useRef(0);
 
   const [lens, setLens] = useState<PsyLens>("attention");
   const [focusShield, setFocusShield] = useState(false);
-  const [progress, setProgress] = useState(12);
+  const [progress, setProgress] = useState(IDLE_PROGRESS);
   const [stress, setStress] = useState(28);
   const [interrupts, setInterrupts] = useState(0);
   const [habit, setHabit] = useState(1);
@@ -173,7 +179,7 @@ export default function PsychologyDemo() {
   const [artReady, setArtReady] = useState(false);
   const sim = useRef({
     lens: "attention" as PsyLens,
-    progress: 12,
+    progress: IDLE_PROGRESS,
     stress: 28,
     interrupts: 0,
     habit: 1,
@@ -237,10 +243,19 @@ export default function PsychologyDemo() {
 
   const clampProgress = (v: number) => Math.max(0, Math.min(100, v));
 
+  const clearWorkBurstTimer = useCallback(() => {
+    if (workBurstTimerRef.current !== null) {
+      window.clearTimeout(workBurstTimerRef.current);
+      workBurstTimerRef.current = null;
+    }
+  }, []);
+
   const resetLensState = useCallback((next: PsyLens) => {
+    clearWorkBurstTimer();
+    simGenRef.current += 1;
     const s = sim.current;
     s.lens = next;
-    s.progress = 15;
+    s.progress = IDLE_PROGRESS;
     s.stress = next === "emotion" ? 35 : 28;
     s.interrupts = 0;
     s.habit = next === "habit" ? 2 : 0;
@@ -254,7 +269,7 @@ export default function PsychologyDemo() {
     s.rewardPulse = 0;
     syncStatus();
     syncDom();
-  }, [syncDom, syncStatus]);
+  }, [clearWorkBurstTimer, syncDom, syncStatus]);
 
   const paint = useCallback(() => {
     const c = canvasRef.current;
@@ -409,8 +424,9 @@ export default function PsychologyDemo() {
     });
     return () => {
       cancelled = true;
+      clearWorkBurstTimer();
     };
-  }, []);
+  }, [clearWorkBurstTimer]);
 
   useEffect(() => {
     if (artReady) syncStatus();
@@ -482,13 +498,17 @@ export default function PsychologyDemo() {
   const workBurst = useCallback(() => {
     const s = sim.current;
     if (s.inFlight || s.progress >= 100) return;
+    clearWorkBurstTimer();
+    const burstGen = simGenRef.current;
     s.inFlight = true;
     s.alertPulse = 0;
     s.lastEvent = "deep work burst";
     syncStatus();
     syncDom();
-    window.setTimeout(
+    workBurstTimerRef.current = window.setTimeout(
       () => {
+        workBurstTimerRef.current = null;
+        if (burstGen !== simGenRef.current) return;
         s.progress = clampProgress(s.progress + 18);
         s.inFlight = false;
         if (s.progress >= 100) s.lastEvent = "draft finished calm";
@@ -497,7 +517,7 @@ export default function PsychologyDemo() {
       },
       reduced ? 0 : 420
     );
-  }, [reduced, syncDom, syncStatus]);
+  }, [clearWorkBurstTimer, reduced, syncDom, syncStatus]);
 
   const onLens = (next: PsyLens) => resetLensState(next);
 
@@ -599,18 +619,34 @@ export default function PsychologyDemo() {
               </button>
             </div>
           )}
-          {lens === "habit" && cueActive ? (
+          {lens === "habit" && (
             <div className="psy-actions">
-              <button type="button" onClick={() => applyChoice("open")}>
+              <button
+                type="button"
+                className={cueActive ? undefined : "psy-waiting"}
+                aria-disabled={!cueActive || undefined}
+                aria-label={cueActive ? "Open feed" : "Open feed — waiting for habit cue"}
+                onClick={() => {
+                  if (!cueActive) return;
+                  applyChoice("open");
+                }}
+              >
                 Open feed
               </button>
-              <button type="button" onClick={() => applyChoice("resist")}>
+              <button
+                type="button"
+                className={cueActive ? undefined : "psy-waiting"}
+                aria-disabled={!cueActive || undefined}
+                aria-label={cueActive ? "Put phone away" : "Put phone away — waiting for habit cue"}
+                onClick={() => {
+                  if (!cueActive) return;
+                  applyChoice("resist");
+                }}
+              >
                 Put phone away
               </button>
             </div>
-          ) : lens === "habit" ? (
-            <p className="psy-cue-wait">Waiting for habit cue…</p>
-          ) : null}
+          )}
         </div>
         <button type="button" className="psy-reset secondary" onClick={resetAll}>
           Reset
@@ -631,7 +667,7 @@ export default function PsychologyDemo() {
         .psy-reset { flex: 0 0 auto; padding: 0.55rem 0.85rem; border-radius: 10px; border: 1px solid rgba(148,163,184,0.35); color: #cbd5e1; background: rgba(15,23,42,0.88); cursor: pointer; }
         .psy-legend { font-size: 0.82rem; color: #a78bfa; padding: 0 0.2rem 0.35rem; }
         .psy-radio { display: flex; align-items: center; gap: 0.45rem; min-height: 44px; font-size: 0.86rem; cursor: pointer; color: #e9d5ff; }
-        .psy-cue-wait { margin: 0; font-size: 0.86rem; color: #c4b5fd; min-height: 44px; display: flex; align-items: center; }
+        .psy-actions button.psy-waiting { opacity: 0.42; cursor: not-allowed; border-color: rgba(148,163,184,0.28); color: #c4b5fd; pointer-events: none; }
         @media (min-width: 520px) {
           .psy-mode-row { min-height: 3.25rem; }
         }

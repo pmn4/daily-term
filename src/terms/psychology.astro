@@ -115,7 +115,15 @@ const { entry, prev, next } = Astro.props;
   }
   @media (max-width: 559px) {
     :global(body.theme-psychology .term-hero__copy) {
+      order: 1;
       padding-right: 0.25rem;
+    }
+    :global(body.theme-psychology .term-hero__stage) {
+      order: 2;
+    }
+    .lede {
+      font-size: 1rem;
+      line-height: 1.45;
     }
   }
 </style>

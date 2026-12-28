@@ -91,17 +91,29 @@ type SceneLayout = {
   hudTop: number;
 };
 
+const SPRITE_H = 276;
+
+function hudPanelHeight(lens: PsyLens, cueActive: boolean): number {
+  let h = 38;
+  if (lens === "emotion") h += 34;
+  if (lens === "habit") {
+    h += 34;
+    if (cueActive) h += 40;
+  }
+  return h + 8;
+}
+
 function layoutScene(ww: number, hh: number): SceneLayout {
-  const margin = Math.max(8, ww * 0.04);
-  const hudW = Math.min(ww < 400 ? ww * 0.42 : ww * 0.36, 180);
+  const margin = Math.max(10, ww * 0.035);
+  const hudW = Math.min(ww < 400 ? ww * 0.3 : ww * 0.24, 132);
   const hudX = ww - margin - hudW;
-  const hudTop = margin + 4;
-  const charAnchor = 505;
-  const footY = 567;
-  const maxW = hudX - margin * 2;
-  const charScale = Math.max(0.32, Math.min(maxW / charAnchor, (hh * 0.72) / footY, 0.62));
-  const charX = margin + charAnchor * charScale * 0.45;
-  const charFloor = hh - margin;
+  const hudTop = margin + 2;
+  const charFloor = hh * 0.9;
+  const charX = ww * 0.34 + margin * 0.5;
+  const targetCharH = hh * (ww < 400 ? 0.54 : 0.58);
+  const byHeight = targetCharH / SPRITE_H;
+  const byWidth = (hudX - margin - charX) / 118;
+  const charScale = Math.max(0.58, Math.min(byHeight, byWidth, ww < 400 ? 1.08 : 1.18));
 
   return {
     charX,
@@ -132,8 +144,6 @@ export default function PsychologyDemo() {
   const [meltdown, setMeltdown] = useState(false);
   const [lastEvent, setLastEvent] = useState("");
   const [artReady, setArtReady] = useState(false);
-  const [notifPulse, setNotifPulse] = useState(0);
-
   const sim = useRef({
     lens: "attention" as PsyLens,
     progress: 12,
@@ -146,6 +156,8 @@ export default function PsychologyDemo() {
     meltdown: false,
     lastEvent: "",
     tickAcc: 0,
+    alertPulse: 0,
+    rewardPulse: 0,
   });
 
   const syncDom = useCallback(() => {
@@ -211,6 +223,8 @@ export default function PsychologyDemo() {
     s.meltdown = false;
     s.lastEvent = next === "habit" ? "habit cue arrived" : "";
     s.tickAcc = 0;
+    s.alertPulse = 0;
+    s.rewardPulse = 0;
     syncStatus();
     syncDom();
   }, [syncDom, syncStatus]);
@@ -242,10 +256,10 @@ export default function PsychologyDemo() {
       reportStageCharacterMetrics(c, null, ww, hh);
     }
 
-    // HUD panel
     const { hudX, hudW, hudTop } = layout;
-    roundRect(ctx, hudX - 6, hudTop - 4, hudW + 12, Math.max(80, hh - hudTop - 10), 12);
-    ctx.fillStyle = "rgba(15,23,42,0.82)";
+    const panelH = hudPanelHeight(s.lens, s.cueActive);
+    roundRect(ctx, hudX - 5, hudTop - 3, hudW + 10, panelH, 10);
+    ctx.fillStyle = "rgba(15,23,42,0.88)";
     ctx.fill();
     ctx.strokeStyle = "rgba(196,181,253,0.45)";
     ctx.lineWidth = 1.5;
@@ -254,68 +268,92 @@ export default function PsychologyDemo() {
     ctx.fillStyle = "#e9d5ff";
     ctx.font = `700 ${ww < 400 ? 9 : 10}px system-ui,sans-serif`;
     ctx.textAlign = "left";
-    ctx.fillText("Report draft", hudX, hudTop + 14);
+    ctx.fillText("Report draft", hudX, hudTop + 13);
 
-  const barY = hudTop + 22;
-  const barH = 10;
-  ctx.fillStyle = "rgba(51,65,85,0.9)";
-  roundRect(ctx, hudX, barY, hudW, barH, 5);
-  ctx.fill();
-  ctx.fillStyle = "#a78bfa";
-  roundRect(ctx, hudX, barY, hudW * (s.progress / 100), barH, 5);
-  ctx.fill();
+    const barY = hudTop + 20;
+    const barH = 9;
+    ctx.fillStyle = "rgba(51,65,85,0.9)";
+    roundRect(ctx, hudX, barY, hudW, barH, 4);
+    ctx.fill();
+    ctx.fillStyle = "#a78bfa";
+    roundRect(ctx, hudX, barY, hudW * (s.progress / 100), barH, 4);
+    ctx.fill();
 
     if (s.lens === "emotion") {
       ctx.fillStyle = "#fecaca";
-      ctx.fillText(`Stress ${Math.round(s.stress)}%`, hudX, barY + 26);
+      ctx.font = `600 ${ww < 400 ? 8 : 9}px system-ui,sans-serif`;
+      ctx.fillText(`Stress ${Math.round(s.stress)}%`, hudX, barY + 22);
       ctx.fillStyle = "rgba(127,29,29,0.5)";
-      roundRect(ctx, hudX, barY + 32, hudW, barH, 5);
+      roundRect(ctx, hudX, barY + 26, hudW, barH, 4);
       ctx.fill();
       ctx.fillStyle = s.stress >= 85 ? "#f87171" : "#fb923c";
-      roundRect(ctx, hudX, barY + 32, hudW * (s.stress / 100), barH, 5);
+      roundRect(ctx, hudX, barY + 26, hudW * (s.stress / 100), barH, 4);
       ctx.fill();
     }
 
     if (s.lens === "habit") {
       ctx.fillStyle = "#fcd34d";
-      ctx.fillText(`Groove ${s.habit}/6`, hudX, barY + 26);
+      ctx.font = `600 ${ww < 400 ? 8 : 9}px system-ui,sans-serif`;
+      ctx.fillText(`Groove ${s.habit}/6`, hudX, barY + 22);
       for (let i = 0; i < 6; i++) {
-        const dx = hudX + i * (hudW / 6 + 2);
+        const dx = hudX + i * (hudW / 6 + 1.5);
         ctx.fillStyle = i < s.habit ? "rgba(251,191,36,0.9)" : "rgba(71,85,105,0.6)";
-        roundRect(ctx, dx, barY + 32, hudW / 6 - 2, 8, 3);
+        roundRect(ctx, dx, barY + 26, hudW / 6 - 2, 7, 3);
         ctx.fill();
       }
+      if (s.cueActive) {
+        const cueY = barY + 38;
+        roundRect(ctx, hudX, cueY, hudW, 28, 6);
+        ctx.fillStyle = "rgba(251,191,36,0.22)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(251,191,36,0.6)";
+        ctx.stroke();
+        ctx.fillStyle = "#fef3c7";
+        ctx.font = `600 ${ww < 400 ? 7.5 : 8.5}px system-ui,sans-serif`;
+        ctx.fillText("Phone buzz — autopilot?", hudX + 5, cueY + 18);
+      }
     }
 
-    if (s.lens === "attention" && notifPulse > 0) {
+    if (s.lens === "attention" && s.alertPulse > 0.04) {
       const fx = assetByFile(pack, "fx-alert.webp");
       if (fx) {
-        const sc = 0.22 * layout.charScale * 3;
-        const nx = layout.charX + layout.charScale * 200;
-        const ny = layout.charFloor - layout.charScale * 420;
+        const alpha = Math.min(1, s.alertPulse);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const sc = ((hh * 0.16) / fx.img.height) * layout.charScale * 0.55;
+        const nx = layout.charX + layout.charScale * 95;
+        const ny = layout.charFloor - layout.charScale * 340;
         drawSprite(ctx, fx.img, fx.meta, nx, ny, sc);
+        ctx.restore();
       }
     }
 
-    if (s.lens === "habit" && s.cueActive) {
+    if (s.rewardPulse > 0.04) {
+      const fx = assetByFile(pack, "fx-reward.webp");
+      if (fx) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, s.rewardPulse);
+        const sc = ((hh * 0.14) / fx.img.height) * layout.charScale * 0.5;
+        const rx = layout.charX + layout.charScale * 55;
+        const ry = layout.charFloor - layout.charScale * 300;
+        drawSprite(ctx, fx.img, fx.meta, rx, ry, sc);
+        ctx.restore();
+      }
+    }
+
+  if (s.lens === "habit" && s.cueActive) {
       const loop = assetByFile(pack, "fx-loop.webp");
       if (loop) {
-        const sc = 0.18;
-        drawSprite(ctx, loop.img, loop.meta, layout.charX + 40, hudTop + 52, sc);
+        const sc = ((hh * 0.1) / loop.img.height) * 0.85;
+        const lx = hudX + hudW * 0.82;
+        const ly = hudTop + panelH - 12;
+        drawSprite(ctx, loop.img, loop.meta, lx, ly, sc);
       }
-      roundRect(ctx, hudX, hudTop + 50, hudW, 36, 8);
-      ctx.fillStyle = "rgba(251,191,36,0.2)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(251,191,36,0.65)";
-      ctx.stroke();
-      ctx.fillStyle = "#fef3c7";
-      ctx.font = `600 ${ww < 400 ? 8 : 9}px system-ui,sans-serif`;
-      ctx.fillText("Phone buzz — autopilot?", hudX + 6, hudTop + 72);
     }
 
     c.dataset.dtHits = "[]";
     publishCanvas(c);
-  }, [notifPulse, publishCanvas]);
+  }, [publishCanvas]);
 
   useEffect(() => {
     let cancelled = false;
@@ -357,6 +395,8 @@ export default function PsychologyDemo() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const s = sim.current;
+      if (s.alertPulse > 0) s.alertPulse = Math.max(0, s.alertPulse - dt * 2.8);
+      if (s.rewardPulse > 0) s.rewardPulse = Math.max(0, s.rewardPulse - dt * 2.4);
       s.tickAcc += dt;
       if (!s.inFlight && s.progress < 100) {
         if (s.lens === "attention" && s.tickAcc >= 3) {
@@ -365,7 +405,7 @@ export default function PsychologyDemo() {
             s.interrupts += 1;
             s.progress = clampProgress(s.progress - 12);
             s.lastEvent = "notification stole focus";
-            setNotifPulse((p) => p + 1);
+            s.alertPulse = 1;
             syncStatus();
             syncDom();
           }
@@ -396,6 +436,7 @@ export default function PsychologyDemo() {
     const s = sim.current;
     if (s.inFlight || s.progress >= 100) return;
     s.inFlight = true;
+    s.alertPulse = 0;
     s.lastEvent = "deep work burst";
     syncStatus();
     syncDom();
@@ -416,6 +457,7 @@ export default function PsychologyDemo() {
   const toggleShield = () => {
     const s = sim.current;
     s.focusShield = !s.focusShield;
+    s.alertPulse = 0;
     s.lastEvent = s.focusShield ? "focus shield raised" : "shield dropped — pings return";
     syncStatus();
     syncDom();
@@ -431,7 +473,7 @@ export default function PsychologyDemo() {
         if (id === "breathe") {
           s.stress = clampProgress(s.stress - 32);
           s.progress = clampProgress(s.progress + 10);
-          s.lastEvent = "regulated stress — slower progress";
+          s.lastEvent = "regulated stress — calm step (+10% progress)";
           s.meltdown = false;
         } else if (id === "push") {
           s.progress = clampProgress(s.progress + 22);
@@ -453,6 +495,7 @@ export default function PsychologyDemo() {
           s.cueActive = false;
           s.tickAcc = 0;
           s.lastEvent = "quick dopamine hit — groove deepened";
+          s.rewardPulse = 1;
         } else if (id === "resist") {
           s.habit = Math.max(0, s.habit - 1);
           s.progress = clampProgress(s.progress + 14);
@@ -552,7 +595,7 @@ export default function PsychologyDemo() {
         .psy-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(167,139,250,0.45); box-shadow: 0 24px 64px rgba(76,29,149,0.28); background: #120a24; touch-action: manipulation; }
         @media (max-width: 559px) {
           .psy-lenses { padding: 0.45rem 0.6rem; }
-          .psy-radio { font-size: 0.78rem; min-height: 40px; }
+          .psy-radio { font-size: 0.78rem; min-height: 44px; }
           .psy-mode-row { height: 6.35rem; min-height: 6.35rem; align-items: flex-start; padding-top: 0.25rem; }
           .psy-mode-inner { min-height: 4.75rem; align-items: flex-start; }
           .psy-canvas { height: min(54vw, 248px); min-height: 200px; }

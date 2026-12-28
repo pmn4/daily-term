@@ -37,7 +37,7 @@ const CONCURRENCY = Number(process.env.DEMO_GATE_CONCURRENCY ?? "4");
 
 const WIDTHS = [320, 360, 375, 390, 1440];
 const DPRS = [1, 3];
-const BUDGET_MS = 10 * 60 * 1000;
+const BUDGET_MS = 8 * 60 * 1000;
 const CONFIG_TIMEOUT_MS = 90_000;
 const SHIFT_TOLERANCE_PX = 1.5;
 const OVERFLOW_TOLERANCE_PX = 2;

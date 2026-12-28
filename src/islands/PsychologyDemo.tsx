@@ -486,45 +486,44 @@ export default function PsychologyDemo() {
       </fieldset>
 
       <div className="psy-mode-row">
-        {lens === "attention" && (
-          <div className="psy-actions">
-            <label className="dt-toggle">
-              <input type="checkbox" checked={focusShield} onChange={toggleShield} />
-              <span className="dt-toggle-ui" aria-hidden="true" />
-              Focus shield
-            </label>
-            <button type="button" onClick={workBurst}>
-              Work burst
-            </button>
-          </div>
-        )}
-        {lens === "emotion" && (
-          <div className="psy-actions">
-            <button type="button" onClick={() => applyChoice("breathe")}>
-              Pause &amp; breathe
-            </button>
-            <button type="button" onClick={() => applyChoice("push")}>
-              Push through
-            </button>
-          </div>
-        )}
-        {lens === "habit" && cueActive ? (
-          <div className="psy-actions">
-            <button type="button" onClick={() => applyChoice("open")}>
-              Open feed
-            </button>
-            <button type="button" onClick={() => applyChoice("resist")}>
-              Put phone away
-            </button>
-          </div>
-        ) : lens === "habit" ? (
-          <p className="psy-cue-wait">Waiting for habit cue…</p>
-        ) : null}
-      </div>
-
-      <div className="psy-actions">
-        <button type="button" className="secondary" onClick={resetAll}>
-          Reset scene
+        <div className="psy-mode-inner">
+          {lens === "attention" && (
+            <div className="psy-actions">
+              <label className="dt-toggle">
+                <input type="checkbox" checked={focusShield} onChange={toggleShield} />
+                <span className="dt-toggle-ui" aria-hidden="true" />
+                Focus shield
+              </label>
+              <button type="button" onClick={workBurst}>
+                Work burst
+              </button>
+            </div>
+          )}
+          {lens === "emotion" && (
+            <div className="psy-actions">
+              <button type="button" onClick={() => applyChoice("breathe")}>
+                Pause &amp; breathe
+              </button>
+              <button type="button" onClick={() => applyChoice("push")}>
+                Push through
+              </button>
+            </div>
+          )}
+          {lens === "habit" && cueActive ? (
+            <div className="psy-actions">
+              <button type="button" onClick={() => applyChoice("open")}>
+                Open feed
+              </button>
+              <button type="button" onClick={() => applyChoice("resist")}>
+                Put phone away
+              </button>
+            </div>
+          ) : lens === "habit" ? (
+            <p className="psy-cue-wait">Waiting for habit cue…</p>
+          ) : null}
+        </div>
+        <button type="button" className="psy-reset secondary" onClick={resetAll}>
+          Reset
         </button>
       </div>
 
@@ -537,9 +536,11 @@ export default function PsychologyDemo() {
       <style>{`${demoChromeCss}
         .psy { display: flex; flex-direction: column; gap: 0.55rem; --demo-accent: #c4b5fd; }
         .psy-lenses { margin: 0; padding: 0.65rem 0.75rem; border-radius: 14px; background: rgba(24,17,45,0.92); border: 1px solid rgba(196,181,253,0.35); }
+        .psy-mode-row { min-height: 5.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; justify-content: space-between; }
+        .psy-mode-inner { flex: 1 1 12rem; min-width: 0; display: flex; align-items: center; min-height: 44px; }
+        .psy-reset { flex: 0 0 auto; padding: 0.55rem 0.85rem; border-radius: 10px; border: 1px solid rgba(148,163,184,0.35); color: #cbd5e1; background: rgba(15,23,42,0.88); cursor: pointer; }
         .psy-legend { font-size: 0.82rem; color: #a78bfa; padding: 0 0.2rem 0.35rem; }
         .psy-radio { display: flex; align-items: center; gap: 0.45rem; min-height: 44px; font-size: 0.86rem; cursor: pointer; color: #e9d5ff; }
-        .psy-mode-row { min-height: 5.75rem; display: flex; align-items: center; }
         .psy-cue-wait { margin: 0; font-size: 0.86rem; color: #c4b5fd; min-height: 44px; display: flex; align-items: center; }
         @media (min-width: 520px) {
           .psy-mode-row { min-height: 3.25rem; }
@@ -550,8 +551,11 @@ export default function PsychologyDemo() {
         .psy-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #ddd6fe; min-height: 4.35em; max-height: 4.35em; overflow: hidden; }
         .psy-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(167,139,250,0.45); box-shadow: 0 24px 64px rgba(76,29,149,0.28); background: #120a24; touch-action: manipulation; }
         @media (max-width: 559px) {
-          .psy-radio { font-size: 0.8rem; }
-          .psy-canvas { height: min(58vw, 268px); min-height: 220px; }
+          .psy-lenses { padding: 0.45rem 0.6rem; }
+          .psy-radio { font-size: 0.78rem; min-height: 40px; }
+          .psy-mode-row { height: 6.35rem; min-height: 6.35rem; align-items: flex-start; padding-top: 0.25rem; }
+          .psy-mode-inner { min-height: 4.75rem; align-items: flex-start; }
+          .psy-canvas { height: min(54vw, 248px); min-height: 200px; }
         }
       `}</style>
     </div>

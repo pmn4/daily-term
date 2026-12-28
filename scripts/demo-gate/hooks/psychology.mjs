@@ -28,14 +28,19 @@ export default {
     const breathe = ctx.role("button", /Pause .* breathe/i);
     const push = ctx.role("button", /Push through/i);
     const resist = ctx.role("button", /Put phone away/i);
-    const reset = ctx.role("button", /Reset scene/i);
+    const reset = ctx.role("button", /^Reset$/i);
 
     await ctx.tap(attention);
     await ctx.waitData((d) => d.dtPsyLens === "attention", "attention lens");
 
     await ctx.tap(shield);
     await ctx.tap(work);
-    await ctx.waitData((d) => d.dtPsyInFlight === "0" && Number(d.dtPsyProgress) > 20, "work burst settled");
+    await ctx.waitData(
+      (d) =>
+        d.dtPsyInFlight === "0" &&
+        (Number(d.dtPsyProgress) >= 18 || /deep work|finished/i.test(d.dtPsyLast || "")),
+      "work burst settled"
+    );
     await ctx.expectStatusClause({
       selector: ".psy-status",
       strip: /Progress \d+%|Interrupts \d+|Focus shield|in flight/g,

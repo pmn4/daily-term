@@ -508,7 +508,7 @@ export default function PsychologyDemo() {
             </button>
           </div>
         )}
-        {lens === "habit" && cueActive && (
+        {lens === "habit" && cueActive ? (
           <div className="psy-actions">
             <button type="button" onClick={() => applyChoice("open")}>
               Open feed
@@ -517,7 +517,9 @@ export default function PsychologyDemo() {
               Put phone away
             </button>
           </div>
-        )}
+        ) : lens === "habit" ? (
+          <p className="psy-cue-wait">Waiting for habit cue…</p>
+        ) : null}
       </div>
 
       <div className="psy-actions">
@@ -537,7 +539,11 @@ export default function PsychologyDemo() {
         .psy-lenses { margin: 0; padding: 0.65rem 0.75rem; border-radius: 14px; background: rgba(24,17,45,0.92); border: 1px solid rgba(196,181,253,0.35); }
         .psy-legend { font-size: 0.82rem; color: #a78bfa; padding: 0 0.2rem 0.35rem; }
         .psy-radio { display: flex; align-items: center; gap: 0.45rem; min-height: 44px; font-size: 0.86rem; cursor: pointer; color: #e9d5ff; }
-        .psy-mode-row { min-height: 3.25rem; display: flex; align-items: center; }
+        .psy-mode-row { min-height: 5.75rem; display: flex; align-items: center; }
+        .psy-cue-wait { margin: 0; font-size: 0.86rem; color: #c4b5fd; min-height: 44px; display: flex; align-items: center; }
+        @media (min-width: 520px) {
+          .psy-mode-row { min-height: 3.25rem; }
+        }
         .psy-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
         .psy-actions button { padding: 0.55rem 0.85rem; border-radius: 10px; border: 1px solid rgba(196,181,253,0.5); background: rgba(49,46,129,0.88); color: #faf5ff; cursor: pointer; }
         .psy-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; background: rgba(15,23,42,0.88); }

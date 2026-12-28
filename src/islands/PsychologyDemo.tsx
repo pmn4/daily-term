@@ -14,7 +14,34 @@ import {
 
 const SLUG = "psychology";
 
+/** FX pulse 1 → 0 over ~0.9s while still clearing instantly on user actions. */
+const FX_DECAY_PER_S = 1 / 0.9;
+
 export type PsyLens = "attention" | "emotion" | "habit";
+
+function fxScaleFromCanvas(imgHeight: number, canvasH: number, heightFrac: number): number {
+  return (canvasH * heightFrac) / imgHeight;
+}
+
+function clampSpriteAnchor(
+  img: HTMLImageElement,
+  meta: ArtAssetMeta,
+  anchorX: number,
+  anchorY: number,
+  scale: number,
+  bounds: { left: number; top: number; right: number; bottom: number }
+): { x: number; y: number } {
+  let x = anchorX;
+  let y = anchorY;
+  for (let pass = 0; pass < 4; pass++) {
+    const b = spriteBounds(img, meta, x, y, scale);
+    if (b.top < bounds.top) y += bounds.top - b.top;
+    if (b.bottom > bounds.bottom) y -= b.bottom - bounds.bottom;
+    if (b.right > bounds.right) x -= b.right - bounds.right;
+    if (b.left < bounds.left) x += bounds.left - b.left;
+  }
+  return { x, y };
+}
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   const rr = Math.min(r, w / 2, h / 2);
@@ -314,15 +341,23 @@ export default function PsychologyDemo() {
       }
     }
 
+    const stageFxBounds = {
+      left: 8,
+      top: 10,
+      right: hudX - 12,
+      bottom: Math.min(hh - 10, layout.charFloor - layout.charScale * 40),
+    };
+
     if (s.lens === "attention" && s.alertPulse > 0.04) {
       const fx = assetByFile(pack, "fx-alert.webp");
       if (fx) {
         const alpha = Math.min(1, s.alertPulse);
+        const sc = fxScaleFromCanvas(fx.img.height, hh, ww < 400 ? 0.28 : 0.24);
+        const guessX = layout.charX + layout.charScale * 130;
+        const guessY = hh * 0.36;
+        const { x: nx, y: ny } = clampSpriteAnchor(fx.img, fx.meta, guessX, guessY, sc, stageFxBounds);
         ctx.save();
         ctx.globalAlpha = alpha;
-        const sc = ((hh * 0.16) / fx.img.height) * layout.charScale * 0.55;
-        const nx = layout.charX + layout.charScale * 95;
-        const ny = layout.charFloor - layout.charScale * 340;
         drawSprite(ctx, fx.img, fx.meta, nx, ny, sc);
         ctx.restore();
       }
@@ -331,23 +366,33 @@ export default function PsychologyDemo() {
     if (s.rewardPulse > 0.04) {
       const fx = assetByFile(pack, "fx-reward.webp");
       if (fx) {
+        const alpha = Math.min(1, s.rewardPulse);
+        const sc = fxScaleFromCanvas(fx.img.height, hh, ww < 400 ? 0.26 : 0.22);
+        const guessX = layout.charX + layout.charScale * 100;
+        const guessY = hh * 0.44;
+        const { x: rx, y: ry } = clampSpriteAnchor(fx.img, fx.meta, guessX, guessY, sc, stageFxBounds);
         ctx.save();
-        ctx.globalAlpha = Math.min(1, s.rewardPulse);
-        const sc = ((hh * 0.14) / fx.img.height) * layout.charScale * 0.5;
-        const rx = layout.charX + layout.charScale * 55;
-        const ry = layout.charFloor - layout.charScale * 300;
+        ctx.globalAlpha = alpha;
         drawSprite(ctx, fx.img, fx.meta, rx, ry, sc);
         ctx.restore();
       }
     }
 
-  if (s.lens === "habit" && s.cueActive) {
+    if (s.lens === "habit" && s.cueActive) {
       const loop = assetByFile(pack, "fx-loop.webp");
       if (loop) {
-        const sc = ((hh * 0.1) / loop.img.height) * 0.85;
-        const lx = hudX + hudW * 0.82;
-        const ly = hudTop + panelH - 12;
-        drawSprite(ctx, loop.img, loop.meta, lx, ly, sc);
+        const panelPad = 6;
+        const panelInner = {
+          left: hudX + panelPad,
+          top: hudTop + panelPad,
+          right: hudX + hudW - panelPad,
+          bottom: hudTop + panelH - panelPad,
+        };
+        const loopSc = Math.min((hudW * 0.22) / loop.img.width, 26 / loop.img.height);
+        const guessX = panelInner.right - 4;
+        const guessY = panelInner.bottom - 4;
+        const { x: lx, y: ly } = clampSpriteAnchor(loop.img, loop.meta, guessX, guessY, loopSc, panelInner);
+        drawSprite(ctx, loop.img, loop.meta, lx, ly, loopSc);
       }
     }
 
@@ -375,19 +420,21 @@ export default function PsychologyDemo() {
     if (!artReady) return;
     const c = canvasRef.current;
     if (!c) return;
+    const host = c.parentElement;
     const resize = () => {
       const dpr = getCanvasDpr();
-      const rect = c.getBoundingClientRect();
-      const w = Math.max(280, rect.width);
-      const h = Math.max(220, rect.height || w * 0.75);
+      const containerW = host?.clientWidth ?? 0;
+      if (containerW < 4) return;
+      const cssH = c.getBoundingClientRect().height;
+      const h = Math.max(200, cssH > 4 ? cssH : containerW * 0.58);
+      const w = containerW;
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
-      c.style.width = `${w}px`;
-      c.style.height = `${h}px`;
       paint();
     };
     resize();
-    const ro = new ResizeObserver(resize);
+    const ro = new ResizeObserver(() => requestAnimationFrame(resize));
+    if (host) ro.observe(host);
     ro.observe(c);
     let raf = 0;
     let last = performance.now();
@@ -395,8 +442,8 @@ export default function PsychologyDemo() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const s = sim.current;
-      if (s.alertPulse > 0) s.alertPulse = Math.max(0, s.alertPulse - dt * 2.8);
-      if (s.rewardPulse > 0) s.rewardPulse = Math.max(0, s.rewardPulse - dt * 2.4);
+      if (s.alertPulse > 0) s.alertPulse = Math.max(0, s.alertPulse - dt * FX_DECAY_PER_S);
+      if (s.rewardPulse > 0) s.rewardPulse = Math.max(0, s.rewardPulse - dt * FX_DECAY_PER_S);
       s.tickAcc += dt;
       if (!s.inFlight && s.progress < 100) {
         if (s.lens === "attention" && s.tickAcc >= 3) {

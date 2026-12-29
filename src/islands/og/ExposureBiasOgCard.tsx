@@ -1,25 +1,38 @@
 import { useEffect, useRef } from "react";
 import { getCanvasDpr } from "../../lib/canvas-dpr";
 import { assetByFile, drawSprite, loadArtPack, spriteBounds, type ArtPack } from "../art-pack";
-import { finishOgCardCanvas, OG_SCENE_HEIGHT, OG_SCENE_WIDTH, unionOgBounds, type OgSubjectBounds } from "../../lib/og-card";
+import { finishOgCardCanvas, OG_SCENE_HEIGHT, OG_SCENE_WIDTH, type OgSubjectBounds } from "../../lib/og-card";
 
 const SLUG = "exposure-bias";
 
-function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
-  const hero = assetByFile(pack, "og-hero.webp");
-  if (hero) {
-    const scale = Math.max(ww / hero.img.width, hh / hero.img.height);
-    const dw = hero.img.width * scale;
-    const dh = hero.img.height * scale;
-    ctx.drawImage(hero.img, (ww - dw) * 0.52, (hh - dh) / 2, dw, dh);
-    return;
+/** Soft golden cone — drawn in code so CI never flips the keyed spotlight sprite. */
+function drawSpotlightCone(ctx: CanvasRenderingContext2D, tipX: number, tipY: number, floorY: number) {
+  const w = floorY - tipY;
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  const g = ctx.createRadialGradient(tipX, tipY, 6, tipX, floorY, w * 0.95);
+  g.addColorStop(0, "rgba(253,224,71,0.55)");
+  g.addColorStop(0.45, "rgba(251,191,36,0.22)");
+  g.addColorStop(1, "rgba(251,191,36,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(tipX, tipY);
+  ctx.lineTo(tipX - w * 0.38, floorY);
+  ctx.lineTo(tipX + w * 0.38, floorY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRacks(ctx: CanvasRenderingContext2D, ww: number, hh: number) {
+  const baseY = hh * 0.78;
+  for (let i = 0; i < 5; i++) {
+    const x = ww * 0.42 + i * 38;
+    ctx.fillStyle = "rgba(51,65,85,0.85)";
+    ctx.fillRect(x, baseY - 70, 28, 70);
+    ctx.fillStyle = "rgba(167,139,250,0.5)";
+    ctx.fillRect(x + 4, baseY - 62, 20, 10);
   }
-  const bg = assetByFile(pack, "bg-1-lab.webp");
-  if (!bg) return;
-  const scale = Math.max(ww / bg.img.width, hh / bg.img.height) * 1.08;
-  const dw = bg.img.width * scale;
-  const dh = bg.img.height * scale;
-  ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
 }
 
 export default function ExposureBiasOgCard() {
@@ -43,31 +56,40 @@ export default function ExposureBiasOgCard() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      drawBackdrop(ctx, pack, w, h);
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, "#0f172a");
+      g.addColorStop(0.55, "#1e1b4b");
+      g.addColorStop(1, "#312e81");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      drawRacks(ctx, w, h);
+
       const floorY = h * 0.9;
-      const point = assetByFile(pack, "robot-point.webp");
+      const tileX = w * 0.68;
+      const tileY = h * 0.52;
+      drawSpotlightCone(ctx, tileX, h * 0.12, floorY);
+
+      ctx.fillStyle = "rgba(167,139,250,0.45)";
+      ctx.strokeStyle = "rgba(253,224,71,0.85)";
+      ctx.lineWidth = 2;
+      ctx.fillRect(tileX - 36, tileY - 28, 72, 56);
+      ctx.strokeRect(tileX - 36, tileY - 28, 72, 56);
+
+      const robot = assetByFile(pack, "robot-worried.webp") ?? assetByFile(pack, "robot-point.webp");
       let subject: OgSubjectBounds | null = null;
-      if (point) {
-        const scale = (h * 0.44) / point.img.height;
-        const x = w * 0.58;
-        drawSprite(ctx, point.img, point.meta, x, floorY, scale);
-        const b = spriteBounds(point.img, point.meta, x, floorY, scale);
-        subject = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+      if (robot) {
+        const scale = (h * 0.5) / robot.img.height;
+        const x = w * 0.56;
+        drawSprite(ctx, robot.img, robot.meta, x, floorY, scale);
+        const b = spriteBounds(robot.img, robot.meta, x, floorY, scale);
+        subject = { left: b.left, top: b.top, right: Math.min(b.right, w - 4), bottom: b.bottom };
       }
-      const spot = assetByFile(pack, "fx-spotlight.webp");
-      if (spot) {
-        const scale = (h * 0.22) / spot.img.height;
-        const fxX = w * 0.72;
-        const fxY = h * 0.38;
-        drawSprite(ctx, spot.img, spot.meta, fxX, fxY, scale);
-        const fb = spriteBounds(spot.img, spot.meta, fxX, fxY, scale);
-        const fxBox: OgSubjectBounds = { left: fb.left, top: fb.top, right: fb.right, bottom: fb.bottom };
-        subject = subject ? unionOgBounds(subject, fxBox) : fxBox;
-      }
+
       finishOgCardCanvas(c, subject, w, h);
     };
 
-    loadArtPack(SLUG, { includeOg: true })
+    loadArtPack(SLUG, { includeOg: false })
       .then((pack) => {
         if (!cancelled) paint(pack);
       })

@@ -51,6 +51,10 @@ export default {
     await ctx.tapHit("shift");
     await ctx.tapHit("score");
     await ctx.waitData((d) => d.dtEbPhase === "done" && d.dtEbMode === "explore", "explore scored");
+    await ctx.waitData(
+      (d) => Number(d.dtEbReward) > 85 && Number(d.dtEbReward) > 75,
+      "explore reward beats logged bandit"
+    );
     await ctx.expectStatusClause({
       selector: ".eb-status",
       strip: COUNTERS,

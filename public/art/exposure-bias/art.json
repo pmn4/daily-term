@@ -2,7 +2,7 @@
   "slug": "exposure-bias",
   "style": "retro-futuristic ML lab; cel-shaded teal robot, violet cyan glow",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 324728,
+  "totalBytes": 315802,
   "assets": [
     {
       "file": "bg-1-lab.webp",
@@ -16,50 +16,49 @@
     {
       "file": "robot-idle.webp",
       "role": "sprite:idle",
-      "width": 352,
-      "height": 215,
-      "bytes": 11082,
+      "width": 225,
+      "height": 282,
+      "bytes": 15474,
       "anchor": {
-        "x": 209,
-        "y": 209
+        "x": 87,
+        "y": 276
       },
       "set": "robot"
     },
     {
       "file": "robot-point.webp",
       "role": "sprite:point",
-      "width": 352,
-      "height": 215,
-      "bytes": 13176,
+      "width": 225,
+      "height": 282,
+      "bytes": 15804,
       "anchor": {
-        "x": 209,
-        "y": 209
-      },
-      "set": "robot"
-    },
-    {
-      "file": "robot-worried.webp",
-      "role": "sprite:worried",
-      "width": 352,
-      "height": 215,
-      "bytes": 27128,
-      "anchor": {
-        "x": 209,
-        "y": 209
+        "x": 87,
+        "y": 276
       },
       "set": "robot"
     },
     {
       "file": "robot-celebrate.webp",
       "role": "sprite:celebrate",
-      "width": 352,
-      "height": 215,
-      "bytes": 12522,
+      "width": 225,
+      "height": 282,
+      "bytes": 17276,
       "anchor": {
-        "x": 209,
-        "y": 209
+        "x": 87,
+        "y": 276
       },
       "set": "robot"
+    },
+    {
+      "file": "robot-worried.webp",
+      "role": "sprite:worried",
+      "width": 217,
+      "height": 470,
+      "bytes": 30852,
+      "anchor": {
+        "x": 108,
+        "y": 470
+      }
     },
     {
       "file": "fx-spotlight.webp",
@@ -94,30 +93,6 @@
       "anchor": {
         "x": 78,
         "y": 87
-      },
-      "notes": "centre anchor; place on contact point"
-    },
-    {
-      "file": "fx-reward-up.webp",
-      "role": "fx",
-      "width": 147,
-      "height": 173,
-      "bytes": 14222,
-      "anchor": {
-        "x": 73,
-        "y": 86
-      },
-      "notes": "centre anchor; place on contact point"
-    },
-    {
-      "file": "fx-reward-down.webp",
-      "role": "fx",
-      "width": 155,
-      "height": 171,
-      "bytes": 10202,
-      "anchor": {
-        "x": 77,
-        "y": 85
       },
       "notes": "centre anchor; place on contact point"
     },

@@ -1350,19 +1350,19 @@
     "published": false
   },
   {
-    "slug": "label-leakage",
-    "term": "Label Leakage",
+    "slug": "posterior-collapse",
+    "term": "Posterior Collapse",
     "field": "ml",
     "category": "ml-ai",
     "difficulty": 2,
-    "hook": "A feature smuggles the answer into training — offline metrics soar while production faceplants.",
+    "hook": "A latent model ignores its bottleneck and behaves like a plain decoder — diversity vanishes.",
     "published": false
   },
   {
     "slug": "semantic-drift",
     "term": "Semantic Drift",
     "field": "ml",
-    "category": "algorithms-data-structures",
+    "category": "ml-ai",
     "difficulty": 2,
     "hook": "The meaning of logged labels shifts while your model still optimizes yesterday's definition.",
     "published": false

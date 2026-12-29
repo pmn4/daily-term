@@ -25,6 +25,7 @@ export default {
   gated: [".eb-status"],
   async ready(ctx) {
     await ctx.waitData((d) => d.dtEbPhase === "idle", "demo idle", 18_000);
+    await ctx.waitData((d) => d.dtEbLayoutOk === "1", "layout regions separated", 12_000);
   },
   async run(ctx) {
     await ctx.tapHit("tab-logged");

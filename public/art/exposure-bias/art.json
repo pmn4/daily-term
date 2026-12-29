@@ -2,7 +2,7 @@
   "slug": "exposure-bias",
   "style": "retro-futuristic ML lab; cel-shaded teal robot, violet cyan glow",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 315802,
+  "totalBytes": 358346,
   "assets": [
     {
       "file": "bg-1-lab.webp",
@@ -48,6 +48,17 @@
         "y": 276
       },
       "set": "robot"
+    },
+    {
+      "file": "robot-og.webp",
+      "role": "sprite:og-hero",
+      "width": 320,
+      "height": 585,
+      "bytes": 42544,
+      "anchor": {
+        "x": 160,
+        "y": 585
+      }
     },
     {
       "file": "robot-worried.webp",

@@ -76,14 +76,14 @@ export default function ExposureBiasOgCard() {
       ctx.fillRect(tileX - 36, tileY - 28, 72, 56);
       ctx.strokeRect(tileX - 36, tileY - 28, 72, 56);
 
-      const robot = assetByFile(pack, "robot-worried.webp") ?? assetByFile(pack, "robot-point.webp");
+      const robot = assetByFile(pack, "robot-og.webp") ?? assetByFile(pack, "robot-point.webp");
       let subject: OgSubjectBounds | null = null;
       if (robot) {
-        const scale = (h * 0.5) / robot.img.height;
-        const x = w * 0.56;
+        const scale = (h * 0.48) / robot.img.height;
+        const x = w * 0.58;
         drawSprite(ctx, robot.img, robot.meta, x, floorY, scale);
         const b = spriteBounds(robot.img, robot.meta, x, floorY, scale);
-        subject = { left: b.left, top: b.top, right: Math.min(b.right, w - 4), bottom: b.bottom };
+        subject = { left: b.left, top: b.top, right: Math.min(b.right, w - 6), bottom: b.bottom };
       }
 
       finishOgCardCanvas(c, subject, w, h);

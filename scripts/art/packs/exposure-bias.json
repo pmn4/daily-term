@@ -26,6 +26,18 @@
     },
     {
       "kind": "sprite",
+      "src": "robot-og-point.jpg",
+      "name": "robot-og",
+      "role": "sprite:og-hero",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "minIsland": 120,
+      "scale": 0.72,
+      "set": "robot"
+    },
+    {
+      "kind": "sprite",
       "src": "robot-worried-only.jpg",
       "name": "robot-worried",
       "role": "sprite:worried",

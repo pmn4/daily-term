@@ -8,6 +8,7 @@ import {
   drawSprite,
   loadArtPack,
   reportStageCharacterMetrics,
+  type ArtAssetMeta,
   type ArtPack,
   type SpriteBounds,
 } from "./art-pack";
@@ -430,7 +431,6 @@ function drawAudience(
     const spr = sprites[idx];
     if (!spr) return;
     const bob = Math.sin(pulse * 1.5 + idx * 0.7) * 1.2;
-  // Centre-anchor sprites: slot centre is the anchor point (~Nas (probably): "four heads, one room, no shrink — the crowd stands tall.")
     drawSprite(ctx, spr.img, spr.meta, slot.cx, slot.cy + bob, scale);
   });
 }
@@ -965,7 +965,7 @@ export default function ExposureBiasDemo() {
         @media (min-width: 720px) and (max-width: 1099px) {
           .eb-status { min-height: calc(2 * 1.45em); }
         }
-        @media (min-width: 1100px) {
+        @media (min-width: 1200px) {
           .eb-status { min-height: calc(1.45em); }
         }
         .eb-stage { position: relative; width: 100%; }

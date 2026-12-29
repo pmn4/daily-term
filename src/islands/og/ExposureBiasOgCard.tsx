@@ -66,21 +66,21 @@ export default function ExposureBiasOgCard() {
       drawRacks(ctx, w, h);
 
       const floorY = h * 0.9;
-      const tileX = w * 0.68;
-      const tileY = h * 0.52;
-      drawSpotlightCone(ctx, tileX, h * 0.12, floorY);
+      const tileX = w * 0.62;
+      const tileTop = h * 0.5;
+      drawSpotlightCone(ctx, tileX, tileTop - 40, floorY);
 
       ctx.fillStyle = "rgba(167,139,250,0.45)";
       ctx.strokeStyle = "rgba(253,224,71,0.85)";
       ctx.lineWidth = 2;
-      ctx.fillRect(tileX - 36, tileY - 28, 72, 56);
-      ctx.strokeRect(tileX - 36, tileY - 28, 72, 56);
+      ctx.fillRect(tileX - 32, tileTop, 64, 48);
+      ctx.strokeRect(tileX - 32, tileTop, 64, 48);
 
       const robot = assetByFile(pack, "robot-og.webp") ?? assetByFile(pack, "robot-point.webp");
       let subject: OgSubjectBounds | null = null;
       if (robot) {
-        const scale = (h * 0.48) / robot.img.height;
-        const x = w * 0.58;
+        const scale = (h * 0.42) / robot.img.height;
+        const x = w * 0.52;
         drawSprite(ctx, robot.img, robot.meta, x, floorY, scale);
         const b = spriteBounds(robot.img, robot.meta, x, floorY, scale);
         subject = { left: b.left, top: b.top, right: Math.min(b.right, w - 6), bottom: b.bottom };

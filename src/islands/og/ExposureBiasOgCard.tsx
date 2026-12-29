@@ -1,27 +1,9 @@
 import { useEffect, useRef } from "react";
 import { getCanvasDpr } from "../../lib/canvas-dpr";
-import { assetByFile, drawSprite, loadArtPack, spriteBounds, type ArtPack } from "../art-pack";
+import { assetByFile, loadArtPack, type ArtPack } from "../art-pack";
 import { finishOgCardCanvas, OG_SCENE_HEIGHT, OG_SCENE_WIDTH, type OgSubjectBounds } from "../../lib/og-card";
 
 const SLUG = "exposure-bias";
-
-function drawSpotlightCone(ctx: CanvasRenderingContext2D, tipX: number, tipY: number, floorY: number) {
-  const span = floorY - tipY;
-  ctx.save();
-  ctx.globalCompositeOperation = "screen";
-  const g = ctx.createRadialGradient(tipX, tipY, 6, tipX, floorY, span * 0.95);
-  g.addColorStop(0, "rgba(253,224,71,0.5)");
-  g.addColorStop(0.45, "rgba(251,191,36,0.18)");
-  g.addColorStop(1, "rgba(251,191,36,0)");
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(tipX, tipY);
-  ctx.lineTo(tipX - span * 0.38, floorY);
-  ctx.lineTo(tipX + span * 0.38, floorY);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
 
 function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
   const hero = assetByFile(pack, "og-hero.webp");
@@ -62,20 +44,12 @@ export default function ExposureBiasOgCard() {
 
       drawBackdrop(ctx, pack, w, h);
 
-      const floorY = h * 0.9;
-      const tileX = w * 0.72;
-      const tileTop = h * 0.52;
-      drawSpotlightCone(ctx, tileX, tileTop - 36, floorY);
-
-      const robot = assetByFile(pack, "robot-og.webp") ?? assetByFile(pack, "robot-point.webp");
-      let subject: OgSubjectBounds | null = null;
-      if (robot) {
-        const scale = (h * 0.46) / robot.img.height;
-        const x = w * 0.56;
-        drawSprite(ctx, robot.img, robot.meta, x, floorY, scale);
-        const b = spriteBounds(robot.img, robot.meta, x, floorY, scale);
-        subject = { left: b.left, top: b.top, right: Math.min(b.right, w - 8), bottom: b.bottom };
-      }
+      const subject: OgSubjectBounds = {
+        left: w * 0.2,
+        top: h * 0.14,
+        right: w - 12,
+        bottom: h - 12,
+      };
 
       finishOgCardCanvas(c, subject, w, h);
     };

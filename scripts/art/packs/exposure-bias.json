@@ -59,6 +59,35 @@
       "names": ["fx-spotlight", "fx-blindfold", "fx-explore"]
     },
     {
+      "kind": "fx-sheet",
+      "src": "sheet-items.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 28,
+      "minIsland": 80,
+      "scale": 0.9,
+      "names": ["item-a", "item-b", "item-c", "item-d", "item-e", "item-f"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "sheet-audience.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 22,
+      "minIsland": 140,
+      "scale": 0.58,
+      "names": [
+        "audience-ab-1",
+        "audience-ab-2",
+        "audience-ab-3",
+        "audience-ef-1",
+        "audience-ef-2",
+        "audience-ef-3"
+      ]
+    },
+    {
       "kind": "og",
       "src": "og.jpg",
       "name": "og-hero",

@@ -18,8 +18,9 @@ const SLUG = "exposure-bias";
 const CTR_BEFORE_SHIFT = [0.92, 0.88, 0.2, 0.16, 0.13, 0.11];
 const CTR_AFTER_SHIFT = [0.14, 0.12, 0.17, 0.14, 0.93, 0.9];
 const TILE_LABELS = ["A", "B", "C", "D", "E", "F"];
-/** Mini product hues for feed cards (pair with TILE_LABELS). */
-const TILE_SWATCH = ["#a78bfa", "#818cf8", "#38bdf8", "#2dd4bf", "#fbbf24", "#fb923c"];
+const ITEM_FILES = ["item-a", "item-b", "item-c", "item-d", "item-e", "item-f"] as const;
+const AUDIENCE_BEFORE = ["audience-ab-1", "audience-ab-2", "audience-ab-3", "audience-ab-2"] as const;
+const AUDIENCE_AFTER = ["audience-ef-1", "audience-ef-2", "audience-ef-3", "audience-ef-1"] as const;
 const LOGGED_PROMOTE: [number, number] = [0, 1];
 const HUD_H = 26;
 const HUD_BOTTOM_PAD = 8;
@@ -95,7 +96,7 @@ export function deriveEbStatus(
     if (cohortShifted) {
       return `${path} — cohort shifted (${exp} logs stale). Tap Score deploy against the new audience.`;
     }
-    return `${path} — tap Shift: audience now prefers tiles E & F.`;
+    return `${path} — ${exp} tiles in logs. Tap Shift: audience now prefers tiles E & F.`;
   }
   if (phase === "scoring") {
     return `${path} — scoring deploy (${exp} logged) against the new cohort…`;
@@ -134,22 +135,21 @@ type SceneLayout = {
   panelBottom: number;
   panelLeft: number;
   panelW: number;
-  floorY: number;
-  charX: number;
-  robotZoneRight: number;
   stageLeft: number;
   stageW: number;
   audienceZoneLeft: number;
   audienceZoneW: number;
-  shelfY: number;
-  shelfH: number;
-  tileRowY: number;
-  tileW: number;
-  tileH: number;
-  tileGap: number;
+  feedLabelY: number;
+  audienceLabelY: number;
+  cardRowTop: number;
+  cardW: number;
+  cardH: number;
+  cardGap: number;
+  platformY: number;
   hudTop: number;
   audienceX: number;
-  audienceY: number;
+  charX: number;
+  floorY: number;
   trainBtn: HitRect;
   shiftBtn: HitRect;
   scoreBtn: HitRect;
@@ -168,29 +168,27 @@ function layoutScene(w: number, h: number): SceneLayout {
   const panelLeft = margin;
   const panelW = w - margin * 2;
   const narrow = w < 400;
-  const robotBand = panelW * (narrow ? 0.24 : 0.26);
-  const audienceBand = panelW * (narrow ? 0.2 : 0.18);
-  const robotZoneRight = panelLeft + robotBand;
+  const audienceBand = panelW * (narrow ? 0.21 : 0.19);
   const audienceZoneLeft = panelLeft + panelW - audienceBand;
   const audienceZoneW = audienceBand;
-  const stageLeft = robotZoneRight + 6;
-  const stageW = Math.max(80, audienceZoneLeft - stageLeft - 6);
-  const floorY = panelBottom - 10;
-  const charX = panelLeft + robotBand * 0.46;
+  const stageLeft = panelLeft + 4;
+  const stageW = Math.max(96, audienceZoneLeft - stageLeft - 8);
   const btnH = Math.max(44, Math.min(48, h * 0.1));
   const btnGap = 5;
   const btnW = Math.max(58, (panelW - btnGap * 3) / 4);
   const btnRowTop = panelTop + 6;
   const hudTop = panelBottom - HUD_BOTTOM_PAD - HUD_H;
-  const stageInnerH = hudTop - btnRowTop - btnH - 14;
-  const shelfH = Math.max(36, Math.min(52, stageInnerH * 0.28));
-  const tileH = Math.max(32, Math.min(46, stageInnerH * 0.3));
-  const shelfY = btnRowTop + btnH + 10;
-  const tileRowY = shelfY + shelfH + tileH * 0.55 + 10;
-  const audienceY = shelfY + shelfH * 0.42;
+  const stageInnerH = hudTop - btnRowTop - btnH - 12;
+  const feedLabelY = btnRowTop + btnH + 8;
+  const audienceLabelY = feedLabelY;
+  const cardRowTop = feedLabelY + 15;
+  const cardGap = narrow ? 3 : 5;
+  const cardW = Math.max(24, (stageW - cardGap * 5) / 6);
+  const cardH = Math.max(56, Math.min(88, stageInnerH * 0.52));
+  const platformY = cardRowTop + cardH + 10;
+  const floorY = platformY;
   const audienceX = audienceZoneLeft + audienceZoneW * 0.5;
-  const tileGap = narrow ? 4 : 6;
-  const tileW = Math.max(22, (stageW - tileGap * 5) / 6);
+  const charX = stageLeft + cardW * 0.55;
   const trainBtn: HitRect = { id: "train", x: panelLeft, y: btnRowTop, w: btnW, h: btnH };
   const shiftBtn: HitRect = { id: "shift", x: panelLeft + btnW + btnGap, y: btnRowTop, w: btnW, h: btnH };
   const scoreBtn: HitRect = { id: "score", x: panelLeft + (btnW + btnGap) * 2, y: btnRowTop, w: btnW, h: btnH };
@@ -214,22 +212,21 @@ function layoutScene(w: number, h: number): SceneLayout {
     panelBottom,
     panelLeft,
     panelW,
-    floorY,
-    charX,
-    robotZoneRight,
     stageLeft,
     stageW,
     audienceZoneLeft,
     audienceZoneW,
-    shelfY,
-    shelfH,
-    tileRowY,
-    tileW,
-    tileH,
-    tileGap,
+    feedLabelY,
+    audienceLabelY,
+    cardRowTop,
+    cardW,
+    cardH,
+    cardGap,
+    platformY,
     hudTop,
     audienceX,
-    audienceY,
+    charX,
+    floorY,
     trainBtn,
     shiftBtn,
     scoreBtn,
@@ -295,154 +292,57 @@ function drawBtn(
   ctx.fillText(label, rect.x + rect.w / 2, rect.y + rect.h / 2);
 }
 
-function tileX(layout: SceneLayout, index: number): number {
-  const totalW = layout.tileW * 6 + layout.tileGap * 5;
-  const start = layout.stageLeft + (layout.stageW - totalW) / 2 + layout.tileW / 2;
-  return start + index * (layout.tileW + layout.tileGap);
+function cardCenterX(layout: SceneLayout, index: number): number {
+  const totalW = layout.cardW * 6 + layout.cardGap * 5;
+  const start = layout.stageLeft + (layout.stageW - totalW) / 2 + layout.cardW / 2;
+  return start + index * (layout.cardW + layout.cardGap);
 }
 
-function drawCodeSpotlight(ctx: CanvasRenderingContext2D, cx: number, tileTop: number, tileH: number, alpha: number) {
+function drawCodeSpotlight(ctx: CanvasRenderingContext2D, cx: number, cardTop: number, cardH: number, alpha: number) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.globalCompositeOperation = "screen";
-  const tipY = tileTop - tileH * 0.15;
-  const g = ctx.createRadialGradient(cx, tipY, 4, cx, tipY + tileH * 1.2, tileH * 1.4);
+  const tipY = cardTop - cardH * 0.12;
+  const g = ctx.createRadialGradient(cx, tipY, 4, cx, tipY + cardH * 1.15, cardH * 1.35);
   g.addColorStop(0, "rgba(253,224,71,0.7)");
   g.addColorStop(1, "rgba(251,191,36,0)");
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.moveTo(cx, tipY);
-  ctx.lineTo(cx - tileH * 0.55, tipY + tileH * 1.1);
-  ctx.lineTo(cx + tileH * 0.55, tipY + tileH * 1.1);
+  ctx.lineTo(cx - cardH * 0.5, tipY + cardH * 1.05);
+  ctx.lineTo(cx + cardH * 0.5, tipY + cardH * 1.05);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
 }
 
-function drawFeedShelf(
-  ctx: CanvasRenderingContext2D,
-  layout: SceneLayout,
-  pack: ArtPack | null,
-  cohortShifted: boolean,
-  pulse: number
-) {
-  const left = layout.stageLeft;
-  const top = layout.shelfY;
-  const w = layout.stageW;
-  const h = layout.shelfH;
-  const hero = pack ? assetByFile(pack, "og-hero.webp") : null;
-  if (hero) {
-    ctx.save();
-    roundRect(ctx, left, top, w, h, 8);
-    ctx.clip();
-    const scale = Math.max(w / hero.img.width, h / hero.img.height) * 1.15;
-    const dw = hero.img.width * scale;
-    const dh = hero.img.height * scale;
-    ctx.globalAlpha = 0.55;
-    ctx.drawImage(hero.img, left + (w - dw) * 0.35, top + h - dh + 4, dw, dh);
-    ctx.globalAlpha = 1;
-    ctx.restore();
-  }
-  ctx.fillStyle = "rgba(8,15,28,0.72)";
-  roundRect(ctx, left, top, w, h, 8);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(167,139,250,0.35)";
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  const cardW = Math.min(38, (w - 8) / 6 - 4);
-  const cardH = h - 12;
-  const cardGap = (w - cardW * 6) / 7;
-  for (let i = 0; i < 6; i++) {
-    const cx = left + cardGap + i * (cardW + cardGap) + cardW / 2;
-    const cy = top + h / 2 + 2;
-    const hot = cohortShifted && (i === 4 || i === 5);
-    const lift = hot ? Math.sin(pulse * 2 + i) * 2 : 0;
-    ctx.fillStyle = hot ? "rgba(45,212,191,0.35)" : "rgba(30,41,59,0.92)";
-    roundRect(ctx, cx - cardW / 2, cy - cardH / 2 + lift, cardW, cardH, 5);
-    ctx.fill();
-    ctx.strokeStyle = hot ? "rgba(45,212,191,0.85)" : "rgba(100,116,139,0.6)";
-    ctx.stroke();
-    const sw = TILE_SWATCH[i]!;
-    const gx = ctx.createLinearGradient(cx, cy - cardH * 0.35, cx, cy + cardH * 0.2);
-    gx.addColorStop(0, sw);
-    gx.addColorStop(1, "rgba(15,23,42,0.9)");
-    ctx.fillStyle = gx;
-    roundRect(ctx, cx - cardW / 2 + 4, cy - cardH / 2 + 5 + lift, cardW - 8, cardH * 0.55, 4);
-    ctx.fill();
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "bold 11px ui-monospace,monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(TILE_LABELS[i]!, cx, cy + cardH * 0.28 + lift);
-  }
-  ctx.fillStyle = "rgba(226,232,240,0.75)";
+function drawSectionLabels(ctx: CanvasRenderingContext2D, layout: SceneLayout, cohortShifted: boolean) {
+  ctx.fillStyle = "rgba(226,232,240,0.9)";
   ctx.font = "600 11px system-ui,sans-serif";
+  ctx.textBaseline = "top";
   ctx.textAlign = "left";
-  ctx.textBaseline = "top";
-  ctx.fillText("live feed", left + 6, top + 4);
-}
-
-function drawMiniPerson(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  scale: number,
-  shirt: string,
-  lookLeft: boolean,
-  bob: number
-) {
-  const s = scale;
-  const py = y + bob;
-  ctx.fillStyle = "#fcd9b8";
-  ctx.beginPath();
-  ctx.arc(x, py - 10 * s, 5.5 * s, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = shirt;
-  roundRect(ctx, x - 6 * s, py - 4 * s, 12 * s, 14 * s, 3 * s);
-  ctx.fill();
-  ctx.strokeStyle = "#1e293b";
-  ctx.lineWidth = 1.8 * s;
-  ctx.beginPath();
-  const dir = lookLeft ? -1 : 1;
-  ctx.moveTo(x + dir * 4 * s, py);
-  ctx.lineTo(x + dir * 11 * s, py - 3 * s);
-  ctx.stroke();
-}
-
-function drawAudience(ctx: CanvasRenderingContext2D, layout: SceneLayout, cohortShifted: boolean, pulse: number) {
-  const cx = layout.audienceX;
-  const cy = layout.audienceY;
-  const zoneL = layout.audienceZoneLeft + 4;
-  const zoneR = layout.panelLeft + layout.panelW - 4;
-  ctx.fillStyle = "rgba(15,23,42,0.55)";
-  roundRect(ctx, zoneL, layout.shelfY, zoneR - zoneL, layout.shelfH + 10, 8);
-  ctx.fill();
-  ctx.strokeStyle = cohortShifted ? "rgba(45,212,191,0.5)" : "rgba(148,163,184,0.35)";
-  ctx.stroke();
-
-  const rows = cohortShifted ? 2 : 2;
-  const cols = cohortShifted ? 2 : 2;
-  const shirt = cohortShifted ? "#14b8a6" : "#94a3b8";
-  const lookEf = cohortShifted;
-  let idx = 0;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const px = cx + (c - 0.5) * 22;
-      const py = cy - 8 + r * 22;
-      const bob = Math.sin(pulse * 1.6 + idx) * 2.5;
-      drawMiniPerson(ctx, px, py, 0.95, shirt, !lookEf, bob);
-      idx += 1;
-    }
-  }
-  ctx.fillStyle = cohortShifted ? "#99f6e4" : "#cbd5e1";
-  ctx.font = "600 10px system-ui,sans-serif";
+  ctx.fillText("Live feed", layout.stageLeft, layout.feedLabelY);
   ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.fillText(cohortShifted ? "wants E/F" : "likes A/B", cx, layout.shelfY + 5);
+  ctx.fillText(cohortShifted ? "Wants E/F" : "Likes A/B", layout.audienceX, layout.audienceLabelY);
 }
 
-function drawTiles(
+function drawPlatform(ctx: CanvasRenderingContext2D, layout: SceneLayout) {
+  const left = layout.stageLeft - 6;
+  const w = layout.stageW + 10;
+  const y = layout.platformY - 3;
+  const h = layout.hudTop - y - 6;
+  if (h < 8) return;
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, "rgba(30,41,59,0.85)");
+  g.addColorStop(1, "rgba(8,15,28,0.35)");
+  ctx.fillStyle = g;
+  roundRect(ctx, left, y, w, h, 10);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(167,139,250,0.25)";
+  ctx.stroke();
+}
+
+function drawFeedCards(
   ctx: CanvasRenderingContext2D,
   layout: SceneLayout,
   mode: EbMode,
@@ -457,52 +357,110 @@ function drawTiles(
   const blind = pack ? assetByFile(pack, "fx-blindfold.webp") : null;
   const exploreFx = pack ? assetByFile(pack, "fx-explore.webp") : null;
   const promoted = LOGGED_PROMOTE;
+  const letterBarH = Math.max(14, layout.cardH * 0.22);
 
   for (let i = 0; i < 6; i++) {
-    const cx = tileX(layout, i);
-    const cy = layout.tileRowY;
-    const tileTop = cy - layout.tileH / 2;
+    const cx = cardCenterX(layout, i);
+    const cardTop = layout.cardRowTop;
+    const hot = cohortShifted && (i === 4 || i === 5);
+    const lift = hot && phase !== "idle" ? Math.sin(pulse * 2 + i) * 2 : 0;
     const loggedLit = mode === "logged" && (i === promoted[0] || i === promoted[1]);
-    const explored = mode === "explore" && imp[i] > 0;
-    const hasData = imp[i] > 0;
+    const explored = mode === "explore" && imp[i]! > 0;
+    const hasData = imp[i]! > 0;
     const wantsAttention = cohortShifted && (i === 4 || i === 5);
     const stuckPromote = mode === "logged" && loggedLit && cohortShifted;
 
-    ctx.fillStyle = loggedLit || explored ? "rgba(167,139,250,0.4)" : "rgba(15,23,42,0.94)";
-    if (wantsAttention && phase !== "idle") ctx.fillStyle = "rgba(45,212,191,0.35)";
-    if (stuckPromote && phase === "done") ctx.fillStyle = "rgba(248,113,113,0.38)";
-    roundRect(ctx, cx - layout.tileW / 2, tileTop, layout.tileW, layout.tileH, 6);
+    if (mode === "logged" && loggedLit) {
+      drawCodeSpotlight(ctx, cx, cardTop + lift, layout.cardH, 0.32 + 0.22 * (imp[i]! / maxImp));
+    }
+
+    ctx.fillStyle = loggedLit || explored ? "rgba(55,48,163,0.55)" : "rgba(15,23,42,0.96)";
+    if (wantsAttention && phase !== "idle") ctx.fillStyle = "rgba(13,94,88,0.45)";
+    if (stuckPromote && phase === "done") ctx.fillStyle = "rgba(127,29,29,0.5)";
+    roundRect(ctx, cx - layout.cardW / 2, cardTop + lift, layout.cardW, layout.cardH, 7);
     ctx.fill();
-    ctx.strokeStyle = wantsAttention && mode === "logged" ? "rgba(45,212,191,0.9)" : loggedLit ? "rgba(253,224,71,0.75)" : "rgba(51,65,85,0.9)";
-    ctx.lineWidth = wantsAttention ? 2 : 1;
+    ctx.strokeStyle =
+      wantsAttention && mode === "logged"
+        ? "rgba(45,212,191,0.9)"
+        : loggedLit
+          ? "rgba(253,224,71,0.8)"
+          : "rgba(71,85,105,0.85)";
+    ctx.lineWidth = wantsAttention ? 2 : 1.25;
     ctx.setLineDash(wantsAttention && mode === "logged" ? [4, 3] : []);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    if (mode === "logged" && loggedLit) {
-      drawCodeSpotlight(ctx, cx, tileTop, layout.tileH, 0.35 + 0.2 * (imp[i]! / maxImp));
+    const thumb = pack ? assetByFile(pack, `${ITEM_FILES[i]}.webp`) : null;
+    const thumbTop = cardTop + lift + 4;
+    const thumbH = layout.cardH - letterBarH - 7;
+    if (thumb) {
+      const s = Math.min((layout.cardW - 8) / thumb.img.width, thumbH / thumb.img.height);
+      drawSprite(ctx, thumb.img, thumb.meta, cx, thumbTop + thumbH * 0.52, s);
     }
+
     const showBlind =
       mode === "logged" &&
       !hasData &&
       (phase === "shift" || phase === "scoring" || phase === "done" || phase === "training");
     if (showBlind && blind) {
-      const s = (layout.tileH * 0.45) / blind.img.height;
-      drawSprite(ctx, blind.img, blind.meta, cx, cy + layout.tileH * 0.22, s);
+      const blindW = layout.cardW - 6;
+      const s = Math.min(blindW / blind.img.width, thumbH * 0.75 / blind.img.height);
+      drawSprite(ctx, blind.img, blind.meta, cx, thumbTop + thumbH * 0.48, s);
     }
 
-    ctx.fillStyle = loggedLit || explored ? "#faf5ff" : "#94a3b8";
-    ctx.font = "bold 14px ui-monospace,monospace";
+    if (explored && exploreFx) {
+      const s = (layout.cardW * 0.45) / exploreFx.img.width;
+      ctx.save();
+      ctx.globalAlpha = 0.4 + 0.2 * Math.sin(pulse + i);
+      drawSprite(ctx, exploreFx.img, exploreFx.meta, cx + layout.cardW * 0.28, thumbTop + thumbH * 0.2, s);
+      ctx.restore();
+    }
+
+    const barTop = cardTop + lift + layout.cardH - letterBarH;
+    ctx.fillStyle = "rgba(2,6,23,0.92)";
+    roundRect(ctx, cx - layout.cardW / 2 + 1, barTop, layout.cardW - 2, letterBarH - 1, 5);
+    ctx.fill();
+    ctx.fillStyle = loggedLit || explored ? "#f8fafc" : "#cbd5e1";
+    ctx.font = `bold ${layout.cardW < 28 ? 11 : 13}px ui-monospace,monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(TILE_LABELS[i]!, cx, cy);
+    ctx.fillText(TILE_LABELS[i]!, cx, barTop + letterBarH / 2);
+  }
+}
 
-    if (explored && exploreFx) {
-      const s = layout.tileH / exploreFx.img.height;
-      ctx.save();
-      ctx.globalAlpha = 0.35 + 0.2 * Math.sin(pulse + i);
-      drawSprite(ctx, exploreFx.img, exploreFx.meta, cx, tileTop - layout.tileH * 0.12, s * 0.45);
-      ctx.restore();
+function drawAudience(ctx: CanvasRenderingContext2D, layout: SceneLayout, cohortShifted: boolean, pulse: number, pack: ArtPack | null) {
+  const zoneL = layout.audienceZoneLeft + 3;
+  const zoneR = layout.panelLeft + layout.panelW - 3;
+  const boxTop = layout.cardRowTop;
+  const boxH = layout.cardH;
+  const shiftPop = cohortShifted ? 1 + Math.sin(pulse * 3) * 0.04 : 1;
+
+  ctx.fillStyle = "rgba(8,15,28,0.72)";
+  roundRect(ctx, zoneL, boxTop, zoneR - zoneL, boxH, 8);
+  ctx.fill();
+  ctx.strokeStyle = cohortShifted ? "rgba(45,212,191,0.55)" : "rgba(148,163,184,0.4)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const names = cohortShifted ? AUDIENCE_AFTER : AUDIENCE_BEFORE;
+  const cols = 2;
+  const rows = 2;
+  const slotW = (zoneR - zoneL) / cols;
+  const footY = boxTop + boxH - 6;
+  let idx = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const px = zoneL + slotW * (c + 0.5);
+      const file = names[idx]!;
+      const spr = pack ? assetByFile(pack, `${file}.webp`) : null;
+      if (spr) {
+        const bob = Math.sin(pulse * 1.5 + idx * 0.7) * 3;
+        const targetH = boxH * 0.78;
+        let scale = (targetH / spr.img.height) * shiftPop;
+        scale = Math.min(scale, (slotW * 0.92) / spr.img.width);
+        drawSprite(ctx, spr.img, spr.meta, px, footY + bob, scale);
+      }
+      idx += 1;
     }
   }
 }
@@ -714,27 +672,30 @@ export default function ExposureBiasDemo() {
     drawBtn(ctx, layout.resetBtn, "Reset", "#475569", false, focusRef.current === "reset");
 
     const pulse = pulseRef.current;
-    drawFeedShelf(ctx, layout, pack, cohortNow, pulse);
-    drawAudience(ctx, layout, cohortNow, pulse);
-    drawTiles(ctx, layout, modeNow, phaseNow, cohortNow, animImp, pack, pulse);
+    drawSectionLabels(ctx, layout, cohortNow);
+    drawPlatform(ctx, layout);
+    drawFeedCards(ctx, layout, modeNow, phaseNow, cohortNow, animImp, pack, pulse);
+    drawAudience(ctx, layout, cohortNow, pulse, pack);
 
     const pose = robotPose(modeNow, phaseNow, cohortNow);
     const sprite = assetByFile(pack, `robot-${pose}.webp`) ?? assetByFile(pack, "robot-idle.webp");
     let charBounds: SpriteBounds | null = null;
     if (sprite) {
       const bob = reduced ? 0 : Math.sin(pulse * 2) * 4;
-      const tall = w > 800;
-      let scale = (h * (tall ? 0.32 : 0.3)) / sprite.img.height;
-      const minScale = (h * 0.26) / sprite.img.height;
-      const maxRight = layout.robotZoneRight - 4;
-      const minTop = layout.panelTop + 22;
-      for (let i = 0; i < 10; i++) {
-        const b = spriteBounds(sprite.img, sprite.meta, layout.charX, layout.floorY + bob, scale);
-        if (b.right <= maxRight && b.top >= minTop && b.bottom <= layout.floorY + 4) break;
-        scale = Math.max(minScale, scale * 0.9);
+      const footY = layout.floorY;
+      let scale = (h * 0.34) / sprite.img.height;
+      const minScale = (h * 0.3) / sprite.img.height;
+      let charX = layout.stageLeft + layout.cardW * 0.45;
+      const maxRight = cardCenterX(layout, 1) + layout.cardW * 0.35;
+      const minTop = layout.panelTop + 18;
+      for (let i = 0; i < 12; i++) {
+        const b = spriteBounds(sprite.img, sprite.meta, charX, footY + bob, scale);
+        if (b.right <= maxRight && b.top >= minTop && b.bottom <= footY + 6 && scale >= minScale) break;
+        if (scale > minScale) scale *= 0.94;
+        else charX -= 3;
       }
-      drawSprite(ctx, sprite.img, sprite.meta, layout.charX, layout.floorY + bob, scale);
-      charBounds = spriteBounds(sprite.img, sprite.meta, layout.charX, layout.floorY + bob, scale);
+      drawSprite(ctx, sprite.img, sprite.meta, charX, footY + bob, scale);
+      charBounds = spriteBounds(sprite.img, sprite.meta, charX, footY + bob, scale);
     }
     reportStageCharacterMetrics(c, charBounds, w, h);
 
@@ -752,12 +713,12 @@ export default function ExposureBiasDemo() {
     c.dataset.dtEbStatus = statusNow;
     c.dataset.dtHits = JSON.stringify(layout.hits);
     c.dataset.dtEbHudTop = String(layout.hudTop);
-    c.dataset.dtEbTileRow = String(layout.tileRowY);
+    c.dataset.dtEbTileRow = String(layout.cardRowTop);
   }, [animImp, artReady, mode, phase, cohortShifted, round, reduced]);
 
   useEffect(() => {
     let cancelled = false;
-    loadArtPack(SLUG, { includeOg: true })
+    loadArtPack(SLUG)
       .then((pack) => {
         if (cancelled) return;
         packRef.current = pack;

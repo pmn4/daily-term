@@ -8,15 +8,17 @@ import {
   drawSprite,
   loadArtPack,
   reportStageCharacterMetrics,
-  spriteBounds,
+  type ArtAssetMeta,
   type ArtPack,
   type SpriteBounds,
 } from "./art-pack";
 import {
   assertLayoutNonOverlap,
+  audienceLayout,
   cardCenterX,
   layoutScene,
-  maxRobotInkHeight,
+  robotScaleForMinVisible,
+  ROBOT_INK_HEIGHT_PX,
 } from "../lib/exposure-bias-layout.mjs";
 
 type SceneLayout = ReturnType<typeof layoutScene>;
@@ -37,6 +39,37 @@ export type EbMode = "logged" | "explore";
 export type EbPhase = "idle" | "training" | "shift" | "scoring" | "done";
 
 type HitRect = { id: string; x: number; y: number; w: number; h: number };
+
+type InkBoxMeta = ArtAssetMeta & { inkBox?: { left: number; top: number; right: number; bottom: number } };
+
+/** Screen-space visible ink (alpha-trim), not full sprite bitmap. */
+function spriteVisibleBounds(
+  img: HTMLImageElement,
+  meta: ArtAssetMeta,
+  anchorX: number,
+  anchorY: number,
+  scale: number
+): SpriteBounds {
+  const ext = meta as InkBoxMeta;
+  const ink = ext.inkBox ?? { left: 0, top: 0, right: img.width, bottom: img.height };
+  const ax = meta.anchor?.x ?? img.width / 2;
+  const ay = meta.anchor?.y ?? img.height;
+  const s = scale;
+  return {
+    left: anchorX - ax * s + ink.left * s,
+    top: anchorY - ay * s + ink.top * s,
+    right: anchorX - ax * s + ink.right * s,
+    bottom: anchorY - ay * s + ink.bottom * s,
+  };
+}
+
+function visibleInkHeightPx(meta: ArtAssetMeta, img: HTMLImageElement): number {
+  const ext = meta as InkBoxMeta;
+  const ink = ext.inkBox ?? { top: 0, bottom: img.height };
+  return ink.bottom - ink.top;
+}
+
+const POSE_INK_PX: Record<string, number> = ROBOT_INK_HEIGHT_PX;
 
 function avgCtr(indices: number[], afterShift: boolean): number {
   if (indices.length === 0) return 0;
@@ -104,7 +137,7 @@ export function deriveEbStatus(
     if (cohortShifted) {
       return `${path} — cohort shifted (${exp} logs stale). Tap Score deploy against the new audience.`;
     }
-    return `${path} — ${exp} tiles in logs. Tap Shift: audience now prefers tiles E & F.`;
+    return `${path} — ${exp} tiles in logs. Tap Shift to change the audience's preference to tiles E & F.`;
   }
   if (phase === "scoring") {
     return `${path} — scoring deploy (${exp} logged) against the new cohort…`;
@@ -132,13 +165,18 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function drawTabs(ctx: CanvasRenderingContext2D, mode: EbMode, layout: SceneLayout, compact: boolean) {
+function drawTabs(ctx: CanvasRenderingContext2D, mode: EbMode, layout: SceneLayout) {
   const modes: EbMode[] = ["logged", "explore"];
-  const labels: Record<EbMode, string[]> = {
-    logged: compact ? ["Logged", "bandit"] : ["Logged", "bandit"],
-    explore: compact ? ["Explore", "+ log"] : ["Explore", "+ log"],
+  const singleLine: Record<EbMode, string> = {
+    logged: "Logged bandit",
+    explore: "Explore + log",
+  };
+  const twoLine: Record<EbMode, [string, string]> = {
+    logged: ["Logged", "bandit"],
+    explore: ["Explore", "+ log"],
   };
   const fontPx = 13;
+  const pad = 14;
   modes.forEach((m, i) => {
     const x = layout.margin + i * (layout.tabW + 6);
     const active = mode === m;
@@ -154,10 +192,15 @@ function drawTabs(ctx: CanvasRenderingContext2D, mode: EbMode, layout: SceneLayo
     ctx.font = `700 ${fontPx}px system-ui,sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const lines = labels[m];
     const midY = layout.tabY + layout.tabH / 2;
-    ctx.fillText(lines[0], x + layout.tabW / 2, midY - fontPx * 0.52);
-    ctx.fillText(lines[1], x + layout.tabW / 2, midY + fontPx * 0.58);
+    const oneLine = singleLine[m];
+    if (ctx.measureText(oneLine).width <= layout.tabW - pad) {
+      ctx.fillText(oneLine, x + layout.tabW / 2, midY);
+    } else {
+      const lines = twoLine[m];
+      ctx.fillText(lines[0], x + layout.tabW / 2, midY - fontPx * 0.52);
+      ctx.fillText(lines[1], x + layout.tabW / 2, midY + fontPx * 0.58);
+    }
   });
 }
 
@@ -190,11 +233,18 @@ function drawBtn(
   ctx.fillText(label, rect.x + rect.w / 2, rect.y + rect.h / 2);
 }
 
-function drawCodeSpotlight(ctx: CanvasRenderingContext2D, cx: number, cardTop: number, cardH: number, alpha: number) {
+function drawCodeSpotlight(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cardTop: number,
+  cardH: number,
+  alpha: number,
+  minTipY: number
+) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.globalCompositeOperation = "screen";
-  const tipY = cardTop - cardH * 0.12;
+  const tipY = Math.max(cardTop - cardH * 0.12, minTipY);
   const g = ctx.createRadialGradient(cx, tipY, 4, cx, tipY + cardH * 1.15, cardH * 1.35);
   g.addColorStop(0, "rgba(253,224,71,0.7)");
   g.addColorStop(1, "rgba(251,191,36,0)");
@@ -208,15 +258,42 @@ function drawCodeSpotlight(ctx: CanvasRenderingContext2D, cx: number, cardTop: n
   ctx.restore();
 }
 
-function drawSectionLabels(ctx: CanvasRenderingContext2D, layout: SceneLayout, cohortShifted: boolean) {
-  ctx.fillStyle = "rgba(226,232,240,0.9)";
+function drawSectionLabelBacking(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  text: string,
+  align: CanvasTextAlign
+) {
   ctx.font = "600 11px system-ui,sans-serif";
   ctx.textBaseline = "top";
-  ctx.textAlign = "left";
-  const feedLabelX = layout.robotBelow ? layout.stageLeft : layout.stageLeft;
-  ctx.fillText("Live feed", feedLabelX, layout.feedLabelY);
-  ctx.textAlign = "center";
-  ctx.fillText(cohortShifted ? "Wants E/F" : "Likes A/B", layout.audienceX, layout.audienceLabelY);
+  ctx.textAlign = align;
+  const m = ctx.measureText(text);
+  const padX = 4;
+  const padY = 2;
+  const top = y - padY;
+  const h = 11 + padY * 2;
+  let left = x - padX;
+  if (align === "center") left = x - m.width / 2 - padX;
+  else if (align === "right") left = x - m.width - padX;
+  const w = m.width + padX * 2;
+  ctx.fillStyle = "rgba(6,10,20,0.78)";
+  roundRect(ctx, left, top, w, h, 4);
+  ctx.fill();
+  ctx.fillStyle = "rgba(226,232,240,0.95)";
+  ctx.fillText(text, x, y);
+}
+
+function drawSectionLabels(ctx: CanvasRenderingContext2D, layout: SceneLayout, cohortShifted: boolean) {
+  const feedLabelX = layout.stageLeft;
+  drawSectionLabelBacking(ctx, feedLabelX, layout.feedLabelY, "Live feed", "left");
+  drawSectionLabelBacking(
+    ctx,
+    layout.audienceX,
+    layout.audienceLabelY,
+    cohortShifted ? "Wants E/F" : "Likes A/B",
+    "center"
+  );
 }
 
 function drawFeedCards(
@@ -235,6 +312,7 @@ function drawFeedCards(
   const exploreFx = pack ? assetByFile(pack, "fx-explore.webp") : null;
   const promoted = LOGGED_PROMOTE;
   const letterBarH = Math.max(14, layout.cardH * 0.22);
+  const spotlightFloorY = layout.feedLabelY + 13 + 3;
 
   for (let i = 0; i < 6; i++) {
     const cx = cardCenterX(layout, i);
@@ -248,7 +326,14 @@ function drawFeedCards(
     const stuckPromote = mode === "logged" && loggedLit && cohortShifted;
 
     if (mode === "logged" && loggedLit) {
-      drawCodeSpotlight(ctx, cx, cardTop + lift, layout.cardH, 0.32 + 0.22 * (imp[i]! / maxImp));
+      drawCodeSpotlight(
+        ctx,
+        cx,
+        cardTop + lift,
+        layout.cardH,
+        0.32 + 0.22 * (imp[i]! / maxImp),
+        spotlightFloorY
+      );
     }
 
     ctx.fillStyle = loggedLit || explored ? "rgba(55,48,163,0.55)" : "rgba(15,23,42,0.96)";
@@ -305,50 +390,49 @@ function drawFeedCards(
   }
 }
 
-function drawAudience(ctx: CanvasRenderingContext2D, layout: SceneLayout, cohortShifted: boolean, pulse: number, pack: ArtPack | null) {
-  const pad = 5;
-  const zoneL = layout.audienceZoneLeft + pad;
-  const zoneR = layout.panelLeft + layout.panelW - pad;
-  const boxW = zoneR - zoneL;
-  const boxTop = layout.cardRowTop;
-  const boxH = layout.cardH;
+function drawAudience(
+  ctx: CanvasRenderingContext2D,
+  layout: SceneLayout,
+  cohortShifted: boolean,
+  pulse: number,
+  pack: ArtPack | null,
+  w: number,
+  h: number
+) {
+  const aud = audienceLayout(layout, w, h);
   const shiftPop = cohortShifted ? 1 + Math.sin(pulse * 3) * 0.04 : 1;
+  const names = cohortShifted ? AUDIENCE_AFTER : AUDIENCE_BEFORE;
 
   ctx.strokeStyle = cohortShifted ? "rgba(45,212,191,0.55)" : "rgba(148,163,184,0.45)";
   ctx.lineWidth = 1.25;
-  roundRect(ctx, zoneL, boxTop, boxW, boxH, 7);
+  roundRect(ctx, aud.zoneL, aud.boxTop, aud.boxW, aud.boxH, 7);
   ctx.stroke();
 
-  const names = cohortShifted ? AUDIENCE_AFTER : AUDIENCE_BEFORE;
-  const cols = 2;
-  const rows = 2;
-  const slotW = boxW / cols;
-  const innerTop = boxTop + pad;
-  const innerH = boxH - pad * 2;
-  const footY = boxTop + boxH - pad - 3;
-  let idx = 0;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const px = zoneL + slotW * (c + 0.5);
-      const slotLeft = zoneL + slotW * c + 2;
-      const slotRight = zoneL + slotW * (c + 1) - 2;
-      const file = names[idx]!;
-      const spr = pack ? assetByFile(pack, `${file}.webp`) : null;
-      if (spr) {
-        const bob = Math.sin(pulse * 1.5 + idx * 0.7) * 1.2;
-        const maxH = innerH * 0.88;
-        const maxW = (slotRight - slotLeft) * 0.95;
-        let scale = Math.min(maxH / spr.img.height, maxW / spr.img.width) * shiftPop;
-        for (let g = 0; g < 8; g++) {
-          const b = spriteBounds(spr.img, spr.meta, px, footY + bob, scale);
-          if (b.top >= innerTop && b.bottom <= boxTop + boxH - pad && b.left >= slotLeft && b.right <= slotRight) break;
-          scale *= 0.88;
-        }
-        drawSprite(ctx, spr.img, spr.meta, px, footY + bob, scale);
-      }
-      idx += 1;
-    }
+  const sprites = aud.slots.map((slot, idx) => {
+    const file = names[idx]!;
+    return pack ? assetByFile(pack, `${file}.webp`) : null;
+  });
+  let uniformScale = Infinity;
+  let minInkScale = 0;
+  for (const spr of sprites) {
+    if (!spr) continue;
+    const inkPx = visibleInkHeightPx(spr.meta, spr.img);
+    minInkScale = Math.max(minInkScale, aud.minInkH / inkPx);
+    const fitScale = Math.min(
+      (aud.slotW * 0.92) / spr.img.width,
+      (aud.slotH * 0.92) / spr.img.height
+    );
+    uniformScale = Math.min(uniformScale, fitScale);
   }
+  if (!Number.isFinite(uniformScale)) uniformScale = minInkScale;
+  const scale = Math.max(minInkScale, uniformScale) * shiftPop;
+
+  aud.slots.forEach((slot, idx) => {
+    const spr = sprites[idx];
+    if (!spr) return;
+    const bob = Math.sin(pulse * 1.5 + idx * 0.7) * 1.2;
+    drawSprite(ctx, spr.img, spr.meta, slot.cx, slot.cy + bob, scale);
+  });
 }
 
 function drawHud(ctx: CanvasRenderingContext2D, layout: SceneLayout, exposed: number, reward: number) {
@@ -529,7 +613,6 @@ export default function ExposureBiasDemo() {
 
     const layout = layoutScene(w, h);
     hitsRef.current = layout.hits;
-    const compact = w < 360;
     const modeNow = modeRef.current;
     const phaseNow = phaseRef.current;
     const cohortNow = cohortRef.current;
@@ -556,7 +639,7 @@ export default function ExposureBiasDemo() {
     roundRect(ctx, layout.panelLeft, layout.panelTop, layout.panelW, layout.panelH, 14);
     ctx.fill();
 
-    drawTabs(ctx, modeNow, layout, compact);
+    drawTabs(ctx, modeNow, layout);
     const trainDisabled = phaseNow !== "idle";
     const shiftDisabled = phaseNow !== "shift" || cohortNow;
     const scoreDisabled = phaseNow !== "shift" || !cohortNow;
@@ -566,9 +649,9 @@ export default function ExposureBiasDemo() {
     drawBtn(ctx, layout.resetBtn, "Reset", "#475569", false, focusRef.current === "reset");
 
     const pulse = pulseRef.current;
-    drawSectionLabels(ctx, layout, cohortNow);
     drawFeedCards(ctx, layout, modeNow, phaseNow, cohortNow, animImp, pack, pulse);
-    drawAudience(ctx, layout, cohortNow, pulse, pack);
+    drawAudience(ctx, layout, cohortNow, pulse, pack, w, h);
+    drawSectionLabels(ctx, layout, cohortNow);
 
     const pose = robotPose(modeNow, phaseNow, cohortNow);
     const sprite = assetByFile(pack, `robot-${pose}.webp`) ?? assetByFile(pack, "robot-idle.webp");
@@ -576,13 +659,9 @@ export default function ExposureBiasDemo() {
     if (sprite) {
       const bob = reduced ? 0 : Math.sin(pulse * 2) * 4;
       const footY = layout.floorY;
-      const bandH = maxRobotInkHeight(layout);
-      const minScale = layout.robotBelow
-        ? bandH / sprite.img.height
-        : (h * 0.3) / sprite.img.height;
-      let scale = (h * (layout.robotBelow ? 0.32 : 0.34)) / sprite.img.height;
-      if (layout.robotBelow) scale = Math.min(scale, bandH / sprite.img.height);
-      else scale = Math.max(minScale, scale);
+      const inkPx = POSE_INK_PX[pose] ?? visibleInkHeightPx(sprite.meta, sprite.img);
+      let scale = robotScaleForMinVisible(layout, h, inkPx);
+      const minScale = (h * 0.28) / inkPx;
       const charX = layout.charX;
       const dockW = layout.robotBelow ? Math.min(layout.stageW * 0.42, w * 0.38) : 0;
       const maxRight = layout.robotBelow ? layout.stageLeft + dockW : layout.stageLeft - 4;
@@ -594,17 +673,18 @@ export default function ExposureBiasDemo() {
       });
       const labelBottom = layout.feedLabelY + 12;
       for (let i = 0; i < 16; i++) {
-        const b = spriteBounds(sprite.img, sprite.meta, charX, footY + bob, scale);
+        const b = spriteVisibleBounds(sprite.img, sprite.meta, charX, footY + bob, scale);
         const hitsLabel = b.top < labelBottom && b.right > layout.stageLeft;
         const hitsCard = cardRects.some((c) => b.right > c.l && b.left < c.r && b.bottom > c.t && b.top < c.b);
         const fitsX = b.right <= maxRight && b.left >= minLeft;
         const fitsY = b.top >= minTop && b.bottom <= footY + 8;
         if (fitsX && fitsY && !hitsCard && !hitsLabel) break;
-        scale *= 0.93;
-        if (scale < 0.02) break;
+        const next = scale * 0.93;
+        if (next < minScale) break;
+        scale = next;
       }
       drawSprite(ctx, sprite.img, sprite.meta, charX, footY + bob, scale);
-      charBounds = spriteBounds(sprite.img, sprite.meta, charX, footY + bob, scale);
+      charBounds = spriteVisibleBounds(sprite.img, sprite.meta, charX, footY + bob, scale);
     }
     reportStageCharacterMetrics(c, charBounds, w, h);
 
@@ -720,6 +800,37 @@ export default function ExposureBiasDemo() {
     [applyShift, hitTest, reset, scoreDeploy, selectMode, trainRound]
   );
 
+  const onModeTabKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLButtonElement>, which: EbMode) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectMode(which);
+        return;
+      }
+      if (e.key === "ArrowRight" && which === "logged") {
+        e.preventDefault();
+        exploreTabRef.current?.focus();
+        selectMode("explore");
+      }
+      if (e.key === "ArrowLeft" && which === "explore") {
+        e.preventDefault();
+        loggedTabRef.current?.focus();
+        selectMode("logged");
+      }
+      if (e.key === "Home") {
+        e.preventDefault();
+        loggedTabRef.current?.focus();
+        selectMode("logged");
+      }
+      if (e.key === "End") {
+        e.preventDefault();
+        exploreTabRef.current?.focus();
+        selectMode("explore");
+      }
+    },
+    [selectMode]
+  );
+
   const hitStyle = (rect: HitRect) =>
     ({
       left: `${rect.x}px`,
@@ -731,7 +842,7 @@ export default function ExposureBiasDemo() {
   return (
     <div className="dt-demo-root eb">
       <p className="eb-status" ref={statusElRef} aria-live="polite" />
-      <div className="eb-stage">
+      <div className="eb-stage" id="eb-demo-panel" role="tabpanel" aria-labelledby={mode === "logged" ? "eb-tab-logged" : "eb-tab-explore"}>
         <canvas
           ref={canvasRef}
           className="eb-canvas"
@@ -748,39 +859,101 @@ export default function ExposureBiasDemo() {
             <div className="eb-tablist" role="tablist" aria-label="Training policy">
               <button
                 type="button"
+                id="eb-tab-logged"
                 ref={loggedTabRef}
                 role="tab"
                 className="eb-hit"
                 style={hitStyle(controlOverlay.logged)}
                 aria-selected={mode === "logged"}
+                aria-controls="eb-demo-panel"
                 tabIndex={mode === "logged" ? 0 : -1}
+                onFocus={() => {
+                  focusRef.current = "tab-logged";
+                }}
+                onBlur={() => {
+                  if (focusRef.current === "tab-logged") focusRef.current = null;
+                }}
                 onClick={() => selectMode("logged")}
+                onKeyDown={(e) => onModeTabKeyDown(e, "logged")}
               >
                 <span className="eb-sr">Logged bandit only</span>
               </button>
               <button
                 type="button"
+                id="eb-tab-explore"
                 ref={exploreTabRef}
                 role="tab"
                 className="eb-hit"
                 style={hitStyle(controlOverlay.explore)}
                 aria-selected={mode === "explore"}
+                aria-controls="eb-demo-panel"
                 tabIndex={mode === "explore" ? 0 : -1}
+                onFocus={() => {
+                  focusRef.current = "tab-explore";
+                }}
+                onBlur={() => {
+                  if (focusRef.current === "tab-explore") focusRef.current = null;
+                }}
                 onClick={() => selectMode("explore")}
+                onKeyDown={(e) => onModeTabKeyDown(e, "explore")}
               >
                 <span className="eb-sr">Explore and log counterfactuals</span>
               </button>
             </div>
-            <button type="button" className="eb-hit" style={hitStyle(controlOverlay.train)} onClick={() => trainRound()}>
+            <button
+              type="button"
+              className="eb-hit"
+              style={hitStyle(controlOverlay.train)}
+              onFocus={() => {
+                focusRef.current = "train";
+              }}
+              onBlur={() => {
+                if (focusRef.current === "train") focusRef.current = null;
+              }}
+              onClick={() => trainRound()}
+            >
               <span className="eb-sr">Train round</span>
             </button>
-            <button type="button" className="eb-hit" style={hitStyle(controlOverlay.shift)} onClick={() => applyShift()}>
+            <button
+              type="button"
+              className="eb-hit"
+              style={hitStyle(controlOverlay.shift)}
+              onFocus={() => {
+                focusRef.current = "shift";
+              }}
+              onBlur={() => {
+                if (focusRef.current === "shift") focusRef.current = null;
+              }}
+              onClick={() => applyShift()}
+            >
               <span className="eb-sr">Cohort shift</span>
             </button>
-            <button type="button" className="eb-hit" style={hitStyle(controlOverlay.score)} onClick={() => scoreDeploy()}>
+            <button
+              type="button"
+              className="eb-hit"
+              style={hitStyle(controlOverlay.score)}
+              onFocus={() => {
+                focusRef.current = "score";
+              }}
+              onBlur={() => {
+                if (focusRef.current === "score") focusRef.current = null;
+              }}
+              onClick={() => scoreDeploy()}
+            >
               <span className="eb-sr">Score deploy</span>
             </button>
-            <button type="button" className="eb-hit" style={hitStyle(controlOverlay.reset)} onClick={() => reset()}>
+            <button
+              type="button"
+              className="eb-hit"
+              style={hitStyle(controlOverlay.reset)}
+              onFocus={() => {
+                focusRef.current = "reset";
+              }}
+              onBlur={() => {
+                if (focusRef.current === "reset") focusRef.current = null;
+              }}
+              onClick={() => reset()}
+            >
               <span className="eb-sr">Reset</span>
             </button>
           </div>
@@ -789,6 +962,12 @@ export default function ExposureBiasDemo() {
       <style>{demoChromeCss}{`
         .eb { display: flex; flex-direction: column; gap: 0.5rem; --demo-accent: #a78bfa; }
         .eb-status { margin: 0; order: -1; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(3 * 1.45em); }
+        @media (min-width: 720px) and (max-width: 1099px) {
+          .eb-status { min-height: calc(2 * 1.45em); }
+        }
+        @media (min-width: 1200px) {
+          .eb-status { min-height: calc(1.45em); }
+        }
         .eb-stage { position: relative; width: 100%; }
         .eb-canvas { display: block; width: 100%; max-width: 100%; height: min(52vw, 420px); min-height: 300px; border-radius: 18px; border: 2px solid rgba(167,139,250,0.42); box-shadow: 0 24px 64px rgba(76,29,149,0.22); background: #060d14; touch-action: manipulation; cursor: pointer; box-sizing: border-box; }
         .eb-controls { position: absolute; inset: 0; pointer-events: none; }
@@ -798,7 +977,7 @@ export default function ExposureBiasDemo() {
         .eb-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         @media (max-width: 559px) {
           .eb-status { font-size: 0.8rem; }
-          .eb-canvas { height: min(78vw, 380px); min-height: 320px; }
+          .eb-canvas { height: min(96vw, 440px); min-height: 400px; }
         }
       `}</style>
     </div>

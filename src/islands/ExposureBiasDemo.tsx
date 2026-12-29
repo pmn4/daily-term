@@ -8,15 +8,16 @@ import {
   drawSprite,
   loadArtPack,
   reportStageCharacterMetrics,
-  spriteBounds,
   type ArtPack,
   type SpriteBounds,
 } from "./art-pack";
 import {
   assertLayoutNonOverlap,
+  audienceLayout,
   cardCenterX,
   layoutScene,
-  maxRobotInkHeight,
+  robotScaleForMinVisible,
+  ROBOT_INK_HEIGHT_PX,
 } from "../lib/exposure-bias-layout.mjs";
 
 type SceneLayout = ReturnType<typeof layoutScene>;
@@ -37,6 +38,37 @@ export type EbMode = "logged" | "explore";
 export type EbPhase = "idle" | "training" | "shift" | "scoring" | "done";
 
 type HitRect = { id: string; x: number; y: number; w: number; h: number };
+
+type InkBoxMeta = ArtAssetMeta & { inkBox?: { left: number; top: number; right: number; bottom: number } };
+
+/** Screen-space visible ink (alpha-trim), not full sprite bitmap. */
+function spriteVisibleBounds(
+  img: HTMLImageElement,
+  meta: ArtAssetMeta,
+  anchorX: number,
+  anchorY: number,
+  scale: number
+): SpriteBounds {
+  const ext = meta as InkBoxMeta;
+  const ink = ext.inkBox ?? { left: 0, top: 0, right: img.width, bottom: img.height };
+  const ax = meta.anchor?.x ?? img.width / 2;
+  const ay = meta.anchor?.y ?? img.height;
+  const s = scale;
+  return {
+    left: anchorX - ax * s + ink.left * s,
+    top: anchorY - ay * s + ink.top * s,
+    right: anchorX - ax * s + ink.right * s,
+    bottom: anchorY - ay * s + ink.bottom * s,
+  };
+}
+
+function visibleInkHeightPx(meta: ArtAssetMeta, img: HTMLImageElement): number {
+  const ext = meta as InkBoxMeta;
+  const ink = ext.inkBox ?? { top: 0, bottom: img.height };
+  return ink.bottom - ink.top;
+}
+
+const POSE_INK_PX: Record<string, number> = ROBOT_INK_HEIGHT_PX;
 
 function avgCtr(indices: number[], afterShift: boolean): number {
   if (indices.length === 0) return 0;
@@ -363,54 +395,44 @@ function drawAudience(
   cohortShifted: boolean,
   pulse: number,
   pack: ArtPack | null,
+  w: number,
   h: number
 ) {
-  const pad = 5;
-  const zoneL = layout.audienceZoneLeft + pad;
-  const zoneR = layout.panelLeft + layout.panelW - pad;
-  const boxW = zoneR - zoneL;
-  const boxTop = layout.cardRowTop;
-  const boxH = Math.max(layout.cardH, h * 0.32);
+  const aud = audienceLayout(layout, w, h);
   const shiftPop = cohortShifted ? 1 + Math.sin(pulse * 3) * 0.04 : 1;
+  const names = cohortShifted ? AUDIENCE_AFTER : AUDIENCE_BEFORE;
 
   ctx.strokeStyle = cohortShifted ? "rgba(45,212,191,0.55)" : "rgba(148,163,184,0.45)";
   ctx.lineWidth = 1.25;
-  roundRect(ctx, zoneL, boxTop, boxW, boxH, 7);
+  roundRect(ctx, aud.zoneL, aud.boxTop, aud.boxW, aud.boxH, 7);
   ctx.stroke();
 
-  const names = cohortShifted ? AUDIENCE_AFTER : AUDIENCE_BEFORE;
-  const cols = 2;
-  const rows = 2;
-  const slotW = boxW / cols;
-  const innerTop = boxTop + pad;
-  const innerH = boxH - pad * 2;
-  const rowSpan = innerH / rows;
-  const targetInkH = Math.min(h * 0.15, rowSpan * 0.9);
-  let idx = 0;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const px = zoneL + slotW * (c + 0.5);
-      const slotLeft = zoneL + slotW * c + 2;
-      const slotRight = zoneL + slotW * (c + 1) - 2;
-      const rowFoot = boxTop + pad + rowSpan * (r + 0.92);
-      const footY = rowFoot;
-      const file = names[idx]!;
-      const spr = pack ? assetByFile(pack, `${file}.webp`) : null;
-      if (spr) {
-        const bob = Math.sin(pulse * 1.5 + idx * 0.7) * 1.2;
-        const maxH = targetInkH;
-        const maxW = (slotRight - slotLeft) * 0.95;
-        let scale = Math.min(maxH / spr.img.height, maxW / spr.img.width) * shiftPop;
-        for (let g = 0; g < 8; g++) {
-          const b = spriteBounds(spr.img, spr.meta, px, footY + bob, scale);
-          if (b.top >= innerTop && b.bottom <= boxTop + boxH - pad && b.left >= slotLeft && b.right <= slotRight) break;
-          scale *= 0.88;
-        }
-        drawSprite(ctx, spr.img, spr.meta, px, footY + bob, scale);
-      }
-      idx += 1;
-    }
+  const sprites = aud.slots.map((slot, idx) => {
+    const file = names[idx]!;
+    return pack ? assetByFile(pack, `${file}.webp`) : null;
+  });
+  let uniformScale = Infinity;
+  let minInkScale = 0;
+  for (const spr of sprites) {
+    if (!spr) continue;
+    const inkPx = visibleInkHeightPx(spr.meta, spr.img);
+    minInkScale = Math.max(minInkScale, aud.minInkH / inkPx);
+    const fitScale = Math.min(
+      (aud.slotW * 0.92) / spr.img.width,
+      (aud.slotH * 0.92) / spr.img.height
+    );
+    uniformScale = Math.min(uniformScale, fitScale);
   }
+  if (!Number.isFinite(uniformScale)) uniformScale = minInkScale;
+  const scale = Math.max(minInkScale, uniformScale) * shiftPop;
+
+  aud.slots.forEach((slot, idx) => {
+    const spr = sprites[idx];
+    if (!spr) return;
+    const bob = Math.sin(pulse * 1.5 + idx * 0.7) * 1.2;
+  // Centre-anchor sprites: slot centre is the anchor point (~Nas (probably): "four heads, one room, no shrink — the crowd stands tall.")
+    drawSprite(ctx, spr.img, spr.meta, slot.cx, slot.cy + bob, scale);
+  });
 }
 
 function drawHud(ctx: CanvasRenderingContext2D, layout: SceneLayout, exposed: number, reward: number) {
@@ -628,7 +650,7 @@ export default function ExposureBiasDemo() {
 
     const pulse = pulseRef.current;
     drawFeedCards(ctx, layout, modeNow, phaseNow, cohortNow, animImp, pack, pulse);
-    drawAudience(ctx, layout, cohortNow, pulse, pack, h);
+    drawAudience(ctx, layout, cohortNow, pulse, pack, w, h);
     drawSectionLabels(ctx, layout, cohortNow);
 
     const pose = robotPose(modeNow, phaseNow, cohortNow);
@@ -637,13 +659,9 @@ export default function ExposureBiasDemo() {
     if (sprite) {
       const bob = reduced ? 0 : Math.sin(pulse * 2) * 4;
       const footY = layout.floorY;
-      const bandH = maxRobotInkHeight(layout);
-      const minScale = (h * 0.28) / sprite.img.height;
-      let scale = (h * (layout.robotBelow ? 0.32 : 0.34)) / sprite.img.height;
-      scale = Math.max(minScale, scale);
-      if (layout.robotBelow) scale = Math.min(scale, bandH / sprite.img.height);
-      else scale = Math.min(scale, bandH / sprite.img.height);
-      scale = Math.max(minScale, scale);
+      const inkPx = POSE_INK_PX[pose] ?? visibleInkHeightPx(sprite.meta, sprite.img);
+      let scale = robotScaleForMinVisible(layout, h, inkPx);
+      const minScale = (h * 0.28) / inkPx;
       const charX = layout.charX;
       const dockW = layout.robotBelow ? Math.min(layout.stageW * 0.42, w * 0.38) : 0;
       const maxRight = layout.robotBelow ? layout.stageLeft + dockW : layout.stageLeft - 4;
@@ -655,7 +673,7 @@ export default function ExposureBiasDemo() {
       });
       const labelBottom = layout.feedLabelY + 12;
       for (let i = 0; i < 16; i++) {
-        const b = spriteBounds(sprite.img, sprite.meta, charX, footY + bob, scale);
+        const b = spriteVisibleBounds(sprite.img, sprite.meta, charX, footY + bob, scale);
         const hitsLabel = b.top < labelBottom && b.right > layout.stageLeft;
         const hitsCard = cardRects.some((c) => b.right > c.l && b.left < c.r && b.bottom > c.t && b.top < c.b);
         const fitsX = b.right <= maxRight && b.left >= minLeft;
@@ -666,7 +684,7 @@ export default function ExposureBiasDemo() {
         scale = next;
       }
       drawSprite(ctx, sprite.img, sprite.meta, charX, footY + bob, scale);
-      charBounds = spriteBounds(sprite.img, sprite.meta, charX, footY + bob, scale);
+      charBounds = spriteVisibleBounds(sprite.img, sprite.meta, charX, footY + bob, scale);
     }
     reportStageCharacterMetrics(c, charBounds, w, h);
 
@@ -944,7 +962,10 @@ export default function ExposureBiasDemo() {
       <style>{demoChromeCss}{`
         .eb { display: flex; flex-direction: column; gap: 0.5rem; --demo-accent: #a78bfa; }
         .eb-status { margin: 0; order: -1; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(3 * 1.45em); }
-        @media (min-width: 720px) {
+        @media (min-width: 720px) and (max-width: 1099px) {
+          .eb-status { min-height: calc(2 * 1.45em); }
+        }
+        @media (min-width: 1100px) {
           .eb-status { min-height: calc(1.45em); }
         }
         .eb-stage { position: relative; width: 100%; }

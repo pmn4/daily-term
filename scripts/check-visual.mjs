@@ -311,6 +311,14 @@ async function primeDemo(page, slug) {
         parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
       { timeout: CANVAS_TIMEOUT_MS }
     );
+  } else if (slug === "exposure-bias") {
+    await waitForDemoCanvas(page);
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#dt-demo canvas")?.dataset.dtEbPhase === "idle" &&
+        parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
   }
 }
 

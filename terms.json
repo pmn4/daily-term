@@ -969,7 +969,7 @@
     "category": "ml-ai",
     "difficulty": 2,
     "hook": "Training only on actions the model already took makes it blind to paths it never tried.",
-    "published": false
+    "published": true
   },
   {
     "slug": "survivorship-bias",
@@ -1347,6 +1347,24 @@
     "category": "web",
     "difficulty": 2,
     "hook": "Interleaved DOM reads and writes force the browser to recalc layout over and over.",
+    "published": false
+  },
+  {
+    "slug": "posterior-collapse",
+    "term": "Posterior Collapse",
+    "field": "ml",
+    "category": "ml-ai",
+    "difficulty": 2,
+    "hook": "A latent model ignores its bottleneck and behaves like a plain decoder — diversity vanishes.",
+    "published": false
+  },
+  {
+    "slug": "semantic-drift",
+    "term": "Semantic Drift",
+    "field": "ml",
+    "category": "ml-ai",
+    "difficulty": 2,
+    "hook": "The meaning of logged labels shifts while your model still optimizes yesterday's definition.",
     "published": false
   }
 ]

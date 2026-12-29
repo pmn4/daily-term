@@ -1,0 +1,120 @@
+---
+/**
+ * @termData slug=exposure-bias term="Exposure Bias" field=ml difficulty=2
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import ExposureBiasDemo from "../islands/ExposureBiasDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-exposure-bias"
+  agentPrompt="Audit this codebase for exposure bias in learned rankers, bandits, and sequential models: find training pipelines that only fit feedback on items the system already showed (clicks, accepts, completions) with no counterfactual or exploration log for arms that lost the auction. List each path with file and line, what never gets labeled, and a concrete fix (exploration budget, IPS/DR correction, offline logs, shadow traffic, or randomized holdouts)."
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">ML · ranking · <span class="kicker-diff">diff 2</span></p>
+        <h1 class="term-hero__title eb-title">Exposure<br />Bias</h1>
+        <p class="lede">
+          You train on the world your model already made — clicks on what you showed, not on what you never tried.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <ExposureBiasDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Exposure bias</strong> is the mismatch between what your learner optimizes and what you need at deploy time:
+          logs contain rewards only for actions the system actually took (or ranked highly), so alternatives that were never
+          shown stay unlabeled. The model never sees counterfactual outcomes for paths it did not explore.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          The term grew out of sequence modeling and reinforcement learning: <em>teacher forcing</em> trains on human
+          actions, while the deployed policy samples its own — Ranzato et al. and later RL-for-NLP work called the gap
+          exposure bias. The same structure appears in ads, feeds, and search whenever learning is purely on-click.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          A home-feed ranker retrains nightly on yesterday’s clicks. Items on page three never get clicks not because
+          they are bad, but because the ranker buried them. Retraining on those logs reinforces the old ordering — a
+          self-fulfilling loop until traffic rotates or you inject exploration.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Every product surface that learns from engagement shares the trap: bandits, LLM RLHF on model outputs,
+          rerankers fine-tuned on served lists. Fixes are operational — epsilon-greedy slots, uniform random holdouts,
+          propensity logging, off-policy estimators — not “more epochs” on the same biased CSV.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "goodharts-law", label: "Goodhart's Law" },
+            { slug: "simpsons-paradox", label: "Simpson's Paradox" },
+            { slug: "survivorship-bias", label: "Survivorship bias" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #c4b5fd;
+    text-shadow: 0 0 18px rgba(167, 139, 250, 0.35);
+  }
+  .eb-title {
+    color: #f5f3ff;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(167, 139, 250, 0.22);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-exposure-bias) {
+    --dt-cta-accent: #a78bfa;
+    --dt-cta-accent-dim: rgba(167, 139, 250, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-exposure-bias .term-hero__copy) {
+      order: 1;
+    }
+  }
+</style>

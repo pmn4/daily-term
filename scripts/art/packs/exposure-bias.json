@@ -1,0 +1,98 @@
+{
+  "slug": "exposure-bias",
+  "style": "retro-futuristic ML lab; cel-shaded teal robot, violet cyan glow",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-lab",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.95,
+      "notes": "opaque lab interior; floor near y=0.88"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-robot.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 22,
+      "minIsland": 120,
+      "scale": 0.72,
+      "set": "robot",
+      "prefix": "robot-",
+      "poses": ["idle", "point", "celebrate"]
+    },
+    {
+      "kind": "sprite",
+      "src": "robot-og-point.jpg",
+      "name": "robot-og",
+      "role": "sprite:og-hero",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "minIsland": 120,
+      "scale": 0.72,
+      "set": "robot"
+    },
+    {
+      "kind": "sprite",
+      "src": "robot-worried-only.jpg",
+      "name": "robot-worried",
+      "role": "sprite:worried",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "minIsland": 120,
+      "scale": 0.72,
+      "set": "robot"
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.82,
+      "names": ["fx-spotlight", "fx-blindfold", "fx-explore"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "sheet-items.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 28,
+      "minIsland": 80,
+      "scale": 0.9,
+      "names": ["item-a", "item-b", "item-c", "item-d", "item-e", "item-f"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "sheet-audience.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 22,
+      "minIsland": 140,
+      "scale": 0.58,
+      "names": [
+        "audience-ab-1",
+        "audience-ab-2",
+        "audience-ab-3",
+        "audience-ef-1",
+        "audience-ef-2",
+        "audience-ef-3"
+      ]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.62,
+      "focusY": 0.5
+    }
+  ]
+}

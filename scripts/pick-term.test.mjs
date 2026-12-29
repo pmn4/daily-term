@@ -27,13 +27,15 @@ function unpublishedPools(terms, manifest) {
 }
 
 test("next group after first interleave general publish is cs", () => {
-  const manifest = load("manifest.json");
+  const manifest = load("manifest.json").filter((e) => e.slug !== "exposure-bias");
   assert.equal(nextPickGroup(manifest, generalSet), "cs");
 });
 
 test("same seed on same day picks the same slug", () => {
   const terms = JSON.parse(JSON.stringify(load("terms.json")));
-  const manifest = JSON.parse(JSON.stringify(load("manifest.json"))).filter((e) => e.slug !== "psychology");
+  const manifest = JSON.parse(JSON.stringify(load("manifest.json"))).filter(
+    (e) => e.slug !== "psychology" && e.slug !== "exposure-bias"
+  );
   const psych = terms.find((t) => t.slug === "psychology");
   if (psych) psych.published = false;
   const a = pickTerm({ terms, manifest, generalSlugs, seed: "2026-12-28" });

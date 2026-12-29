@@ -1,0 +1,270 @@
+{
+  "slug": "exposure-bias",
+  "style": "retro-futuristic ML lab; cel-shaded teal robot, violet cyan glow",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 445072,
+  "assets": [
+    {
+      "file": "bg-1-lab.webp",
+      "role": "bg-layer-1",
+      "width": 1216,
+      "height": 684,
+      "bytes": 105330,
+      "parallax": 0.0,
+      "notes": "opaque lab interior; floor near y=0.88"
+    },
+    {
+      "file": "robot-idle.webp",
+      "role": "sprite:idle",
+      "width": 225,
+      "height": 282,
+      "bytes": 15474,
+      "anchor": {
+        "x": 87,
+        "y": 276
+      },
+      "set": "robot"
+    },
+    {
+      "file": "robot-point.webp",
+      "role": "sprite:point",
+      "width": 225,
+      "height": 282,
+      "bytes": 15804,
+      "anchor": {
+        "x": 87,
+        "y": 276
+      },
+      "set": "robot"
+    },
+    {
+      "file": "robot-celebrate.webp",
+      "role": "sprite:celebrate",
+      "width": 225,
+      "height": 282,
+      "bytes": 17276,
+      "anchor": {
+        "x": 87,
+        "y": 276
+      },
+      "set": "robot"
+    },
+    {
+      "file": "robot-og.webp",
+      "role": "sprite:og-hero",
+      "width": 320,
+      "height": 585,
+      "bytes": 42544,
+      "anchor": {
+        "x": 160,
+        "y": 585
+      }
+    },
+    {
+      "file": "robot-worried.webp",
+      "role": "sprite:worried",
+      "width": 217,
+      "height": 470,
+      "bytes": 30852,
+      "anchor": {
+        "x": 108,
+        "y": 470
+      }
+    },
+    {
+      "file": "fx-spotlight.webp",
+      "role": "fx",
+      "width": 113,
+      "height": 201,
+      "bytes": 6246,
+      "anchor": {
+        "x": 56,
+        "y": 100
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-blindfold.webp",
+      "role": "fx",
+      "width": 169,
+      "height": 121,
+      "bytes": 4490,
+      "anchor": {
+        "x": 84,
+        "y": 60
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-explore.webp",
+      "role": "fx",
+      "width": 157,
+      "height": 175,
+      "bytes": 13096,
+      "anchor": {
+        "x": 78,
+        "y": 87
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "item-a.webp",
+      "role": "fx",
+      "width": 157,
+      "height": 164,
+      "bytes": 4946,
+      "anchor": {
+        "x": 78,
+        "y": 82
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "item-b.webp",
+      "role": "fx",
+      "width": 158,
+      "height": 163,
+      "bytes": 5898,
+      "anchor": {
+        "x": 79,
+        "y": 81
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "item-c.webp",
+      "role": "fx",
+      "width": 158,
+      "height": 164,
+      "bytes": 5844,
+      "anchor": {
+        "x": 79,
+        "y": 82
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "item-d.webp",
+      "role": "fx",
+      "width": 158,
+      "height": 164,
+      "bytes": 5258,
+      "anchor": {
+        "x": 79,
+        "y": 82
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "item-e.webp",
+      "role": "fx",
+      "width": 158,
+      "height": 164,
+      "bytes": 4754,
+      "anchor": {
+        "x": 79,
+        "y": 82
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "item-f.webp",
+      "role": "fx",
+      "width": 157,
+      "height": 164,
+      "bytes": 6726,
+      "anchor": {
+        "x": 78,
+        "y": 82
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "audience-ab-1.webp",
+      "role": "fx",
+      "width": 81,
+      "height": 276,
+      "bytes": 8414,
+      "anchor": {
+        "x": 40,
+        "y": 138
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "audience-ab-2.webp",
+      "role": "fx",
+      "width": 70,
+      "height": 279,
+      "bytes": 7136,
+      "anchor": {
+        "x": 35,
+        "y": 139
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "audience-ab-3.webp",
+      "role": "fx",
+      "width": 73,
+      "height": 284,
+      "bytes": 8474,
+      "anchor": {
+        "x": 36,
+        "y": 142
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "audience-ef-1.webp",
+      "role": "fx",
+      "width": 85,
+      "height": 264,
+      "bytes": 9402,
+      "anchor": {
+        "x": 42,
+        "y": 132
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "audience-ef-2.webp",
+      "role": "fx",
+      "width": 86,
+      "height": 284,
+      "bytes": 10300,
+      "anchor": {
+        "x": 43,
+        "y": 142
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "audience-ef-3.webp",
+      "role": "fx",
+      "width": 79,
+      "height": 273,
+      "bytes": 9574,
+      "anchor": {
+        "x": 39,
+        "y": 136
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 39942,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 67292
+    }
+  ]
+}

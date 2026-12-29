@@ -151,5 +151,14 @@
     "difficulty": 1,
     "title": "Psychology — attention, emotion, and habit steer behavior",
     "description": "We reason with logic in stories — but finite attention, hot moods, and cue-reward loops often decide what people actually do."
+  },
+  {
+    "slug": "exposure-bias",
+    "term": "Exposure Bias",
+    "date": "2026-12-29",
+    "field": "ml",
+    "difficulty": 2,
+    "title": "Exposure Bias — training on what you already showed",
+    "description": "Clicks on served items teach the ranker to repeat yesterday's mistakes; without exploration or counterfactual logs, unseen arms stay forever unlabeled."
   }
 ]

@@ -102,6 +102,12 @@ export const OG_COPY = {
     accent: "#a78bfa",
     gradientWidth: 0.52,
   },
+  "exposure-bias": {
+    title: "Exposure Bias",
+    sub: "You only learn what you already showed",
+    accent: "#a78bfa",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

@@ -102,6 +102,12 @@ export const OG_COPY = {
     accent: "#a78bfa",
     titleClass: "psy-title",
   },
+  "exposure-bias": {
+    title: "Exposure Bias",
+    sub: "You only learn what you already showed",
+    accent: "#a78bfa",
+    titleClass: "eb-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

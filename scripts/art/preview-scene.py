@@ -135,6 +135,17 @@ a = meta("io-amplification")[fan_name]["anchor"]
 c.alpha_composite(fan, (int(880 - a["x"] * fs), int(260 - a["y"] * fs)))
 c.convert("RGB").save(os.path.join(out, "io-amplification-scene.jpg"), quality=85)
 
+# exposure-bias: robot highlights one tile while others stay dim
+c = cover(load("exposure-bias", "bg-1-lab.webp"), W, H)
+floor = 580
+put(c, "exposure-bias", "robot-point.webp", 360, floor, 0.95)
+spot = load("exposure-bias", "fx-spotlight.webp")
+ss = 0.55
+spot = spot.resize((round(spot.width * ss), round(spot.height * ss)), Image.LANCZOS)
+a = meta("exposure-bias")["fx-spotlight.webp"]["anchor"]
+c.alpha_composite(spot, (int(720 - a["x"] * ss), int(200 - a["y"] * ss)))
+c.convert("RGB").save(os.path.join(out, "exposure-bias-scene.jpg"), quality=85)
+
 # psychology: desk + focused pose
 c = cover(load("psychology", "bg-1-desk.webp"), W, H)
 floor = 580

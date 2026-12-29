@@ -4,9 +4,13 @@ const FEED_LABEL_H = 13;
 const HUD_H = 26;
 const HUD_BOTTOM_PAD = 8;
 /** Gap between card shelf bottom and robot ink (mobile band). */
-const ROBOT_BELOW_GAP = 10;
+const ROBOT_BELOW_GAP = 8;
 /** Typical robot sprite height/width for conservative ink estimates. */
 const ROBOT_ASPECT = 1.35;
+/** Minimum robot ink height as a fraction of canvas height (layout + regression gate). */
+export const ROBOT_MIN_H_FRAC = 0.28;
+/** Target audience sprite ink height as a fraction of canvas height. */
+export const AUDIENCE_MIN_H_FRAC = 0.15;
 
 function rectsOverlap(a, b, pad = 0) {
   return (
@@ -47,13 +51,13 @@ export function layoutScene(w, h) {
   const cardRowTop = feedLabelY + FEED_LABEL_H + 4;
   const cardGap = narrow ? 3 : 5;
   const cardW = Math.max(24, (stageW - cardGap * 5) / 6);
-  const cardH = Math.max(56, Math.min(88, robotBelow ? stageInnerH * 0.44 : stageInnerH * 0.5));
+  const cardH = Math.max(56, Math.min(88, robotBelow ? stageInnerH * 0.36 : stageInnerH * 0.48));
   const cardRowBottom = cardRowTop + cardH;
   let robotBandTop = cardRowBottom + 12;
   let floorY;
   let charX;
   if (robotBelow) {
-    const minRobotBand = h * 0.22;
+    const minRobotBand = h * 0.305;
     if (hudTop - robotBandTop < minRobotBand) {
       robotBandTop = Math.max(cardRowBottom + 6, hudTop - minRobotBand - 2);
     }
@@ -62,7 +66,7 @@ export function layoutScene(w, h) {
     charX = stageLeft + dockW * 0.52;
   } else {
     robotBandTop = cardRowTop;
-    floorY = cardRowBottom + 4;
+    floorY = hudTop - 6;
     charX = panelLeft + robotColumnW * 0.48;
   }
   const audienceX = audienceZoneLeft + audienceZoneW * 0.5;
@@ -134,8 +138,8 @@ export function estimateRobotRect(layout, w, h) {
   const bandMax = maxRobotInkHeight(layout);
   const desire = h * (layout.robotBelow ? 0.32 : 0.34);
   const tall = Math.min(desire, bandMax);
-  const minDesk = layout.robotBelow ? 0 : h * 0.3;
-  const inkH = Math.max(layout.robotBelow ? 24 : minDesk, Math.min(tall, bandMax));
+  const minInk = h * ROBOT_MIN_H_FRAC;
+  const inkH = Math.max(minInk, Math.min(tall, bandMax));
   let top = layout.floorY - inkH;
   top = Math.max(top, layout.robotBandTop);
   if (layout.robotBelow) {
@@ -182,14 +186,74 @@ export function layoutRegions(layout, w, h) {
       h: layout.cardH,
     });
   }
+  const audienceBoxH = Math.max(layout.cardH, h * 0.32);
   const audience = {
     x: layout.audienceZoneLeft + 3,
     y: layout.cardRowTop,
     w: layout.panelLeft + layout.panelW - layout.audienceZoneLeft - 6,
-    h: layout.cardH,
+    h: audienceBoxH,
   };
   const robot = estimateRobotRect(layout, w, h);
-  return { feedLabel, audienceLabel, cards, audience, robot };
+  return { feedLabel, audienceLabel, cards, audience, audienceBoxH: audience.h, robot };
+}
+
+/** Four audience sprite ink rects (2×2 grid) for overlap regression. */
+export function estimateAudienceRects(layout, w, h) {
+  const pad = 5;
+  const zoneL = layout.audienceZoneLeft + pad;
+  const zoneR = layout.panelLeft + layout.panelW - pad;
+  const boxW = zoneR - zoneL;
+  const boxTop = layout.cardRowTop;
+  const boxH = Math.max(layout.cardH, h * 0.32);
+  const cols = 2;
+  const rows = 2;
+  const slotW = boxW / cols;
+  const footY = boxTop + boxH - pad - 3;
+  const rowSpan = (boxH - pad * 2) / rows;
+  const targetInkH = Math.min(h * AUDIENCE_MIN_H_FRAC, rowSpan * 0.88);
+  const inkW = Math.min(targetInkH * 0.72, slotW * 0.8);
+  const rects = [];
+  let idx = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const px = zoneL + slotW * (c + 0.5);
+      const rowFoot = boxTop + pad + rowSpan * (r + 0.92);
+      const fy = Math.min(footY, rowFoot);
+      rects.push({
+        id: `audience${idx}`,
+        x: px - inkW / 2,
+        y: fy - targetInkH,
+        w: inkW,
+        h: targetInkH,
+      });
+      idx += 1;
+    }
+  }
+  return rects;
+}
+
+/** @returns {string | null} */
+export function assertRobotMinHeight(w, h) {
+  const layout = layoutScene(w, h);
+  const robot = estimateRobotRect(layout, w, h);
+  const minH = h * ROBOT_MIN_H_FRAC;
+  if (robot.h + 0.5 < minH) {
+    return `${w}x${h}: robot ink height ${robot.h.toFixed(1)} < ${minH.toFixed(1)} (${ROBOT_MIN_H_FRAC}×h)`;
+  }
+  return null;
+}
+
+/** @returns {string | null} */
+export function assertAudienceNoOverlap(w, h) {
+  const rects = estimateAudienceRects(layoutScene(w, h), w, h);
+  for (let i = 0; i < rects.length; i++) {
+    for (let j = i + 1; j < rects.length; j++) {
+      if (rectsOverlap(rects[i], rects[j], 1)) {
+        return `${w}x${h}: ${rects[i].id} overlaps ${rects[j].id}`;
+      }
+    }
+  }
+  return null;
 }
 
 /** @returns {string | null} */

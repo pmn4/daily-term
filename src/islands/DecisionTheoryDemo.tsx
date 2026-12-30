@@ -633,7 +633,7 @@ export default function DecisionTheoryDemo() {
         .dt-theory-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
         .dt-theory-actions button { padding: 0.55rem 0.85rem; min-height: 44px; border-radius: 10px; border: 1px solid rgba(45,212,191,0.5); background: rgba(15,118,110,0.88); color: #f0fdfa; cursor: pointer; }
         .dt-theory-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; background: rgba(15,23,42,0.88); }
-        .dt-theory-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #a7f3d0; min-height: 86px; height: 86px; overflow: visible; }
+        .dt-theory-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #a7f3d0; min-height: 108px; height: 108px; overflow: visible; }
         .dt-theory-canvas { width: 100%; max-width: 100%; height: min(88vw, 420px); min-height: 360px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.45); box-shadow: 0 24px 64px rgba(6,78,59,0.28); background: #042f2e; touch-action: manipulation; }
         @media (max-width: 559px) {
           .dt-theory-scenes { padding: 0.35rem 0.45rem; }

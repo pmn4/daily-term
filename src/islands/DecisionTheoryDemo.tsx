@@ -638,6 +638,8 @@ export default function DecisionTheoryDemo() {
           .dt-theory-scenes { padding: 0.35rem 0.45rem; }
           .dt-scene { font-size: 0.8rem; min-width: 4.8rem; }
           .dt-theory-canvas { height: 380px; min-height: 360px; max-height: 400px; }
+          /* Reserve worst-case scenario status height so picnic ↔ commute does not shift layout. */
+          .dt-theory-status { min-height: 7.35em; }
         }
       `}</style>
     </div>

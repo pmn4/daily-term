@@ -152,7 +152,7 @@ floor = 580
 put(c, "psychology", "person-focused.webp", 380, floor, 0.42)
 c.convert("RGB").save(os.path.join(out, "psychology-scene.jpg"), quality=85)
 
-# decision-theory: study + comparing pose
+# decision-theory: study + comparing pose (pack only; scene jpg not committed unless generated locally)
 c = cover(load("decision-theory", "bg-1-study.webp"), W, H)
 floor = 580
 put(c, "decision-theory", "person-comparing.webp", 380, floor, 0.42)

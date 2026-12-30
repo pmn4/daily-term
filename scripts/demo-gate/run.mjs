@@ -37,16 +37,7 @@ const CONCURRENCY = Number(process.env.DEMO_GATE_CONCURRENCY ?? "4");
 
 const WIDTHS = [320, 360, 375, 390, 1440];
 const DPRS = [1, 3];
-/** Wall time scales ~linearly with published demos (10 width×DPR jobs each). */
-const DEMO_GATE_BASE_MS = 90_000;
-const DEMO_GATE_PER_DEMO_MS = 36_000;
-const DEMO_GATE_HEADROOM = 1.55;
-const BUDGET_MS = Math.ceil(
-  (DEMO_GATE_BASE_MS + manifest.length * DEMO_GATE_PER_DEMO_MS) * DEMO_GATE_HEADROOM
-);
-console.log(
-  `demo gate budget ${(BUDGET_MS / 1000).toFixed(0)}s (${manifest.length} demos, headroom ${DEMO_GATE_HEADROOM}x)`
-);
+const BUDGET_MS = 8 * 60 * 1000;
 const CONFIG_TIMEOUT_MS = 90_000;
 const SHIFT_TOLERANCE_PX = 1.5;
 const OVERFLOW_TOLERANCE_PX = 2;

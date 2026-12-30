@@ -16,16 +16,22 @@ interface Props {
 const { entry, prev, next } = Astro.props;
 ---
 
-<TermLayout entry={entry} prev={prev} next={next} themeClass="theme-decision-theory">
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-decision-theory"
+  agentPrompt="I have a real decision with a few concrete options. Help me weigh it using decision theory: spell out each option, the outcomes that could follow, rough chances for each, and what I value most in each case. Compare expected value where it clarifies the tradeoff, name assumptions I am smuggling in, and say what evidence would flip my choice — do not explain what decision theory is."
+>
   <div class="term-wrap">
     <header class="term-hero">
       <div class="term-hero__copy">
         <p class="kicker mesh">General concept · <span class="kicker-diff">diff 2</span></p>
         <h1 class="term-hero__title dt-title">Decision Theory</h1>
         <p class="lede">
-          Big choices are not guesses in a fog — they are bets. Decision theory names the parts: what could happen, how
-          likely each outcome is, and how much you care if it does. Line those up and you can compare paths before
-          gut feeling locks the door.
+          The big forks in life are bets you can lay out on paper: which futures are on the table, how strongly you
+          believe each one, and what you stand to gain or lose when it lands. Decision theory is the habit of lining up
+          those pieces so you can compare paths while your instincts still get a vote.
         </p>
       </div>
       <div class="term-hero__stage" id="dt-demo">

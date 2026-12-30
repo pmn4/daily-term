@@ -20,10 +20,11 @@ type Payoffs = { name: string; ifEvent: number; ifNot: number };
 
 const SCENARIOS: Record<
   DtScenario,
-  { label: string; eventLabel: string; probLabel: string; a: Payoffs; b: Payoffs }
+  { label: string; short: string; eventLabel: string; probLabel: string; a: Payoffs; b: Payoffs }
 > = {
   picnic: {
     label: "Picnic plan",
+    short: "Picnic",
     eventLabel: "rain",
     probLabel: "Rain odds",
     a: { name: "Outdoor feast", ifEvent: 12, ifNot: 92 },
@@ -31,6 +32,7 @@ const SCENARIOS: Record<
   },
   commute: {
     label: "Commute choice",
+    short: "Commute",
     eventLabel: "gridlock",
     probLabel: "Gridlock odds",
     a: { name: "Scenic side streets", ifEvent: 22, ifNot: 88 },
@@ -38,12 +40,15 @@ const SCENARIOS: Record<
   },
   warranty: {
     label: "Appliance bet",
+    short: "Warranty",
     eventLabel: "major fault",
     probLabel: "Fault odds",
     a: { name: "Extended warranty", ifEvent: 78, ifNot: 52 },
     b: { name: "Skip warranty", ifEvent: 28, ifNot: 86 },
   },
 };
+
+const DEFAULT_PROB: Record<DtScenario, number> = { picnic: 40, commute: 40, warranty: 22 };
 
 export function expectedUtility(p: number, pay: Payoffs): number {
   const prob = Math.max(0, Math.min(1, p));
@@ -57,78 +62,185 @@ export function deriveDecisionTheoryStatus(
   evB: number,
   choice: "none" | "a" | "b",
   inFlight: boolean,
-  lastEvent: string
+  _lastEvent: string
 ): string {
   const sc = SCENARIOS[scenario];
   const p = Math.round(probPct);
   const evAS = Math.round(evA);
   const evBS = Math.round(evB);
-  const leader = evA >= evB ? "A" : "B";
-  const head = `${sc.label} · P(${sc.eventLabel}) ${p}% · EV A ${evAS} B ${evBS} · path ${leader} leads`;
-  if (inFlight) return `${head} · weighing…`;
-  if (choice === "none") return `${head}. Slide odds or pick A/B.`;
+  const tie = evAS === evBS;
+  const leaderLine = tie
+    ? `Paths A and B tie at expected value ${evAS}.`
+    : evA > evB
+      ? `Path A scores ${evAS}; path B scores ${evBS} — A is stronger on paper.`
+      : `Path B scores ${evBS}; path A scores ${evAS} — B is stronger on paper.`;
+  const head = `${sc.label}: ${p}% chance of ${sc.eventLabel}. ${leaderLine}`;
+  if (inFlight) return `${head} Thinking it through…`;
+  if (choice === "none") return `${head} Move the slider or choose a path.`;
   const picked = choice === "a" ? "A" : "B";
-  const wise = (choice === "a" && evA >= evB) || (choice === "b" && evB >= evA);
-  const tail = lastEvent ? ` · ${lastEvent}` : "";
-  if (wise) return `${head} · chose ${picked} (matches EV)${tail}`;
-  return `${head} · chose ${picked} (below EV leader)${tail}`;
+  const wise = tie || (choice === "a" && evA >= evB) || (choice === "b" && evB >= evA);
+  if (wise && !tie) return `${head} You chose path ${picked} — that lines up with the stronger expected value.`;
+  if (tie) return `${head} You chose path ${picked} while the paths were tied.`;
+  return `${head} You chose path ${picked} — expected value favored the other path.`;
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+function strokeRoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
+  ctx.roundRect(x, y, w, h, rr);
+}
+
+function fillRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill: string | CanvasGradient
+) {
+  strokeRoundRect(ctx, x, y, w, h, r);
+  ctx.fillStyle = fill;
+  ctx.fill();
 }
 
 function poseFor(choice: "none" | "a" | "b", evA: number, evB: number, inFlight: boolean): string {
   if (inFlight) return "person-thinking.webp";
   if (choice === "none") return "person-comparing.webp";
-  const wise = (choice === "a" && evA >= evB) || (choice === "b" && evB >= evA);
+  const tie = Math.round(evA) === Math.round(evB);
+  const wise =
+    tie || (choice === "a" && evA >= evB) || (choice === "b" && evB >= evA);
   if (wise) return choice === "a" ? "person-pick-left.webp" : "person-pick-right.webp";
-  return choice === "a" ? "person-regret.webp" : "person-regret.webp";
+  return "person-regret.webp";
 }
 
-type SceneLayout = {
-  charX: number;
-  charFloor: number;
-  charScale: number;
-  chartLeft: number;
-  chartW: number;
-  chartTop: number;
-  chartH: number;
+type ChartLayout = {
+  left: number;
+  top: number;
+  w: number;
+  h: number;
+  payH: number;
+  treeH: number;
+  barH: number;
+  barBase: number;
+  barMax: number;
+  barW: number;
+  bxA: number;
+  bxB: number;
+  forkX: number;
+  forkY: number;
+  fontMd: number;
+  fontSm: number;
 };
+
+type CharLayout = { x: number; floor: number; scale: number };
 
 const SPRITE_H = 395;
 const SPRITE_W = 208;
 
-function layoutScene(ww: number, hh: number): SceneLayout {
-  const margin = Math.max(10, ww * 0.035);
-  const charZone = ww < 400 ? ww * 0.34 : ww * 0.3;
-  const chartLeft = margin + charZone + 8;
-  const chartW = ww - chartLeft - margin;
-  const chartTop = margin + 6;
-  const chartH = hh - chartTop - margin - 8;
-  const charFloor = hh * 0.9;
-  const charX = margin + charZone * 0.46;
-  const targetH = hh * (ww < 400 ? 0.44 : 0.5);
-  const byHeight = targetH / SPRITE_H;
-  const byWidth = (charZone - margin * 0.4) / SPRITE_W;
-  const charScale = Math.max(0.32, Math.min(byHeight, byWidth, ww < 400 ? 0.82 : 1.02));
-  return { charX, charFloor, charScale, chartLeft, chartW, chartTop, chartH };
+function layoutChart(ww: number, hh: number): ChartLayout {
+  const margin = Math.max(10, ww * 0.03);
+  const left = ww * (ww < 400 ? 0.4 : 0.36);
+  const w = ww - left - margin;
+  const top = margin;
+  const h = hh - top - margin;
+  const payH = h * (ww < 400 ? 0.34 : 0.3);
+  const treeH = h * 0.28;
+  const barH = h - payH - treeH - 8;
+  const barBase = top + payH + treeH + barH - 10;
+  const barMax = barH - 36;
+  const gap = Math.max(12, w * 0.1);
+  const barW = Math.max(ww < 400 ? 52 : 64, (w - gap - 16) * 0.38);
+  const bxA = left + (w - (barW * 2 + gap)) / 2;
+  const bxB = bxA + barW + gap;
+  const forkX = left + w / 2;
+  const forkY = top + payH + treeH * 0.35;
+  const fontMd = Math.max(12, Math.min(14, ww * 0.034));
+  const fontSm = Math.max(12, Math.min(13, ww * 0.03));
+  return {
+    left,
+    top,
+    w,
+    h,
+    payH,
+    treeH,
+    barH,
+    barBase,
+    barMax,
+    barW,
+    bxA,
+    bxB,
+    forkX,
+    forkY,
+    fontMd,
+    fontSm,
+  };
+}
+
+function layoutChar(ww: number, hh: number, chart: ChartLayout): CharLayout {
+  const margin = Math.max(8, ww * 0.03);
+  const floor = hh * 0.9;
+  const zoneW = chart.left - margin;
+  const x = margin + zoneW * 0.5;
+  const targetH = hh * (ww < 400 ? 0.5 : 0.56);
+  const byH = targetH / SPRITE_H;
+  const byW = (zoneW - 6) / SPRITE_W;
+  const scale = Math.max(0.34, Math.min(byH, byW, ww < 400 ? 0.78 : 0.95));
+  return { x, floor, scale };
 }
 
 function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
   const bg = assetByFile(pack, "bg-1-study.webp");
   if (!bg) return;
-  const scale = Math.max(ww / bg.img.width, hh / bg.img.height) * 1.05;
+  const scale = Math.max(ww / bg.img.width, hh / bg.img.height) * 1.08;
   const dw = bg.img.width * scale;
   const dh = bg.img.height * scale;
-  ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
+  ctx.drawImage(bg.img, ww * 0.42 - dw * 0.55, hh - dh + hh * 0.04, dw, dh);
+}
+
+function drawBranchTree(
+  ctx: CanvasRenderingContext2D,
+  chart: ChartLayout,
+  p: number,
+  sc: (typeof SCENARIOS)[DtScenario],
+  idleT: number,
+  reduced: boolean
+) {
+  const { left, top, payH, treeH, forkX, forkY, w, fontSm } = chart;
+  const ax = left + w * 0.22;
+  const bx = left + w * 0.78;
+  const outY = top + payH + treeH * 0.82;
+  const dashOff = reduced ? 0 : (idleT * 24) % 16;
+
+  ctx.save();
+  ctx.setLineDash(reduced ? [] : [6, 5]);
+  ctx.lineDashOffset = -dashOff;
+  ctx.strokeStyle = "rgba(45,212,191,0.55)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(forkX, forkY);
+  ctx.lineTo(ax, outY);
+  ctx.moveTo(forkX, forkY);
+  ctx.lineTo(bx, outY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  ctx.font = `600 ${fontSm}px system-ui,sans-serif`;
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#99f6e4";
+  ctx.fillText(`A · ${Math.round(p * 100)}% / ${Math.round((1 - p) * 100)}%`, ax, outY + 14);
+  ctx.fillText(`B · ${Math.round(p * 100)}% / ${Math.round((1 - p) * 100)}%`, bx, outY + 14);
+
+  const pulse = reduced ? 0 : 0.5 + 0.5 * Math.sin(idleT * 2.2);
+  ctx.fillStyle = `rgba(251,191,36,${0.35 + pulse * 0.25})`;
+  ctx.beginPath();
+  ctx.arc(forkX, forkY, 5 + pulse * 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = `700 ${fontSm}px system-ui,sans-serif`;
+  ctx.fillText(sc.eventLabel, forkX, forkY - 10);
 }
 
 export default function DecisionTheoryDemo() {
@@ -140,7 +252,7 @@ export default function DecisionTheoryDemo() {
   const simGenRef = useRef(0);
 
   const [scenario, setScenario] = useState<DtScenario>("picnic");
-  const [probPct, setProbPct] = useState(40);
+  const [probPct, setProbPct] = useState(DEFAULT_PROB.picnic);
   const [choice, setChoice] = useState<"none" | "a" | "b">("none");
   const [inFlight, setInFlight] = useState(false);
   const [lastEvent, setLastEvent] = useState("");
@@ -148,11 +260,15 @@ export default function DecisionTheoryDemo() {
 
   const sim = useRef({
     scenario: "picnic" as DtScenario,
-    probPct: 40,
+    probPct: DEFAULT_PROB.picnic,
     choice: "none" as "none" | "a" | "b",
     inFlight: false,
     lastEvent: "",
     forkPulse: 0,
+    idleT: 0,
+    evDispA: 50,
+    evDispB: 50,
+    charBob: 0,
   });
 
   const pay = SCENARIOS[scenario];
@@ -210,13 +326,11 @@ export default function DecisionTheoryDemo() {
       clearPickTimer();
       simGenRef.current += 1;
       const s = sim.current;
-      if (nextScenario) {
-        s.scenario = nextScenario;
-        s.probPct = nextScenario === "warranty" ? 22 : 40;
-      }
+      if (nextScenario) s.scenario = nextScenario;
+      s.probPct = DEFAULT_PROB[s.scenario];
       s.choice = "none";
       s.inFlight = false;
-      s.lastEvent = nextScenario ? "scenario reset — compare paths" : "cleared pick — odds still live";
+      s.lastEvent = "";
       s.forkPulse = 0;
       syncStatus();
       syncDom();
@@ -238,98 +352,124 @@ export default function DecisionTheoryDemo() {
     const prob = s.probPct / 100;
     const aEv = expectedUtility(prob, sc.a);
     const bEv = expectedUtility(prob, sc.b);
-    const layout = layoutScene(ww, hh);
+    const chart = layoutChart(ww, hh);
+    const char = layoutChar(ww, hh, chart);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, ww, hh);
     drawBackdrop(ctx, pack, ww, hh);
 
+    const bob = reduced ? 0 : Math.sin(s.idleT * 1.6) * 2;
     const pose = poseFor(s.choice, aEv, bEv, s.inFlight);
     const sprite = assetByFile(pack, pose);
     let bounds: SpriteBounds | null = null;
     if (sprite) {
-      drawSprite(ctx, sprite.img, sprite.meta, layout.charX, layout.charFloor, layout.charScale);
-      bounds = spriteBounds(sprite.img, sprite.meta, layout.charX, layout.charFloor, layout.charScale);
+      drawSprite(ctx, sprite.img, sprite.meta, char.x, char.floor + bob, char.scale);
+      bounds = spriteBounds(sprite.img, sprite.meta, char.x, char.floor + bob, char.scale);
       reportStageCharacterMetrics(c, bounds, ww, hh);
     } else {
       reportStageCharacterMetrics(c, null, ww, hh);
     }
 
-    const { chartLeft, chartW, chartTop, chartH } = layout;
-    roundRect(ctx, chartLeft - 6, chartTop - 4, chartW + 12, chartH + 8, 12);
-    ctx.fillStyle = "rgba(15,23,42,0.9)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(45,212,191,0.4)";
+    fillRoundRect(ctx, chart.left - 6, chart.top - 4, chart.w + 12, chart.h + 8, 12, "rgba(15,23,42,0.92)");
+    ctx.strokeStyle = "rgba(45,212,191,0.45)";
     ctx.lineWidth = 1.5;
+    strokeRoundRect(ctx, chart.left - 6, chart.top - 4, chart.w + 12, chart.h + 8, 12);
     ctx.stroke();
 
-    const barMaxH = chartH * 0.32;
-    const barW = Math.min(44, chartW * 0.18);
-    const gap = chartW * 0.08;
-    const bxA = chartLeft + chartW * 0.22;
-    const bxB = chartLeft + chartW * 0.22 + barW + gap;
-    const barBase = chartTop + chartH * 0.72;
+    const payTop = chart.top + 8;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = `700 ${chart.fontMd}px system-ui,sans-serif`;
+    ctx.fillText("Payoffs (0–100)", chart.left + 10, payTop + chart.fontMd);
+    ctx.font = `600 ${chart.fontSm}px system-ui,sans-serif`;
+    ctx.fillStyle = "#a5f3fc";
+    ctx.fillText(`A: ${sc.a.name}`, chart.left + 10, payTop + chart.fontMd + 16);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(
+      `If ${sc.eventLabel} → ${sc.a.ifEvent} · otherwise → ${sc.a.ifNot}`,
+      chart.left + 10,
+      payTop + chart.fontMd + 32
+    );
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText(`B: ${sc.b.name}`, chart.left + 10, payTop + chart.fontMd + 52);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(
+      `If ${sc.eventLabel} → ${sc.b.ifEvent} · otherwise → ${sc.b.ifNot}`,
+      chart.left + 10,
+      payTop + chart.fontMd + 68
+    );
 
-    ctx.font = `700 ${ww < 400 ? 9 : 10}px system-ui,sans-serif`;
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#99f6e4";
-    ctx.fillText("Expected value", chartLeft + chartW / 2, chartTop + 14);
+    drawBranchTree(ctx, chart, prob, sc, s.idleT, reduced);
 
-    const drawBar = (x: number, label: string, ev: number, accent: string, highlight: boolean) => {
-      const h = (ev / 100) * barMaxH;
-      ctx.fillStyle = "rgba(51,65,85,0.85)";
-      roundRect(ctx, x, barBase - barMaxH, barW, barMaxH, 6);
-      ctx.fill();
-      ctx.fillStyle = accent;
-      roundRect(ctx, x, barBase - h, barW, h, 6);
-      ctx.fill();
+    const scaleFx = assetByFile(pack, "fx-scale.webp");
+    if (scaleFx && s.choice === "none") {
+      const scFx = (chart.treeH * 0.45) / scaleFx.img.height;
+      const sway = reduced ? 0 : Math.sin(s.idleT * 1.2) * 0.04;
+      drawSprite(ctx, scaleFx.img, scaleFx.meta, chart.forkX, chart.forkY - 8, scFx * (1 + sway));
+    }
+
+    const drawBar = (x: number, label: string, ev: number, displayEv: number, accent: string, highlight: boolean) => {
+      const h = (displayEv / 100) * chart.barMax;
+      fillRoundRect(ctx, x, chart.barBase - chart.barMax, chart.barW, chart.barMax, 8, "rgba(51,65,85,0.9)");
+      fillRoundRect(ctx, x, chart.barBase - h, chart.barW, Math.max(2, h), 8, accent);
       if (highlight) {
         ctx.strokeStyle = "#fef08a";
         ctx.lineWidth = 2;
-        roundRect(ctx, x - 2, barBase - h - 2, barW + 4, h + 4, 8);
+        strokeRoundRect(ctx, x - 2, chart.barBase - h - 2, chart.barW + 4, Math.max(2, h) + 4, 10);
         ctx.stroke();
       }
+      ctx.textAlign = "center";
       ctx.fillStyle = "#e2e8f0";
-      ctx.fillText(label, x + barW / 2, barBase + 14);
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = `600 ${ww < 400 ? 8 : 9}px system-ui,sans-serif`;
-      ctx.fillText(String(Math.round(ev)), x + barW / 2, barBase - h - 6);
-      ctx.font = `700 ${ww < 400 ? 9 : 10}px system-ui,sans-serif`;
+      ctx.font = `700 ${chart.fontSm}px system-ui,sans-serif`;
+      ctx.fillText(label, x + chart.barW / 2, chart.barBase + 16);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = `600 ${chart.fontSm}px system-ui,sans-serif`;
+      ctx.fillText(String(Math.round(ev)), x + chart.barW / 2, chart.barBase - h - 8);
     };
 
-    const leadA = aEv >= bEv;
-    drawBar(bxA, "Path A", aEv, "#2dd4bf", leadA && s.choice === "none");
-    drawBar(bxB, "Path B", bEv, "#fbbf24", !leadA && s.choice === "none");
+    const tie = Math.round(aEv) === Math.round(bEv);
+    const leadA = !tie && aEv > bEv;
+    const leadB = !tie && bEv > aEv;
+    drawBar(chart.bxA, "Path A", aEv, s.evDispA, "#2dd4bf", (leadA || tie) && s.choice === "none");
+    drawBar(chart.bxB, "Path B", bEv, s.evDispB, "#fbbf24", (leadB || tie) && s.choice === "none");
 
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = `600 ${ww < 400 ? 7.5 : 8.5}px system-ui,sans-serif`;
-    const rowY = chartTop + chartH * 0.28;
-    ctx.fillText(sc.a.name, chartLeft + 8, rowY);
-    ctx.fillText(`if ${sc.eventLabel}: ${sc.a.ifEvent} · else: ${sc.a.ifNot}`, chartLeft + 8, rowY + 12);
-    ctx.fillText(sc.b.name, chartLeft + 8, rowY + 30);
-    ctx.fillText(`if ${sc.eventLabel}: ${sc.b.ifEvent} · else: ${sc.b.ifNot}`, chartLeft + 8, rowY + 42);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#99f6e4";
+    ctx.font = `700 ${chart.fontMd}px system-ui,sans-serif`;
+    ctx.fillText("Expected value", chart.left + chart.w / 2, chart.barBase - chart.barMax - 8);
+
+    const coins = assetByFile(pack, "fx-coins.webp");
+    if (coins) {
+      const scC = (chart.payH * 0.35) / coins.img.height;
+      const spin = reduced ? 0 : s.idleT * 0.8;
+      ctx.save();
+      ctx.globalAlpha = 0.75 + (reduced ? 0 : 0.2 * Math.sin(spin));
+      drawSprite(
+        ctx,
+        coins.img,
+        coins.meta,
+        chart.left + chart.w - 12,
+        chart.top + chart.payH * 0.55,
+        scC
+      );
+      ctx.restore();
+    }
 
     if (s.forkPulse > 0.05) {
       const fx = assetByFile(pack, "fx-fork.webp");
       if (fx) {
-        const scFx = (chartH * 0.2) / fx.img.height;
+        const scFx = (chart.treeH * 0.55) / fx.img.height;
         ctx.save();
         ctx.globalAlpha = Math.min(1, s.forkPulse);
-        drawSprite(ctx, fx.img, fx.meta, chartLeft + chartW * 0.78, chartTop + chartH * 0.38, scFx);
+        drawSprite(ctx, fx.img, fx.meta, chart.forkX, chart.forkY, scFx * (0.9 + s.forkPulse * 0.15));
         ctx.restore();
       }
     }
 
-    const coins = assetByFile(pack, "fx-coins.webp");
-    if (coins && s.choice === "none") {
-      const scC = (chartH * 0.16) / coins.img.height;
-      drawSprite(ctx, coins.img, coins.meta, chartLeft + chartW * 0.82, chartTop + chartH * 0.12, scC);
-    }
-
     c.dataset.dtHits = "[]";
     publishCanvas(c);
-  }, [publishCanvas]);
+  }, [publishCanvas, reduced]);
 
   useEffect(() => {
     let cancelled = false;
@@ -358,7 +498,7 @@ export default function DecisionTheoryDemo() {
       const containerW = host?.clientWidth ?? 0;
       if (containerW < 4) return;
       const cssH = c.getBoundingClientRect().height;
-      const h = Math.max(200, cssH > 4 ? cssH : containerW * 0.58);
+      const h = Math.max(280, cssH > 4 ? cssH : containerW * 0.85);
       const w = containerW;
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
@@ -374,8 +514,16 @@ export default function DecisionTheoryDemo() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const s = sim.current;
+      const sc = SCENARIOS[s.scenario];
+      const prob = s.probPct / 100;
+      const targetA = expectedUtility(prob, sc.a);
+      const targetB = expectedUtility(prob, sc.b);
+      const lerp = reduced ? 1 : Math.min(1, dt * 9);
+      s.evDispA += (targetA - s.evDispA) * lerp;
+      s.evDispB += (targetB - s.evDispB) * lerp;
+      if (!reduced) s.idleT += dt;
       if (s.forkPulse > 0) {
-        s.forkPulse = Math.max(0, s.forkPulse - dt * 1.1);
+        s.forkPulse = Math.max(0, s.forkPulse - dt * 1.15);
         if (s.forkPulse < 0.05) syncStatus();
       }
       paint();
@@ -386,7 +534,7 @@ export default function DecisionTheoryDemo() {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [artReady, paint, syncStatus]);
+  }, [artReady, paint, reduced, syncStatus]);
 
   const commitPick = useCallback(
     (which: "a" | "b") => {
@@ -396,6 +544,7 @@ export default function DecisionTheoryDemo() {
       const burstGen = simGenRef.current;
       s.inFlight = true;
       s.forkPulse = 1;
+      s.lastEvent = "";
       syncStatus();
       syncDom();
       pickTimerRef.current = window.setTimeout(
@@ -404,12 +553,6 @@ export default function DecisionTheoryDemo() {
           if (burstGen !== simGenRef.current) return;
           s.choice = which;
           s.inFlight = false;
-          const sc = SCENARIOS[s.scenario];
-          const prob = s.probPct / 100;
-          const a = expectedUtility(prob, sc.a);
-          const b = expectedUtility(prob, sc.b);
-          const wise = (which === "a" && a >= b) || (which === "b" && b >= a);
-          s.lastEvent = wise ? "picked the higher EV path" : "picked against the EV leader";
           syncStatus();
           syncDom();
         },
@@ -424,29 +567,25 @@ export default function DecisionTheoryDemo() {
   const onProb = (v: number) => {
     const s = sim.current;
     s.probPct = Math.round(v);
-    if (s.choice !== "none") {
-      s.lastEvent = "odds shifted — EV bars updated";
-    }
     syncStatus();
     syncDom();
   };
 
   return (
     <div className="dt-demo-root dt-theory">
-      <fieldset className="dt-theory-scenes">
-        <legend className="dt-theory-legend">Scenario</legend>
+      <div className="dt-theory-scenes" role="group" aria-label="Scenario">
         {(Object.keys(SCENARIOS) as DtScenario[]).map((key) => (
-          <label key={key} className="dt-theory-radio">
-            <input
-              type="radio"
-              name="dt-scenario"
-              checked={scenario === key}
-              onChange={() => onScenario(key)}
-            />
-            {SCENARIOS[key].label}
-          </label>
+          <button
+            key={key}
+            type="button"
+            className={scenario === key ? "dt-scene active" : "dt-scene"}
+            aria-pressed={scenario === key}
+            onClick={() => onScenario(key)}
+          >
+            {SCENARIOS[key].short}
+          </button>
         ))}
-      </fieldset>
+      </div>
 
       <div className="dt-theory-controls">
         <label className="dt-theory-prob">
@@ -479,37 +618,27 @@ export default function DecisionTheoryDemo() {
       <canvas
         ref={canvasRef}
         className="dt-theory-canvas"
-        aria-label="Decision theory demo: compare expected value of two paths as odds change."
+        aria-label="Decision theory demo: branch outcomes, animate expected value, compare paths."
       />
       <p ref={statusElRef} className="dt-theory-status" aria-live="polite" />
       <style>{`${demoChromeCss}
-        .dt-theory { display: flex; flex-direction: column; gap: 0.55rem; --demo-accent: #5eead4; }
-        .dt-theory-scenes { margin: 0; padding: 0.65rem 0.75rem; border-radius: 14px; background: rgba(8,28,36,0.92); border: 1px solid rgba(45,212,191,0.35); min-height: 8.5rem; }
-        .dt-theory-legend { font-size: 0.82rem; color: #2dd4bf; padding: 0 0.2rem 0.35rem; }
-        .dt-theory-radio { display: flex; align-items: center; gap: 0.45rem; min-height: 44px; font-size: 0.86rem; cursor: pointer; color: #ccfbf1; }
-        .dt-theory-controls { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; justify-content: space-between; min-height: 6.35rem; }
-        .dt-theory-prob { flex: 1 1 12rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: #99f6e4; min-height: 3.25rem; }
-        .dt-theory-prob-label { flex: 1 1 100%; min-height: 1.25em; }
-        .dt-theory-prob input[type="range"] { flex: 1 1 8rem; min-width: 6rem; }
+        .dt-theory { display: flex; flex-direction: column; gap: 0.45rem; --demo-accent: #5eead4; }
+        .dt-theory-scenes { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0.45rem 0.55rem; border-radius: 14px; background: rgba(8,28,36,0.92); border: 1px solid rgba(45,212,191,0.35); min-height: 3.1rem; align-items: center; }
+        .dt-scene { min-height: 44px; min-width: 5.5rem; padding: 0.45rem 0.75rem; border-radius: 10px; border: 1px solid rgba(45,212,191,0.4); background: rgba(15,23,42,0.88); color: #ccfbf1; font-size: 0.86rem; cursor: pointer; }
+        .dt-scene.active { background: rgba(15,118,110,0.9); border-color: #5eead4; color: #f0fdfa; }
+        .dt-theory-controls { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; justify-content: space-between; min-height: 3.25rem; }
+        .dt-theory-prob { flex: 1 1 12rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: #99f6e4; }
+        .dt-theory-prob-label { flex: 1 1 100%; }
+        .dt-theory-prob input[type="range"] { flex: 1 1 8rem; min-width: 6rem; min-height: 44px; }
         .dt-theory-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-        .dt-theory-actions button { padding: 0.55rem 0.85rem; border-radius: 10px; border: 1px solid rgba(45,212,191,0.5); background: rgba(15,118,110,0.88); color: #f0fdfa; cursor: pointer; }
+        .dt-theory-actions button { padding: 0.55rem 0.85rem; min-height: 44px; border-radius: 10px; border: 1px solid rgba(45,212,191,0.5); background: rgba(15,118,110,0.88); color: #f0fdfa; cursor: pointer; }
         .dt-theory-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; background: rgba(15,23,42,0.88); }
-        .dt-theory-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #a7f3d0; min-height: 4.35em; max-height: 4.35em; overflow: hidden; word-break: break-word; }
-        .dt-theory-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.45); box-shadow: 0 24px 64px rgba(6,78,59,0.28); background: #042f2e; touch-action: manipulation; }
-        @media (min-width: 520px) {
-          .dt-theory-scenes { min-height: 5.5rem; }
-          .dt-theory-controls { min-height: 3.25rem; }
-          .dt-theory-prob { min-height: 0; }
-        }
-        @media (max-width: 359px) {
-          .dt-theory-scenes { min-height: 9.6rem; }
-          .dt-theory-controls { min-height: 6.75rem; }
-        }
+        .dt-theory-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #a7f3d0; min-height: 86px; height: 86px; overflow: visible; }
+        .dt-theory-canvas { width: 100%; max-width: 100%; height: min(88vw, 420px); min-height: 360px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.45); box-shadow: 0 24px 64px rgba(6,78,59,0.28); background: #042f2e; touch-action: manipulation; }
         @media (max-width: 559px) {
-          .dt-theory-scenes { padding: 0.45rem 0.6rem; }
-          .dt-theory-radio { font-size: 0.78rem; }
-          .dt-theory-controls { align-items: flex-start; }
-          .dt-theory-canvas { height: min(54vw, 248px); min-height: 200px; }
+          .dt-theory-scenes { padding: 0.35rem 0.45rem; }
+          .dt-scene { font-size: 0.8rem; min-width: 4.8rem; }
+          .dt-theory-canvas { height: 380px; min-height: 360px; max-height: 400px; }
         }
       `}</style>
     </div>

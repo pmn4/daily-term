@@ -3,13 +3,15 @@
 export function invariant({ status, data }) {
   if (data.dtDtScenario === undefined) return null;
   const inflight = data.dtDtInFlight === "1";
-  if (inflight && !/weighing/i.test(status)) return "in flight but status missing weighing clause";
-  if (!inflight && /weighing/i.test(status)) return "not in flight but status still weighing";
-  if (!status.includes(`EV A ${data.dtDtEvA}`)) return "status missing EV A";
-  if (!new RegExp(`\\bB ${data.dtDtEvB}\\b`).test(status)) return "status missing EV B";
-  if (!/P\([^)]+\) \d+%/.test(status)) return "status missing probability clause";
-  if (data.dtDtChoice === "none" && /\bchose [AB]\b/.test(status)) return "no choice but status claims pick";
-  if (data.dtDtChoice !== "none" && !/\bchose [AB]\b/.test(status)) return "choice made but status missing pick";
+  if (inflight && !/Thinking it through/i.test(status)) return "in flight but status missing thinking clause";
+  if (!inflight && /Thinking it through/i.test(status)) return "not in flight but status still thinking";
+  if (!new RegExp(`Path A scores ${data.dtDtEvA}`, "i").test(status) && !/tie at expected value/i.test(status)) {
+    return "status missing EV for path A";
+  }
+  if (!new RegExp(`path B scores ${data.dtDtEvB}`, "i").test(status)) return "status missing EV for path B";
+  if (!/\d+% chance of/.test(status)) return "status missing probability clause";
+  if (data.dtDtChoice === "none" && /You chose path/.test(status)) return "no choice but status claims pick";
+  if (data.dtDtChoice !== "none" && !/You chose path/.test(status)) return "choice made but status missing pick";
   return null;
 }
 
@@ -20,8 +22,8 @@ export default {
     await ctx.waitData((d) => d.dtDtPose && d.dtDtEvA, "decision-theory demo ready", 18_000);
   },
   async run(ctx) {
-    const picnic = ctx.role("radio", /Picnic plan/i);
-    const commute = ctx.role("radio", /Commute choice/i);
+    const picnic = ctx.role("button", /^Picnic$/i);
+    const commute = ctx.role("button", /^Commute$/i);
     const pickA = ctx.role("button", /Pick path A/i);
     const pickB = ctx.role("button", /Pick path B/i);
     const reset = ctx.role("button", /^Reset$/i);
@@ -37,8 +39,8 @@ export default {
     await ctx.waitData((d) => d.dtDtInFlight === "0" && d.dtDtChoice === "a", "pick A settled");
     await ctx.expectStatusClause({
       selector: ".dt-theory-status",
-      strip: /EV A \d+ vs B \d+|P\([^)]+\) \d+%|path [AB] wins on paper/gi,
-      match: /matches EV|below EV leader/i,
+      strip: /path A scores \d+.*path B scores \d+|chance of \w+ \d+%/gi,
+      match: /stronger on paper|tie at expected value|favored the other/i,
       what: "path A outcome vs EV",
     });
 
@@ -49,6 +51,9 @@ export default {
     await ctx.waitData((d) => d.dtDtChoice === "b", "pick B");
 
     await ctx.tap(reset);
-    await ctx.waitData((d) => d.dtDtChoice === "none", "reset idle");
+    await ctx.waitData(
+      (d) => d.dtDtChoice === "none" && d.dtDtProb === String(40),
+      "reset idle with default odds"
+    );
   },
 };

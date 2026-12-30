@@ -35,6 +35,11 @@ test("next group after first interleave general publish is cs", () => {
 
 test("same seed on same day picks the same slug", () => {
   const terms = JSON.parse(JSON.stringify(load("terms.json")));
+  for (const t of terms) {
+    if (isGeneralConcept(t.slug, generalSet) && t.slug !== "psychology") {
+      t.published = true;
+    }
+  }
   const manifest = JSON.parse(JSON.stringify(load("manifest.json"))).filter(
     (e) => e.slug !== "psychology" && e.slug !== "exposure-bias" && e.slug !== "decision-theory"
   );
@@ -44,7 +49,7 @@ test("same seed on same day picks the same slug", () => {
   const b = pickTerm({ terms, manifest, generalSlugs, seed: "2026-12-28" });
   assert.equal(a.pick.slug, b.pick.slug);
   assert.equal(a.meta.group, "general");
-  assert.ok(isGeneralConcept(a.pick.slug, generalSet));
+  assert.equal(a.pick.slug, "psychology");
 });
 
 test("interleaved simulation alternates while both pools have terms", () => {

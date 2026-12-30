@@ -1,4 +1,4 @@
-/** Pure layout + payoff copy for Decision Theory demo (shared with layout tests). */
+/** Pure layout + payoff copy for Decision Theory demo (shared with layout tests + paint). */
 
 export const SCENARIOS = {
   picnic: {
@@ -29,6 +29,12 @@ export const SCENARIOS = {
 
 export const DEFAULT_PROB = { picnic: 40, commute: 40, warranty: 22 };
 
+export const FX_ASSETS = {
+  scale: { w: 343, h: 320, ax: 171, ay: 160 },
+  coins: { w: 225, h: 280, ax: 112, ay: 140 },
+  fork: { w: 296, h: 246, ax: 148, ay: 123 },
+};
+
 export function expectedUtility(p, pay) {
   const prob = Math.max(0, Math.min(1, p));
   return prob * pay.ifEvent + (1 - prob) * pay.ifNot;
@@ -41,8 +47,8 @@ export function layoutChart(ww, hh) {
   const w = ww - left - margin;
   const top = margin;
   const h = hh - top - margin;
-  const payH = h * (ww < 400 ? 0.38 : 0.32);
-  const treeH = h * 0.26;
+  const payH = h * (ww < 400 ? 0.35 : 0.32);
+  const treeH = h * (ww < 520 ? 0.3 : 0.26);
   const barH = h - payH - treeH - 8;
   const barBase = top + payH + treeH + barH - 10;
   const barMax = barH - 36;
@@ -51,7 +57,6 @@ export function layoutChart(ww, hh) {
   const bxA = left + (w - (barW * 2 + gap)) / 2;
   const bxB = bxA + barW + gap;
   const forkX = left + w / 2;
-  const forkY = top + payH + treeH * 0.42;
   const fontMd = Math.max(12, Math.min(14, ww * 0.034));
   const fontSm = Math.max(12, Math.min(13, ww * 0.03));
   const pad = 10;
@@ -69,7 +74,6 @@ export function layoutChart(ww, hh) {
     bxA,
     bxB,
     forkX,
-    forkY,
     fontMd,
     fontSm,
     pad,
@@ -77,10 +81,13 @@ export function layoutChart(ww, hh) {
     innerR: left + w - pad,
     innerW: w - pad * 2,
     barTop: barBase - barMax,
+    panelL: left - 6,
+    panelT: top - 4,
+    panelR: left + w + 6,
+    panelB: top + h + 4,
   };
 }
 
-/** Short event token on narrow screens. */
 export function eventShort(scenarioKey, ww) {
   const sc = SCENARIOS[scenarioKey];
   if (ww >= 400) return sc.eventLabel;
@@ -88,108 +95,235 @@ export function eventShort(scenarioKey, ww) {
   return sc.eventLabel;
 }
 
-/** Payoff rows (multi-line per path) for width estimates — mirrors canvas copy. */
-export function payoffRows(scenarioKey, ww = 1440) {
-  const sc = SCENARIOS[scenarioKey];
-  const ev = eventShort(scenarioKey, ww);
-  const elseLabel = ww < 360 ? "else" : "otherwise";
-  return [
-    { path: "A", line1: `A · ${sc.a.name}`, line2: `${ev} → ${sc.a.ifEvent}`, line3: `${elseLabel} → ${sc.a.ifNot}` },
-    { path: "B", line1: `B · ${sc.b.name}`, line2: `${ev} → ${sc.b.ifEvent}`, line3: `${elseLabel} → ${sc.b.ifNot}` },
-  ];
-}
-
-const CHAR_W = 0.52;
+const CHAR_W = 0.56;
 
 export function estimateTextWidth(text, fontPx) {
   return text.length * fontPx * CHAR_W;
 }
 
-/**
- * Node-side layout regression: payoff strings must fit inside chart inner width.
- * @returns {string | null} error message
- */
-export function assertPayoffsFitInnerPanel(ww, hh, scenarioKey) {
-  const chart = layoutChart(ww, hh);
-  for (const row of payoffRows(scenarioKey, ww)) {
-    for (const line of [row.line1, row.line2, row.line3]) {
-      if (estimateTextWidth(line, chart.fontSm) > chart.innerW) {
-        return `${scenarioKey} @ ${ww}x${hh}: "${line}" wider than panel (${chart.innerW.toFixed(0)}px)`;
-      }
-    }
-  }
-  return null;
-}
-
-/** Shared FX + event-pill geometry (must match DecisionTheoryDemo paint). */
-export function getFxLayout(ww, hh) {
-  const chart = layoutChart(ww, hh);
-  const pillW = Math.min(chart.innerW, ww < 400 ? chart.w * 0.92 : chart.w * 0.78);
-  const pillH = 40;
-  const pill = {
-    l: chart.forkX - pillW / 2,
-    r: chart.forkX + pillW / 2,
-    t: chart.forkY - 30,
-    b: chart.forkY - 30 + pillH,
+/** Anchor-based sprite AABB (same math as art-pack spriteBounds, no flip). */
+export function spriteAabb(meta, cx, cy, scale) {
+  const w = meta.w * scale;
+  const h = meta.h * scale;
+  return {
+    l: cx - meta.ax * scale,
+    r: cx - meta.ax * scale + w,
+    t: cy - meta.ay * scale,
+    b: cy - meta.ay * scale + h,
   };
-  const scaleR = chart.treeH * 0.21;
-  const forkR = chart.treeH * 0.25;
-  const scale = {
-    cx: pill.l - scaleR - 8,
-    cy: chart.forkY - 6,
-    r: scaleR,
-  };
-  const fork = {
-    cx: pill.r + forkR + 8,
-    cy: chart.forkY,
-    r: forkR,
-  };
-  return { chart, pill, scale, fork };
-}
-
-function circleBox({ cx, cy, r }) {
-  return { l: cx - r, r: cx + r, t: cy - r, b: cy + r };
 }
 
 function rectsOverlap(a, b) {
   return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 }
 
-export function assertFxClearOfLabel(ww, hh) {
-  const fx = estimateFxRects(ww, hh);
-  if (rectsOverlap(fx.labelPill, fx.scale)) return `scale overlaps label @ ${ww}`;
-  if (rectsOverlap(fx.labelPill, fx.fork)) return `fork overlaps label @ ${ww}`;
-  return null;
+function insidePanel(rect, chart, slack = 2) {
+  return (
+    rect.l >= chart.panelL - slack &&
+    rect.r <= chart.panelR + slack &&
+    rect.t >= chart.panelT - slack &&
+    rect.b <= chart.panelB + slack
+  );
 }
 
-/** Coins sit in the bar band (right side), not in payoff rows. */
-export function estimateCoinsRect(ww, hh) {
+function insideCanvas(rect, ww, slack = 1) {
+  return rect.l >= -slack && rect.r <= ww + slack;
+}
+
+/**
+ * Coherent scene layout: vertical tree stack (scale → pill → branch hub), coins in payoff band.
+ * @param {number} ww
+ * @param {number} hh
+ * @param {string} scenarioKey
+ * @param {number} probPct
+ * @param {{ forkPulse?: number }} opts
+ */
+export function layoutScene(ww, hh, scenarioKey, probPct = 40, opts = {}) {
   const chart = layoutChart(ww, hh);
-  const coinR = chart.treeH * 0.16;
-  const cx = chart.left + chart.w - coinR - 6;
-  const cy = chart.barBase - chart.barMax * 0.35;
-  return { l: cx - coinR, r: cx + coinR, t: cy - coinR, b: cy + coinR };
+  const sc = SCENARIOS[scenarioKey];
+  const mobile = ww < 520;
+  const treeTop = chart.top + chart.payH + 4;
+  const treeBottom = chart.barTop - 10;
+  const forkPulse = opts.forkPulse ?? 0;
+
+  const showScale = ww >= 480;
+  let scaleS = showScale ? Math.min((chart.innerW * 0.22) / FX_ASSETS.scale.w, 0.26) : 0;
+  const scaleCx = chart.forkX;
+  let scaleCy = treeTop;
+  let scaleBox = null;
+
+  const pPct = Math.round(probPct);
+  const oPct = 100 - pPct;
+  const oddsLine = mobile
+    ? `${pPct}% event · ${oPct}% else`
+    : `${pPct}% if ${sc.eventLabel} · ${oPct}% otherwise`;
+  const pillPadX = 12;
+  const pillLineH = chart.fontSm * 1.2;
+  const pillW = Math.min(
+    chart.innerW,
+    Math.max(
+      estimateTextWidth(sc.eventLabel, chart.fontSm) + pillPadX * 2,
+      estimateTextWidth(oddsLine, Math.max(12, chart.fontSm - 1)) + pillPadX * 2
+    )
+  );
+  const pillH = pillLineH * 2 + 12;
+
+  /** @type {{ l:number, r:number, t:number, b:number, w:number, h:number, oddsLine:string, eventLabel:string }} */
+  let pill = { l: 0, r: 0, t: 0, b: 0, w: pillW, h: pillH, oddsLine, eventLabel: sc.eventLabel };
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if (scaleS > 0) {
+      scaleCy = treeTop + FX_ASSETS.scale.ay * scaleS + 2;
+      scaleBox = spriteAabb(FX_ASSETS.scale, scaleCx, scaleCy, scaleS);
+    } else {
+      scaleBox = null;
+    }
+    const pillTop = scaleBox ? scaleBox.b + 6 : treeTop + 2;
+    pill = {
+      l: chart.forkX - pillW / 2,
+      r: chart.forkX + pillW / 2,
+      t: pillTop,
+      b: pillTop + pillH,
+      w: pillW,
+      h: pillH,
+      oddsLine,
+      eventLabel: sc.eventLabel,
+    };
+    if (pill.b <= treeBottom - 10) break;
+    if (scaleS > 0.1) scaleS *= 0.88;
+    else {
+      scaleS = 0;
+      scaleBox = null;
+    }
+  }
+
+  let forkS = 0;
+  const forkCx = chart.forkX;
+  let forkCy = 0;
+  let forkBox = null;
+  if (forkPulse > 0.05) {
+    forkS = Math.min((chart.innerW * 0.38) / FX_ASSETS.fork.w, mobile ? 0.17 : 0.24);
+    forkCy = pill.b + 6 + FX_ASSETS.fork.ay * forkS;
+    forkBox = spriteAabb(FX_ASSETS.fork, forkCx, forkCy, forkS);
+    while (forkBox.b > treeBottom - 4 && forkS > 0.08) {
+      forkS *= 0.9;
+      forkCy = pill.b + 6 + FX_ASSETS.fork.ay * forkS;
+      forkBox = spriteAabb(FX_ASSETS.fork, forkCx, forkCy, forkS);
+    }
+  }
+
+  const branchStartY = forkBox ? forkBox.b + 4 : pill.b + 8;
+  let branchHubY = Math.min(treeBottom - 4, branchStartY + (mobile ? 12 : 14));
+
+  const showCoins = ww >= 520;
+  const coinsS = showCoins ? Math.min(36 / FX_ASSETS.coins.w, 0.18) : 0;
+  const coinsCx = chart.innerR - FX_ASSETS.coins.w * coinsS * 0.45;
+  const coinsCy = chart.top + chart.fontMd + 14;
+  const coinsBox = showCoins ? spriteAabb(FX_ASSETS.coins, coinsCx, coinsCy, coinsS) : null;
+
+  const barCxA = chart.bxA + chart.barW / 2;
+  const barCxB = chart.bxB + chart.barW / 2;
+
+  const barABox = {
+    l: chart.bxA,
+    r: chart.bxA + chart.barW,
+    t: chart.barTop,
+    b: chart.barBase + 22,
+  };
+  const barBBox = {
+    l: chart.bxB,
+    r: chart.bxB + chart.barW,
+    t: chart.barTop,
+    b: chart.barBase + 22,
+  };
+
+  return {
+    chart,
+    sc,
+    mobile,
+    scale: { cx: scaleCx, cy: scaleCy, s: scaleS, box: scaleBox, show: showScale },
+    pill,
+    fork: { cx: forkCx, cy: forkCy, s: forkS, box: forkBox },
+    coins: { cx: coinsCx, cy: coinsCy, s: coinsS, box: coinsBox, show: showCoins },
+    branchStartY,
+    branchHubY,
+    barCxA,
+    barCxB,
+    barABox,
+    barBBox,
+    payoffRows: payoffRows(scenarioKey, ww),
+  };
 }
 
-export function assertCoinsClearOfPayoffs(ww, hh, scenarioKey) {
-  const chart = layoutChart(ww, hh);
-  const coins = estimateCoinsRect(ww, hh);
-  const lineH = chart.fontSm * 1.38;
-  const payBottom = chart.top + 8 + chart.fontMd + lineH * 7;
-  const payBox = { l: chart.innerL, r: chart.innerR, t: chart.top, b: payBottom };
-  if (rectsOverlap(payBox, coins)) return `${scenarioKey} coins overlap payoff band @ ${ww}`;
-  return null;
+export function payoffRows(scenarioKey, ww = 1440) {
+  const sc = SCENARIOS[scenarioKey];
+  const ev = eventShort(scenarioKey, ww);
+  const elseLabel = ww < 360 ? "else" : "otherwise";
+  return [
+    {
+      path: "A",
+      title: `A · ${sc.a.name}`,
+      valEvent: `${ev} → ${sc.a.ifEvent}`,
+      valElse: `${elseLabel} → ${sc.a.ifNot}`,
+    },
+    {
+      path: "B",
+      title: `B · ${sc.b.name}`,
+      valEvent: `${ev} → ${sc.b.ifEvent}`,
+      valElse: `${elseLabel} → ${sc.b.ifNot}`,
+    },
+  ];
 }
 
-/** Fork label pill must sit between FX sprites (scale left, fork right). */
-export function assertForkFxPlacement(ww, hh) {
-  const { pill, scale, fork } = getFxLayout(ww, hh);
-  const scaleBox = circleBox(scale);
-  const forkBox = circleBox(fork);
-  if (rectsOverlap(pill, scaleBox)) return `scale overlaps event pill @ ${ww}`;
-  if (rectsOverlap(pill, forkBox)) return `fork overlaps event pill @ ${ww}`;
-  if (rectsOverlap(scaleBox, forkBox)) return `scale overlaps fork @ ${ww}`;
-  return null;
+/**
+ * @returns {string | null}
+ */
+export function assertDecisionTheoryLayout(ww, hh, scenarioKey, opts = {}) {
+  const scene = layoutScene(ww, hh, scenarioKey, opts.probPct ?? DEFAULT_PROB[scenarioKey], opts);
+  const { chart, scale, pill, fork, coins, barABox, barBBox, payoffRows: rows } = scene;
+
+  for (const row of rows) {
+    if (estimateTextWidth(row.valEvent, chart.fontSm) > chart.innerW) {
+      return `payoff value line too wide @ ${ww}: ${row.valEvent}`;
+    }
+    if (estimateTextWidth(row.valElse, chart.fontSm) > chart.innerW) {
+      return `payoff else line too wide @ ${ww}: ${row.valElse}`;
+    }
+    if (row.valEvent.includes("…") || row.valElse.includes("…")) {
+      return `payoff values truncated @ ${ww}`;
+    }
+  }
+
+  const sprites = [];
+  if (scale.box) sprites.push({ id: "scale", ...scale.box });
+  if (fork.box) sprites.push({ id: "fork", ...fork.box });
+  if (coins.box) sprites.push({ id: "coins", ...coins.box });
+
+  for (const s of sprites) {
+    if (!insidePanel(s, chart)) return `${s.id} outside chart panel @ ${ww}`;
+    if (!insideCanvas(s, ww)) return `${s.id} outside canvas @ ${ww}`;
+  }
+
+  if (coins.box && (rectsOverlap(coins.box, barABox) || rectsOverlap(coins.box, barBBox))) {
+    return `coins overlap bars @ ${ww}`;
+  }
+
+  if (scale.box && rectsOverlap(scale.box, pill)) return `scale overlaps pill @ ${ww}`;
+  if (fork.box && rectsOverlap(fork.box, pill)) return `fork overlaps pill @ ${ww}`;
+  if (fork.box && scale.box && rectsOverlap(fork.box, scale.box)) return `fork overlaps scale @ ${ww}`;
+
+  const treeBottom = chart.barTop - 10;
+  if (pill.b > treeBottom - 4) {
+    return `event pill extends into bar zone @ ${ww}`;
+  }
+  if (scene.branchHubY < pill.b + 4) {
+    return `branch hub overlaps pill @ ${ww}`;
+  }
+  if (scene.branchStartY < pill.b + 2) {
+    return `branches start inside pill @ ${ww}`;
+  }
+
+  return assertBackdropCoversWidth(ww, hh);
 }
 
 export function assertBackdropCoversWidth(ww, hh, imgW = 1920, imgH = 1080) {
@@ -206,11 +340,7 @@ export function assertBackdropCoversWidth(ww, hh, imgW = 1920, imgH = 1080) {
   return null;
 }
 
-export function assertDecisionTheoryLayout(ww, hh, scenarioKey) {
-  return (
-    assertPayoffsFitInnerPanel(ww, hh, scenarioKey) ||
-    assertCoinsClearOfPayoffs(ww, hh, scenarioKey) ||
-    assertForkFxPlacement(ww, hh) ||
-    assertBackdropCoversWidth(ww, hh)
-  );
+/** @deprecated use layoutScene */
+export function getFxLayout(ww, hh) {
+  return layoutScene(ww, hh, "picnic");
 }

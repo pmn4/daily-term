@@ -12,6 +12,7 @@ export function invariant({ status, data }) {
   if (!/\d+% chance of/.test(status)) return "status missing probability clause";
   if (data.dtDtChoice === "none" && /You chose path/.test(status)) return "no choice but status claims pick";
   if (data.dtDtChoice !== "none" && !/You chose path/.test(status)) return "choice made but status missing pick";
+  if (data.dtDtLayoutOk === "0") return "canvas layout regression (text/FX overlap or overflow)";
   return null;
 }
 
@@ -24,19 +25,26 @@ export default {
   async run(ctx) {
     const picnic = ctx.role("button", /^Picnic$/i);
     const commute = ctx.role("button", /^Commute$/i);
+    const warranty = ctx.role("button", /^Warranty$/i);
     const pickA = ctx.role("button", /Pick path A/i);
     const pickB = ctx.role("button", /Pick path B/i);
     const reset = ctx.role("button", /^Reset$/i);
     const slider = ctx.page.locator('.dt-theory-prob input[type="range"]');
 
     await ctx.tap(picnic);
-    await ctx.waitData((d) => d.dtDtScenario === "picnic", "picnic scenario");
+    await ctx.waitData(
+      (d) => d.dtDtScenario === "picnic" && d.dtDtLayoutOk === "1",
+      "picnic scenario layout ok"
+    );
 
     await slider.fill("55");
     await ctx.waitData((d) => d.dtDtProb === "55", "probability 55");
 
     await ctx.tap(pickA);
-    await ctx.waitData((d) => d.dtDtInFlight === "0" && d.dtDtChoice === "a", "pick A settled");
+    await ctx.waitData(
+      (d) => d.dtDtInFlight === "0" && d.dtDtChoice === "a" && d.dtDtLayoutOk === "1",
+      "pick A settled layout ok"
+    );
     await ctx.expectStatusClause({
       selector: ".dt-theory-status",
       strip: /path A scores \d+.*path B scores \d+|chance of \w+ \d+%/gi,
@@ -45,15 +53,31 @@ export default {
     });
 
     await ctx.tap(commute);
-    await ctx.waitData((d) => d.dtDtScenario === "commute" && d.dtDtChoice === "none", "commute reset");
+    await ctx.waitData(
+      (d) => d.dtDtScenario === "commute" && d.dtDtChoice === "none" && d.dtDtLayoutOk === "1",
+      "commute reset layout ok"
+    );
 
     await ctx.tap(pickB);
-    await ctx.waitData((d) => d.dtDtChoice === "b", "pick B");
+    await ctx.waitData(
+      (d) => d.dtDtChoice === "b" && d.dtDtInFlight === "0" && d.dtDtLayoutOk === "1",
+      "pick B settled layout ok"
+    );
+
+    await ctx.tap(warranty);
+    await ctx.waitData(
+      (d) => d.dtDtScenario === "warranty" && d.dtDtLayoutOk === "1",
+      "warranty scenario layout ok"
+    );
 
     await ctx.tap(reset);
     await ctx.waitData(
-      (d) => d.dtDtChoice === "none" && d.dtDtProb === String(40),
-      "reset idle with default odds"
+      (d) =>
+        d.dtDtChoice === "none" &&
+        d.dtDtScenario === "warranty" &&
+        d.dtDtProb === String(22) &&
+        d.dtDtLayoutOk === "1",
+      "reset idle on warranty default odds"
     );
   },
 };

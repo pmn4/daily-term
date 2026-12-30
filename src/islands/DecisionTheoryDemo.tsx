@@ -3,6 +3,15 @@ import { useReducedMotion } from "motion/react";
 import { demoChromeCss } from "./demo-chrome";
 import { getCanvasDpr } from "../lib/canvas-dpr";
 import {
+  SCENARIOS,
+  DEFAULT_PROB,
+  expectedUtility,
+  layoutChart,
+  eventShort,
+  assertDecisionTheoryLayout,
+  getFxLayout,
+} from "../lib/decision-theory-layout.mjs";
+import {
   assetByFile,
   drawSprite,
   loadArtPack,
@@ -14,46 +23,8 @@ import {
 
 const SLUG = "decision-theory";
 
-export type DtScenario = "picnic" | "commute" | "warranty";
-
-type Payoffs = { name: string; ifEvent: number; ifNot: number };
-
-const SCENARIOS: Record<
-  DtScenario,
-  { label: string; short: string; eventLabel: string; probLabel: string; a: Payoffs; b: Payoffs }
-> = {
-  picnic: {
-    label: "Picnic plan",
-    short: "Picnic",
-    eventLabel: "rain",
-    probLabel: "Rain odds",
-    a: { name: "Outdoor feast", ifEvent: 12, ifNot: 92 },
-    b: { name: "Indoor backup", ifEvent: 68, ifNot: 68 },
-  },
-  commute: {
-    label: "Commute choice",
-    short: "Commute",
-    eventLabel: "gridlock",
-    probLabel: "Gridlock odds",
-    a: { name: "Scenic side streets", ifEvent: 22, ifNot: 88 },
-    b: { name: "Highway sprint", ifEvent: 58, ifNot: 62 },
-  },
-  warranty: {
-    label: "Appliance bet",
-    short: "Warranty",
-    eventLabel: "major fault",
-    probLabel: "Fault odds",
-    a: { name: "Extended warranty", ifEvent: 78, ifNot: 52 },
-    b: { name: "Skip warranty", ifEvent: 28, ifNot: 86 },
-  },
-};
-
-const DEFAULT_PROB: Record<DtScenario, number> = { picnic: 40, commute: 40, warranty: 22 };
-
-export function expectedUtility(p: number, pay: Payoffs): number {
-  const prob = Math.max(0, Math.min(1, p));
-  return prob * pay.ifEvent + (1 - prob) * pay.ifNot;
-}
+export type DtScenario = keyof typeof SCENARIOS;
+export { expectedUtility };
 
 export function deriveDecisionTheoryStatus(
   scenario: DtScenario,
@@ -114,68 +85,11 @@ function poseFor(choice: "none" | "a" | "b", evA: number, evB: number, inFlight:
   return "person-regret.webp";
 }
 
-type ChartLayout = {
-  left: number;
-  top: number;
-  w: number;
-  h: number;
-  payH: number;
-  treeH: number;
-  barH: number;
-  barBase: number;
-  barMax: number;
-  barW: number;
-  bxA: number;
-  bxB: number;
-  forkX: number;
-  forkY: number;
-  fontMd: number;
-  fontSm: number;
-};
-
+type ChartLayout = ReturnType<typeof layoutChart>;
 type CharLayout = { x: number; floor: number; scale: number };
 
 const SPRITE_H = 395;
 const SPRITE_W = 208;
-
-function layoutChart(ww: number, hh: number): ChartLayout {
-  const margin = Math.max(10, ww * 0.03);
-  const left = ww * (ww < 400 ? 0.4 : 0.36);
-  const w = ww - left - margin;
-  const top = margin;
-  const h = hh - top - margin;
-  const payH = h * (ww < 400 ? 0.34 : 0.3);
-  const treeH = h * 0.28;
-  const barH = h - payH - treeH - 8;
-  const barBase = top + payH + treeH + barH - 10;
-  const barMax = barH - 36;
-  const gap = Math.max(12, w * 0.1);
-  const barW = Math.max(ww < 400 ? 52 : 64, (w - gap - 16) * 0.38);
-  const bxA = left + (w - (barW * 2 + gap)) / 2;
-  const bxB = bxA + barW + gap;
-  const forkX = left + w / 2;
-  const forkY = top + payH + treeH * 0.35;
-  const fontMd = Math.max(12, Math.min(14, ww * 0.034));
-  const fontSm = Math.max(12, Math.min(13, ww * 0.03));
-  return {
-    left,
-    top,
-    w,
-    h,
-    payH,
-    treeH,
-    barH,
-    barBase,
-    barMax,
-    barW,
-    bxA,
-    bxB,
-    forkX,
-    forkY,
-    fontMd,
-    fontSm,
-  };
-}
 
 function layoutChar(ww: number, hh: number, chart: ChartLayout): CharLayout {
   const margin = Math.max(8, ww * 0.03);
@@ -192,55 +106,141 @@ function layoutChar(ww: number, hh: number, chart: ChartLayout): CharLayout {
 function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
   const bg = assetByFile(pack, "bg-1-study.webp");
   if (!bg) return;
-  const scale = Math.max(ww / bg.img.width, hh / bg.img.height) * 1.08;
+  const scale = Math.max(ww / bg.img.width, hh / bg.img.height);
   const dw = bg.img.width * scale;
   const dh = bg.img.height * scale;
-  ctx.drawImage(bg.img, ww * 0.42 - dw * 0.55, hh - dh + hh * 0.04, dw, dh);
+  let dx = (ww - dw) / 2;
+  let dy = hh - dh;
+  if (dx > 0) dx = 0;
+  if (dy > 0) dy = 0;
+  if (dx + dw < ww) dx = ww - dw;
+  if (dy + dh < hh) dy = hh - dh;
+  ctx.drawImage(bg.img, dx, dy, dw, dh);
+}
+
+function truncateToWidth(ctx: CanvasRenderingContext2D, text: string, maxW: number): string {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 2 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
+  return `${t}…`;
+}
+
+function drawPayoffPanel(
+  ctx: CanvasRenderingContext2D,
+  chart: ChartLayout,
+  scenario: DtScenario,
+  ww: number
+): boolean {
+  const sc = SCENARIOS[scenario];
+  const ev = eventShort(scenario, ww);
+  const elseWord = ww < 360 ? "else" : "otherwise";
+  const maxW = chart.innerW;
+  const lineH = chart.fontSm * 1.38;
+  let y = chart.top + 8 + chart.fontMd;
+  let layoutOk = true;
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = `700 ${chart.fontMd}px system-ui,sans-serif`;
+  ctx.fillText("Payoffs (0–100)", chart.innerL, y);
+  y += chart.fontMd + 8;
+
+  const drawPath = (letter: "A" | "B", name: string, ifEv: number, ifNot: number, nameColor: string) => {
+    ctx.font = `600 ${chart.fontSm}px system-ui,sans-serif`;
+    ctx.fillStyle = nameColor;
+    const title = truncateToWidth(ctx, `${letter} · ${name}`, maxW);
+    ctx.fillText(title, chart.innerL, y);
+    y += lineH;
+    ctx.fillStyle = "#94a3b8";
+    const row2 = truncateToWidth(ctx, `${ev} → ${ifEv}`, maxW * 0.48);
+    const row3 = truncateToWidth(ctx, `${elseWord} → ${ifNot}`, maxW * 0.48);
+    if (ww >= 520) {
+      ctx.fillText(`${ev} → ${ifEv}`, chart.innerL, y);
+      ctx.fillText(`${elseWord} → ${ifNot}`, chart.innerL + maxW * 0.52, y);
+    } else {
+      ctx.fillText(row2, chart.innerL, y);
+      y += lineH;
+      ctx.fillText(row3, chart.innerL, y);
+    }
+    y += lineH + 4;
+  };
+
+  drawPath("A", sc.a.name, sc.a.ifEvent, sc.a.ifNot, "#a5f3fc");
+  drawPath("B", sc.b.name, sc.b.ifEvent, sc.b.ifNot, "#fde68a");
+  return layoutOk;
 }
 
 function drawBranchTree(
   ctx: CanvasRenderingContext2D,
   chart: ChartLayout,
+  ww: number,
   p: number,
   sc: (typeof SCENARIOS)[DtScenario],
+  choice: "none" | "a" | "b",
   idleT: number,
   reduced: boolean
 ) {
-  const { left, top, payH, treeH, forkX, forkY, w, fontSm } = chart;
-  const ax = left + w * 0.22;
-  const bx = left + w * 0.78;
-  const outY = top + payH + treeH * 0.82;
+  const { forkX, forkY, fontSm, bxA, bxB, barW, barTop } = chart;
+  const barCxA = bxA + barW / 2;
+  const barCxB = bxB + barW / 2;
+  const junctionY = forkY + chart.treeH * 0.28;
+  const pPct = Math.round(p * 100);
+  const oPct = 100 - pPct;
   const dashOff = reduced ? 0 : (idleT * 24) % 16;
+
+  const branchStroke = (active: boolean) =>
+    active ? "rgba(254,240,138,0.9)" : "rgba(45,212,191,0.55)";
 
   ctx.save();
   ctx.setLineDash(reduced ? [] : [6, 5]);
   ctx.lineDashOffset = -dashOff;
-  ctx.strokeStyle = "rgba(45,212,191,0.55)";
-  ctx.lineWidth = 2;
+  ctx.lineWidth = choice === "a" ? 2.5 : 2;
+  ctx.strokeStyle = branchStroke(choice === "a");
   ctx.beginPath();
   ctx.moveTo(forkX, forkY);
-  ctx.lineTo(ax, outY);
+  ctx.lineTo(barCxA, junctionY);
+  ctx.lineTo(barCxA, barTop + 6);
+  ctx.stroke();
+
+  ctx.lineWidth = choice === "b" ? 2.5 : 2;
+  ctx.strokeStyle = branchStroke(choice === "b");
+  ctx.beginPath();
   ctx.moveTo(forkX, forkY);
-  ctx.lineTo(bx, outY);
+  ctx.lineTo(barCxB, junctionY);
+  ctx.lineTo(barCxB, barTop + 6);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.restore();
 
-  ctx.font = `600 ${fontSm}px system-ui,sans-serif`;
   ctx.textAlign = "center";
-  ctx.fillStyle = "#99f6e4";
-  ctx.fillText(`A · ${Math.round(p * 100)}% / ${Math.round((1 - p) * 100)}%`, ax, outY + 14);
-  ctx.fillText(`B · ${Math.round(p * 100)}% / ${Math.round((1 - p) * 100)}%`, bx, outY + 14);
+  ctx.font = `700 ${fontSm}px system-ui,sans-serif`;
+  ctx.fillStyle = choice === "a" ? "#fef08a" : "#99f6e4";
+  ctx.fillText("Path A", barCxA, junctionY + 14);
+  ctx.fillStyle = choice === "b" ? "#fef08a" : "#fde68a";
+  ctx.fillText("Path B", barCxB, junctionY + 14);
 
   const pulse = reduced ? 0 : 0.5 + 0.5 * Math.sin(idleT * 2.2);
   ctx.fillStyle = `rgba(251,191,36,${0.35 + pulse * 0.25})`;
   ctx.beginPath();
-  ctx.arc(forkX, forkY, 5 + pulse * 2, 0, Math.PI * 2);
+  ctx.arc(forkX, forkY + 4, 5 + pulse * 2, 0, Math.PI * 2);
   ctx.fill();
+
+  const pillW = Math.min(chart.innerW, ww < 400 ? chart.w * 0.92 : chart.w * 0.78);
+  fillRoundRect(ctx, forkX - pillW / 2, forkY - 30, pillW, 40, 8, "rgba(15,23,42,0.94)");
+  ctx.strokeStyle = "rgba(45,212,191,0.55)";
+  ctx.lineWidth = 1;
+  strokeRoundRect(ctx, forkX - pillW / 2, forkY - 30, pillW, 40, 8);
+  ctx.stroke();
 
   ctx.fillStyle = "#5eead4";
   ctx.font = `700 ${fontSm}px system-ui,sans-serif`;
-  ctx.fillText(sc.eventLabel, forkX, forkY - 10);
+  ctx.fillText(sc.eventLabel, forkX, forkY - 14);
+  ctx.fillStyle = "#a7f3d0";
+  ctx.font = `600 ${Math.max(12, fontSm - 1)}px system-ui,sans-serif`;
+  let oddsLine =
+    ww < 400 ? `${pPct}% event · ${oPct}% else` : `${pPct}% if ${sc.eventLabel} · ${oPct}% otherwise`;
+  oddsLine = truncateToWidth(ctx, oddsLine, pillW - 10);
+  ctx.fillText(oddsLine, forkX, forkY + 2);
 }
 
 export default function DecisionTheoryDemo() {
@@ -300,6 +300,11 @@ export default function DecisionTheoryDemo() {
     canvas.dataset.dtDtLast = s.lastEvent;
     const pose = poseFor(s.choice, a, b, s.inFlight);
     canvas.dataset.dtDtPose = pose.replace("person-", "").replace(".webp", "");
+    const dpr = getCanvasDpr();
+    const ww = canvas.width / dpr;
+    const hh = canvas.height / dpr;
+    const layoutErr = assertDecisionTheoryLayout(ww, hh, s.scenario);
+    canvas.dataset.dtDtLayoutOk = layoutErr ? "0" : "1";
   }, []);
 
   const syncStatus = useCallback(() => {
@@ -377,36 +382,23 @@ export default function DecisionTheoryDemo() {
     strokeRoundRect(ctx, chart.left - 6, chart.top - 4, chart.w + 12, chart.h + 8, 12);
     ctx.stroke();
 
-    const payTop = chart.top + 8;
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = `700 ${chart.fontMd}px system-ui,sans-serif`;
-    ctx.fillText("Payoffs (0–100)", chart.left + 10, payTop + chart.fontMd);
-    ctx.font = `600 ${chart.fontSm}px system-ui,sans-serif`;
-    ctx.fillStyle = "#a5f3fc";
-    ctx.fillText(`A: ${sc.a.name}`, chart.left + 10, payTop + chart.fontMd + 16);
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillText(
-      `If ${sc.eventLabel} → ${sc.a.ifEvent} · otherwise → ${sc.a.ifNot}`,
-      chart.left + 10,
-      payTop + chart.fontMd + 32
-    );
-    ctx.fillStyle = "#fde68a";
-    ctx.fillText(`B: ${sc.b.name}`, chart.left + 10, payTop + chart.fontMd + 52);
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillText(
-      `If ${sc.eventLabel} → ${sc.b.ifEvent} · otherwise → ${sc.b.ifNot}`,
-      chart.left + 10,
-      payTop + chart.fontMd + 68
-    );
+    const payLayoutOk = drawPayoffPanel(ctx, chart, s.scenario, ww);
 
-    drawBranchTree(ctx, chart, prob, sc, s.idleT, reduced);
+    const fxLayout = getFxLayout(ww, hh);
+    drawBranchTree(ctx, chart, ww, prob, sc, s.choice, s.idleT, reduced);
 
     const scaleFx = assetByFile(pack, "fx-scale.webp");
-    if (scaleFx && s.choice === "none") {
-      const scFx = (chart.treeH * 0.45) / scaleFx.img.height;
+    if (scaleFx) {
+      const scFx = (chart.treeH * 0.42) / scaleFx.img.height;
       const sway = reduced ? 0 : Math.sin(s.idleT * 1.2) * 0.04;
-      drawSprite(ctx, scaleFx.img, scaleFx.meta, chart.forkX, chart.forkY - 8, scFx * (1 + sway));
+      drawSprite(
+        ctx,
+        scaleFx.img,
+        scaleFx.meta,
+        fxLayout.scale.cx,
+        fxLayout.scale.cy,
+        scFx * (1 + sway)
+      );
     }
 
     const drawBar = (x: number, label: string, ev: number, displayEv: number, accent: string, highlight: boolean) => {
@@ -431,8 +423,12 @@ export default function DecisionTheoryDemo() {
     const tie = Math.round(aEv) === Math.round(bEv);
     const leadA = !tie && aEv > bEv;
     const leadB = !tie && bEv > aEv;
-    drawBar(chart.bxA, "Path A", aEv, s.evDispA, "#2dd4bf", (leadA || tie) && s.choice === "none");
-    drawBar(chart.bxB, "Path B", bEv, s.evDispB, "#fbbf24", (leadB || tie) && s.choice === "none");
+    const highlightA =
+      s.choice === "a" || (s.choice === "none" && (leadA || tie));
+    const highlightB =
+      s.choice === "b" || (s.choice === "none" && (leadB || tie));
+    drawBar(chart.bxA, "Path A", aEv, s.evDispA, "#2dd4bf", highlightA);
+    drawBar(chart.bxB, "Path B", bEv, s.evDispB, "#fbbf24", highlightB);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#99f6e4";
@@ -441,33 +437,36 @@ export default function DecisionTheoryDemo() {
 
     const coins = assetByFile(pack, "fx-coins.webp");
     if (coins) {
-      const scC = (chart.payH * 0.35) / coins.img.height;
+      const scC = (chart.treeH * 0.32) / coins.img.height;
       const spin = reduced ? 0 : s.idleT * 0.8;
+      const coinX = chart.innerR - 4;
+      const coinY = chart.barBase - chart.barMax * 0.38;
       ctx.save();
       ctx.globalAlpha = 0.75 + (reduced ? 0 : 0.2 * Math.sin(spin));
-      drawSprite(
-        ctx,
-        coins.img,
-        coins.meta,
-        chart.left + chart.w - 12,
-        chart.top + chart.payH * 0.55,
-        scC
-      );
+      drawSprite(ctx, coins.img, coins.meta, coinX, coinY, scC);
       ctx.restore();
     }
 
     if (s.forkPulse > 0.05) {
       const fx = assetByFile(pack, "fx-fork.webp");
       if (fx) {
-        const scFx = (chart.treeH * 0.55) / fx.img.height;
+        const scFx = (chart.treeH * 0.5) / fx.img.height;
         ctx.save();
         ctx.globalAlpha = Math.min(1, s.forkPulse);
-        drawSprite(ctx, fx.img, fx.meta, chart.forkX, chart.forkY, scFx * (0.9 + s.forkPulse * 0.15));
+        drawSprite(
+          ctx,
+          fx.img,
+          fx.meta,
+          fxLayout.fork.cx,
+          fxLayout.fork.cy,
+          scFx * (0.9 + s.forkPulse * 0.15)
+        );
         ctx.restore();
       }
     }
 
     c.dataset.dtHits = "[]";
+    if (!payLayoutOk) c.dataset.dtDtLayoutOk = "0";
     publishCanvas(c);
   }, [publishCanvas, reduced]);
 
@@ -633,7 +632,7 @@ export default function DecisionTheoryDemo() {
         .dt-theory-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
         .dt-theory-actions button { padding: 0.55rem 0.85rem; min-height: 44px; border-radius: 10px; border: 1px solid rgba(45,212,191,0.5); background: rgba(15,118,110,0.88); color: #f0fdfa; cursor: pointer; }
         .dt-theory-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; background: rgba(15,23,42,0.88); }
-        .dt-theory-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #a7f3d0; min-height: 108px; height: 108px; overflow: visible; }
+        .dt-theory-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #a7f3d0; min-height: calc(4 * 1.45em); overflow: visible; }
         .dt-theory-canvas { width: 100%; max-width: 100%; height: min(88vw, 420px); min-height: 360px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.45); box-shadow: 0 24px 64px rgba(6,78,59,0.28); background: #042f2e; touch-action: manipulation; }
         @media (max-width: 559px) {
           .dt-theory-scenes { padding: 0.35rem 0.45rem; }

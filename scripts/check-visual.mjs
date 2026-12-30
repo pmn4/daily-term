@@ -319,6 +319,14 @@ async function primeDemo(page, slug) {
         parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
       { timeout: CANVAS_TIMEOUT_MS }
     );
+  } else if (slug === "decision-theory") {
+    await waitForDemoCanvas(page);
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#dt-demo canvas")?.dataset.dtDtScenario === "picnic" &&
+        parseFloat(document.querySelector("#dt-demo canvas")?.dataset.dtCharHeightFrac || "0") > 0,
+      { timeout: CANVAS_TIMEOUT_MS }
+    );
   }
 }
 

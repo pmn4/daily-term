@@ -20,15 +20,16 @@ import YagniOgCard from "../../../../islands/og/YagniOgCard";
 import IoAmplificationOgCard from "../../../../islands/og/IoAmplificationOgCard";
 import PsychologyOgCard from "../../../../islands/og/PsychologyOgCard";
 import ExposureBiasOgCard from "../../../../islands/og/ExposureBiasOgCard";
+import DecisionTheoryOgCard from "../../../../islands/og/DecisionTheoryOgCard";
 import OgCardReady from "../../../../islands/og/OgCardReady";
 
 export function getStaticPaths() {
-  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni", "io-amplification", "psychology", "exposure-bias"];
+  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni", "io-amplification", "psychology", "exposure-bias", "decision-theory"];
   return slugs.filter((slug) => isPublished(slug)).map((slug) => ({ params: { slug } }));
 }
 
 const { slug } = Astro.params;
-const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni", "io-amplification", "psychology", "exposure-bias"]);
+const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni", "io-amplification", "psychology", "exposure-bias", "decision-theory"]);
 if (!slug || !publishedOg.has(slug as OgSlug) || !isPublished(slug)) {
   return new Response("Not found", { status: 404 });
 }
@@ -71,6 +72,7 @@ const meta = OG_COPY[slug as OgSlug];
         {slug === "io-amplification" && <IoAmplificationOgCard client:only="react" />}
         {slug === "psychology" && <PsychologyOgCard client:only="react" />}
         {slug === "exposure-bias" && <ExposureBiasOgCard client:only="react" />}
+        {slug === "decision-theory" && <DecisionTheoryOgCard client:only="react" />}
         <div class="og-card__scene-fade" aria-hidden="true"></div>
       </div>
     </div>

@@ -108,6 +108,12 @@ export const OG_COPY = {
     accent: "#a78bfa",
     gradientWidth: 0.52,
   },
+  "decision-theory": {
+    title: "Decision Theory",
+    sub: "Outcomes · odds · values",
+    accent: "#2dd4bf",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

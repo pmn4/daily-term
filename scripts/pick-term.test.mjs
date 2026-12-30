@@ -27,14 +27,21 @@ function unpublishedPools(terms, manifest) {
 }
 
 test("next group after first interleave general publish is cs", () => {
-  const manifest = load("manifest.json").filter((e) => e.slug !== "exposure-bias");
+  const manifest = load("manifest.json").filter(
+    (e) => e.slug !== "exposure-bias" && e.slug !== "decision-theory"
+  );
   assert.equal(nextPickGroup(manifest, generalSet), "cs");
 });
 
 test("same seed on same day picks the same slug", () => {
   const terms = JSON.parse(JSON.stringify(load("terms.json")));
+  for (const t of terms) {
+    if (isGeneralConcept(t.slug, generalSet) && t.slug !== "psychology") {
+      t.published = true;
+    }
+  }
   const manifest = JSON.parse(JSON.stringify(load("manifest.json"))).filter(
-    (e) => e.slug !== "psychology" && e.slug !== "exposure-bias"
+    (e) => e.slug !== "psychology" && e.slug !== "exposure-bias" && e.slug !== "decision-theory"
   );
   const psych = terms.find((t) => t.slug === "psychology");
   if (psych) psych.published = false;
@@ -83,6 +90,18 @@ test("interleaved simulation alternates while both pools have terms", () => {
   const sinceStart = manifest.filter((e) => e.date >= INTERLEAVE_START_DATE);
   const publishedGeneral = sinceStart.filter((e) => isGeneralConcept(e.slug, generalSet)).length;
   assert.equal(publishedGeneral, 28);
+});
+
+test("2026-12-30 seed picks decision-theory (general interleave)", () => {
+  const terms = load("terms.json");
+  const manifest = load("manifest.json").filter((e) => e.slug !== "decision-theory");
+  const dt = terms.find((t) => t.slug === "decision-theory");
+  const termsCopy = JSON.parse(JSON.stringify(terms));
+  const dtCopy = termsCopy.find((t) => t.slug === "decision-theory");
+  if (dtCopy) dtCopy.published = false;
+  const result = pickTerm({ terms: termsCopy, manifest, generalSlugs, seed: "2026-12-30" });
+  assert.equal(result.meta.group, "general");
+  assert.equal(result.pick.slug, "decision-theory");
 });
 
 test("falls back to CS when general pool is empty", () => {

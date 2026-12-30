@@ -55,6 +55,15 @@ test("decision-theory coins hidden on mobile", () => {
   assert.equal(wide.coins.show, true);
 });
 
+for (const probPct of [5, 95]) {
+  for (const ww of WIDTHS) {
+    test(`picnic slider extreme ${probPct}% @ ${ww}px`, () => {
+      const err = assertDecisionTheoryLayout(ww, HEIGHT, "picnic", { probPct, forkPulse: 0 });
+      assert.equal(err, null, err ?? "layout");
+    });
+  }
+}
+
 test("decision-theory chart inner width keeps padding at 320px", () => {
   const chart = layoutChart(320, HEIGHT);
   assert.ok(chart.innerW > 0);

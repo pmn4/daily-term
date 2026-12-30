@@ -189,10 +189,11 @@ function drawBranches(
     ctx.lineWidth = active ? 2.5 : 2;
     ctx.strokeStyle = branchStroke(active);
     ctx.beginPath();
+    const { branchStopY } = scene;
     ctx.moveTo(forkX, branchStartY);
     ctx.lineTo(forkX, branchHubY);
     ctx.lineTo(barCx, branchHubY);
-    ctx.lineTo(barCx, chart.barTop + 4);
+    ctx.lineTo(barCx, branchStopY);
     ctx.stroke();
   };
   toBar(barCxA, choice === "a");
@@ -397,14 +398,17 @@ export default function DecisionTheoryDemo() {
 
     drawPayoffPanel(ctx, chart, s.scenario, ww);
 
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#99f6e4";
-    ctx.font = `700 ${chart.fontMd}px system-ui,sans-serif`;
-    ctx.fillText("Expected value", chart.forkX, scene.branchHubY - 6);
-
     drawBranches(ctx, scene, s.choice, s.idleT, reduced);
 
-    const drawBar = (x: number, label: string, ev: number, displayEv: number, accent: string, highlight: boolean) => {
+    const drawBar = (
+      x: number,
+      label: string,
+      ev: number,
+      displayEv: number,
+      accent: string,
+      highlight: boolean,
+      valueY: number
+    ) => {
       const h = (displayEv / 100) * chart.barMax;
       fillRoundRect(ctx, x, chart.barBase - chart.barMax, chart.barW, chart.barMax, 8, "rgba(51,65,85,0.9)");
       fillRoundRect(ctx, x, chart.barBase - h, chart.barW, Math.max(2, h), 8, accent);
@@ -420,7 +424,7 @@ export default function DecisionTheoryDemo() {
       ctx.fillText(label, x + chart.barW / 2, chart.barBase + 16);
       ctx.fillStyle = "#f8fafc";
       ctx.font = `600 ${chart.fontSm}px system-ui,sans-serif`;
-      ctx.fillText(String(Math.round(ev)), x + chart.barW / 2, chart.barBase - h - 8);
+      ctx.fillText(String(Math.round(ev)), x + chart.barW / 2, valueY);
     };
 
     const tie = Math.round(aEv) === Math.round(bEv);
@@ -430,8 +434,8 @@ export default function DecisionTheoryDemo() {
       s.choice === "a" || (s.choice === "none" && (leadA || tie));
     const highlightB =
       s.choice === "b" || (s.choice === "none" && (leadB || tie));
-    drawBar(chart.bxA, "Path A", aEv, s.evDispA, "#2dd4bf", highlightA);
-    drawBar(chart.bxB, "Path B", bEv, s.evDispB, "#fbbf24", highlightB);
+    drawBar(chart.bxA, "Path A", aEv, s.evDispA, "#2dd4bf", highlightA, scene.evValueY);
+    drawBar(chart.bxB, "Path B", bEv, s.evDispB, "#fbbf24", highlightB, scene.evValueY);
 
     const coins = assetByFile(pack, "fx-coins.webp");
     if (scene.coins.show && coins && scene.coins.s > 0) {
@@ -443,6 +447,23 @@ export default function DecisionTheoryDemo() {
     }
 
     drawEventStack(ctx, scene, pack, s.forkPulse, s.idleT, reduced);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#99f6e4";
+    ctx.font = `700 ${chart.fontMd}px system-ui,sans-serif`;
+    const heading = "Expected value";
+    const headingW = ctx.measureText(heading).width;
+    fillRoundRect(
+      ctx,
+      chart.innerL - 2,
+      scene.evHeadingY - chart.fontMd,
+      headingW + 8,
+      chart.fontMd + 4,
+      4,
+      "rgba(15,23,42,0.88)"
+    );
+    ctx.fillStyle = "#99f6e4";
+    ctx.fillText(heading, chart.innerL + 2, scene.evHeadingY);
 
     c.dataset.dtHits = "[]";
     publishCanvas(c);

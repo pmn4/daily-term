@@ -146,8 +146,10 @@ export function layoutScene(ww, hh, scenarioKey, probPct = 40, opts = {}) {
   const treeBottom = chart.barTop - 10;
   const forkPulse = opts.forkPulse ?? 0;
 
-  const showScale = ww >= 480;
-  let scaleS = showScale ? Math.min((chart.innerW * 0.22) / FX_ASSETS.scale.w, 0.26) : 0;
+  const showScaleSlot = ww >= 480;
+  const picking = forkPulse > 0.05;
+  const showScaleSprite = showScaleSlot && !picking;
+  let scaleS = showScaleSlot ? Math.min((chart.innerW * 0.22) / FX_ASSETS.scale.w, 0.26) : 0;
   const scaleCx = chart.forkX;
   let scaleCy = treeTop;
   let scaleBox = null;
@@ -172,13 +174,17 @@ export function layoutScene(ww, hh, scenarioKey, probPct = 40, opts = {}) {
   let pill = { l: 0, r: 0, t: 0, b: 0, w: pillW, h: pillH, oddsLine, eventLabel: sc.eventLabel };
 
   for (let attempt = 0; attempt < 12; attempt++) {
-    if (scaleS > 0) {
+    if (showScaleSprite && scaleS > 0) {
       scaleCy = treeTop + FX_ASSETS.scale.ay * scaleS + 2;
       scaleBox = spriteAabb(FX_ASSETS.scale, scaleCx, scaleCy, scaleS);
     } else {
       scaleBox = null;
     }
-    const pillTop = scaleBox ? scaleBox.b + 6 : treeTop + 2;
+    const scaleSlotBottom =
+      showScaleSlot && scaleS > 0
+        ? treeTop + scaleS * FX_ASSETS.scale.h + 2
+        : treeTop;
+    const pillTop = showScaleSlot ? scaleSlotBottom + 6 : treeTop + 2;
     pill = {
       l: chart.forkX - pillW / 2,
       r: chart.forkX + pillW / 2,
@@ -189,7 +195,9 @@ export function layoutScene(ww, hh, scenarioKey, probPct = 40, opts = {}) {
       oddsLine,
       eventLabel: sc.eventLabel,
     };
-    if (pill.b <= treeBottom - 10) break;
+    const branchStopTest = chart.barTop - chart.fontSm - 8;
+    const branchStartTest = pill.b + chart.fontMd + 6;
+    if (pill.b <= treeBottom - 10 && branchStopTest - branchStartTest >= 10) break;
     if (scaleS > 0.1) scaleS *= 0.88;
     else {
       scaleS = 0;
@@ -201,19 +209,18 @@ export function layoutScene(ww, hh, scenarioKey, probPct = 40, opts = {}) {
   const forkCx = chart.forkX;
   let forkCy = 0;
   let forkBox = null;
-  if (forkPulse > 0.05) {
-    forkS = Math.min((chart.innerW * 0.38) / FX_ASSETS.fork.w, mobile ? 0.17 : 0.24);
-    forkCy = pill.b + 6 + FX_ASSETS.fork.ay * forkS;
+  if (picking && showScaleSlot && scaleS > 0) {
+    forkS = Math.min((chart.innerW * 0.22) / FX_ASSETS.fork.w, 0.26);
+    forkCy = treeTop + FX_ASSETS.fork.ay * forkS + 2;
     forkBox = spriteAabb(FX_ASSETS.fork, forkCx, forkCy, forkS);
-    while (forkBox.b > treeBottom - 4 && forkS > 0.08) {
-      forkS *= 0.9;
-      forkCy = pill.b + 6 + FX_ASSETS.fork.ay * forkS;
-      forkBox = spriteAabb(FX_ASSETS.fork, forkCx, forkCy, forkS);
-    }
   }
 
-  const branchStartY = forkBox ? forkBox.b + 4 : pill.b + 8;
-  let branchHubY = Math.min(treeBottom - 4, branchStartY + (mobile ? 12 : 14));
+  const evHeadingY = pill.b + chart.fontSm + 2;
+  const branchStartY = pill.b + chart.fontMd + 6;
+  const evValueY = chart.barTop - 8;
+  const branchStopY = chart.barTop - chart.fontSm - 8;
+  let branchHubY = Math.min(branchStartY + (mobile ? 10 : 12), branchStopY - 4);
+  if (branchHubY <= branchStartY) branchHubY = branchStartY + 4;
 
   const showCoins = ww >= 520;
   const coinsS = showCoins ? Math.min(36 / FX_ASSETS.coins.w, 0.18) : 0;
@@ -241,12 +248,15 @@ export function layoutScene(ww, hh, scenarioKey, probPct = 40, opts = {}) {
     chart,
     sc,
     mobile,
-    scale: { cx: scaleCx, cy: scaleCy, s: scaleS, box: scaleBox, show: showScale },
+    scale: { cx: scaleCx, cy: scaleCy, s: scaleS, box: showScaleSprite ? scaleBox : null, show: showScaleSprite },
     pill,
     fork: { cx: forkCx, cy: forkCy, s: forkS, box: forkBox },
     coins: { cx: coinsCx, cy: coinsCy, s: coinsS, box: coinsBox, show: showCoins },
+    evHeadingY,
+    evValueY,
     branchStartY,
     branchHubY,
+    branchStopY,
     barCxA,
     barCxB,
     barABox,
@@ -321,6 +331,15 @@ export function assertDecisionTheoryLayout(ww, hh, scenarioKey, opts = {}) {
   }
   if (scene.branchStartY < pill.b + 2) {
     return `branches start inside pill @ ${ww}`;
+  }
+  if (scene.branchHubY <= scene.branchStartY) {
+    return `branch hub above branch start @ ${ww}`;
+  }
+  if (scene.branchStopY <= scene.branchHubY) {
+    return `branch stop above hub @ ${ww}`;
+  }
+  if (fork.box && rectsOverlap(fork.box, { l: chart.innerL, r: chart.innerR, t: scene.branchStartY, b: scene.branchStopY })) {
+    return `fork overlaps branch corridor @ ${ww}`;
   }
 
   return assertBackdropCoversWidth(ww, hh);

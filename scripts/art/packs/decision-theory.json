@@ -1,0 +1,46 @@
+{
+  "slug": "decision-theory",
+  "style": "warm gouache mid-century editorial, teal amber, forks and odds",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-study",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque study with window paths"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-person.jpg",
+      "key": "magenta",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 14,
+      "split": "components",
+      "minIsland": 80,
+      "scale": 0.78,
+      "set": "person",
+      "prefix": "person-",
+      "poses": ["thinking", "comparing", "pick-left", "pick-right", "satisfied", "regret"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.85,
+      "names": ["fx-scale", "fx-coins", "fx-fork"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.62,
+      "focusY": 0.48
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "slug": "decision-theory",
+  "style": "warm gouache mid-century editorial, teal amber, forks and odds",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 430247,
+  "assets": [
+    {
+      "file": "bg-1-study.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 123672,
+      "parallax": 0.0,
+      "notes": "opaque study with window paths"
+    },
+    {
+      "file": "person-thinking.webp",
+      "role": "sprite:thinking",
+      "width": 208,
+      "height": 395,
+      "bytes": 14494,
+      "anchor": {
+        "x": 117,
+        "y": 388
+      },
+      "set": "person"
+    },
+    {
+      "file": "person-comparing.webp",
+      "role": "sprite:comparing",
+      "width": 208,
+      "height": 395,
+      "bytes": 15218,
+      "anchor": {
+        "x": 117,
+        "y": 388
+      },
+      "set": "person"
+    },
+    {
+      "file": "person-pick-left.webp",
+      "role": "sprite:pick-left",
+      "width": 208,
+      "height": 395,
+      "bytes": 18038,
+      "anchor": {
+        "x": 117,
+        "y": 388
+      },
+      "set": "person"
+    },
+    {
+      "file": "person-pick-right.webp",
+      "role": "sprite:pick-right",
+      "width": 208,
+      "height": 395,
+      "bytes": 17712,
+      "anchor": {
+        "x": 117,
+        "y": 388
+      },
+      "set": "person"
+    },
+    {
+      "file": "person-satisfied.webp",
+      "role": "sprite:satisfied",
+      "width": 208,
+      "height": 395,
+      "bytes": 15602,
+      "anchor": {
+        "x": 117,
+        "y": 388
+      },
+      "set": "person"
+    },
+    {
+      "file": "person-regret.webp",
+      "role": "sprite:regret",
+      "width": 208,
+      "height": 395,
+      "bytes": 15910,
+      "anchor": {
+        "x": 117,
+        "y": 388
+      },
+      "set": "person"
+    },
+    {
+      "file": "fx-scale.webp",
+      "role": "fx",
+      "width": 343,
+      "height": 320,
+      "bytes": 35560,
+      "anchor": {
+        "x": 171,
+        "y": 160
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-coins.webp",
+      "role": "fx",
+      "width": 225,
+      "height": 280,
+      "bytes": 27918,
+      "anchor": {
+        "x": 112,
+        "y": 140
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-fork.webp",
+      "role": "fx",
+      "width": 296,
+      "height": 246,
+      "bytes": 19188,
+      "anchor": {
+        "x": 148,
+        "y": 123
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 52694,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 74241
+    }
+  ]
+}

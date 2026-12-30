@@ -108,6 +108,12 @@ export const OG_COPY = {
     accent: "#a78bfa",
     titleClass: "eb-title",
   },
+  "decision-theory": {
+    title: "Decision Theory",
+    sub: "Outcomes · odds · values",
+    accent: "#2dd4bf",
+    titleClass: "dt-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

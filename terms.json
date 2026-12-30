@@ -1194,7 +1194,7 @@
     "category": "general-concepts",
     "difficulty": 2,
     "hook": "Frame choices by outcomes, odds, and what you value most.",
-    "published": false
+    "published": true
   },
   {
     "slug": "behavioral-economics",
@@ -1365,6 +1365,24 @@
     "category": "ml-ai",
     "difficulty": 2,
     "hook": "The meaning of logged labels shifts while your model still optimizes yesterday's definition.",
+    "published": false
+  },
+  {
+    "slug": "strict-aliasing",
+    "term": "Strict Aliasing",
+    "field": "compilers",
+    "category": "compilers",
+    "difficulty": 2,
+    "hook": "The compiler assumes unlike pointer types never overlap — type-punning that relied on shared memory can silently break.",
+    "published": false
+  },
+  {
+    "slug": "work-conserving",
+    "term": "Work-Conserving Scheduling",
+    "field": "os",
+    "category": "operating-systems",
+    "difficulty": 2,
+    "hook": "While runnable threads exist, the scheduler keeps the CPU busy — idle gaps usually mean a policy tradeoff, not free capacity.",
     "published": false
   }
 ]

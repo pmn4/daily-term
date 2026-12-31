@@ -114,6 +114,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     gradientWidth: 0.52,
   },
+  "leader-election": {
+    title: "Leader Election",
+    sub: "One coordinator — no dueling writers",
+    accent: "#fbbf24",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

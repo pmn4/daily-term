@@ -1,0 +1,45 @@
+{
+  "slug": "leader-election",
+  "style": "whimsical papercraft cutout server characters on warm cream paper",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-floor",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque floor ~ y=0.72 of height"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-server.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 12,
+      "minIsland": 80,
+      "scale": 0.68,
+      "set": "server",
+      "prefix": "server-",
+      "poses": ["idle", "campaign", "leader", "defeated", "reboot", "pulse"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.85,
+      "names": ["fx-crown", "fx-split", "fx-elected", "fx-lost", "fx-ballot"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.58,
+      "focusY": 0.45
+    }
+  ]
+}

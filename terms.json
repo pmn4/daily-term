@@ -123,7 +123,7 @@
     "category": "distributed-systems",
     "difficulty": 2,
     "hook": "One coordinator so writers don't duel.",
-    "published": false
+    "published": true
   },
   {
     "slug": "hyrums-law",
@@ -1383,6 +1383,24 @@
     "category": "operating-systems",
     "difficulty": 2,
     "hook": "While runnable threads exist, the scheduler keeps the CPU busy — idle gaps usually mean a policy tradeoff, not free capacity.",
+    "published": false
+  },
+  {
+    "slug": "fencing-token",
+    "term": "Fencing Token",
+    "field": "distributed",
+    "category": "distributed-systems",
+    "difficulty": 2,
+    "hook": "Monotonic epochs from the lock service reject writes from a stale leader after failover.",
+    "published": false
+  },
+  {
+    "slug": "instruction-reordering",
+    "term": "Instruction Reordering",
+    "field": "compilers",
+    "category": "compilers",
+    "difficulty": 2,
+    "hook": "CPU and compiler reshuffle independent ops for speed — your intuitive program order is not the order other cores observe.",
     "published": false
   }
 ]

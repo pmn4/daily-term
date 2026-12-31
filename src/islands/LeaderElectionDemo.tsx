@@ -102,10 +102,37 @@ type BallotFx = { from: NodeId; t: number };
 type WriteFx = { t: number; chaos: boolean; leaderIds: NodeId[] };
 
 function poseFor(node: NodeState, campaigning: boolean): string {
-  if (!node.alive) return "server-defeated.webp";
+  if (!node.alive) return "server-idle.webp";
   if (campaigning && !node.isLeader) return "server-campaign.webp";
   if (node.isLeader) return "server-leader.webp";
   return "server-idle.webp";
+}
+
+/** Y anchor for name tag — just above visible head/crown, not empty sprite padding. */
+function headLabelY(bounds: SpriteBounds, leader: boolean): number {
+  const h = bounds.bottom - bounds.top;
+  const crownLift = leader ? h * 0.1 : 0;
+  return bounds.top + h * 0.14 - crownLift;
+}
+
+const BALLOT_CARD_W = 26;
+const BALLOT_CARD_H = 18;
+
+function ballotArcPoint(
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  t: number
+): { x: number; y: number } {
+  const cpX = (fromX + toX) / 2;
+  const lift = Math.max(36, Math.abs(toX - fromX) * 0.35);
+  const cpY = Math.min(fromY, toY) - lift;
+  const u = 1 - t;
+  return {
+    x: u * u * fromX + 2 * u * t * cpX + t * t * toX,
+    y: u * u * fromY + 2 * u * t * cpY + t * t * toY,
+  };
 }
 
 function measureCanvasFill(canvas: HTMLCanvasElement, wrap: HTMLDivElement): number {
@@ -191,35 +218,77 @@ function drawNodeLabel(
   ctx.textBaseline = "alphabetic";
 }
 
-function drawBallot(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  scale: number,
-  pack: ArtPack
-) {
+function drawBallotCard(ctx: CanvasRenderingContext2D, x: number, y: number, pack: ArtPack) {
   const ballotFx = assetByFile(pack, "fx-ballot.webp");
   if (ballotFx) {
+    const scale = BALLOT_CARD_W / ballotFx.img.width;
     drawSprite(ctx, ballotFx.img, ballotFx.meta, x, y, scale);
     return;
   }
-  const w = 14 * scale;
-  const h = 10 * scale;
+  const w = BALLOT_CARD_W;
+  const h = BALLOT_CARD_H;
   ctx.save();
   ctx.translate(x, y);
   ctx.fillStyle = "#fef3c7";
   ctx.strokeStyle = "#b45309";
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = "rgba(0,0,0,0.35)";
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 2;
   ctx.beginPath();
-  ctx.roundRect(-w / 2, -h / 2, w, h, 3);
+  ctx.roundRect(-w / 2, -h / 2, w, h, 4);
   ctx.fill();
   ctx.stroke();
+  ctx.shadowBlur = 0;
   ctx.strokeStyle = "#15803d";
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(-w * 0.15, 0);
-  ctx.lineTo(-w * 0.02, h * 0.22);
-  ctx.lineTo(w * 0.2, -h * 0.2);
+  ctx.moveTo(-w * 0.12, 1);
+  ctx.lineTo(-w * 0.02, h * 0.2);
+  ctx.lineTo(w * 0.18, -h * 0.15);
   ctx.stroke();
+  ctx.fillStyle = "#92400e";
+  ctx.font = "bold 10px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("✓", -w * 0.22, -h * 0.1);
+  ctx.restore();
+}
+
+function drawBallotArc(
+  ctx: CanvasRenderingContext2D,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  progress: number
+) {
+  const cpX = (fromX + toX) / 2;
+  const lift = Math.max(36, Math.abs(toX - fromX) * 0.35);
+  const cpY = Math.min(fromY, toY) - lift;
+  ctx.save();
+  ctx.strokeStyle = "rgba(251,191,36,0.28)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 6]);
+  ctx.beginPath();
+  ctx.moveTo(fromX, fromY);
+  ctx.quadraticCurveTo(cpX, cpY, toX, toY);
+  ctx.stroke();
+  if (progress > 0.02) {
+    const endT = Math.min(progress, 1);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(251,191,36,0.55)";
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    const steps = Math.max(8, Math.floor(endT * 24));
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * endT;
+      const p = ballotArcPoint(fromX, fromY, toX, toY, t);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -405,7 +474,6 @@ export default function LeaderElectionDemo() {
     const layout = layoutNodes(pack, ww, hh);
     layoutRef.current = layout.nodes;
     const leaders = countLeaders(nodesRef.current);
-    const leaderNode = nodesRef.current.find((n) => n.alive && n.isLeader);
     let union: SpriteBounds | null = null;
     const s = sim.current;
     const candidate = pickElectionWinner(nodesRef.current);
@@ -425,33 +493,40 @@ export default function LeaderElectionDemo() {
       if (s.crashFlashId === n.id && s.crashFlashT > 0) {
         ctx.globalAlpha = 0.55 + (s.crashFlashT % 6) * 0.08;
       }
-      drawSprite(ctx, asset.img, asset.meta, n.x, floorBob, n.scale);
+      const spriteOpts = !state.alive ? { squashY: 0.86, alpha: 1 } : undefined;
+      drawSprite(ctx, asset.img, asset.meta, n.x, floorBob, n.scale, spriteOpts);
       ctx.restore();
-      const b = spriteBounds(asset.img, asset.meta, n.x, floorBob, n.scale);
+      const b = spriteBounds(asset.img, asset.meta, n.x, floorBob, n.scale, {
+        squashY: !state.alive ? 0.86 : 1,
+      });
       union = union ? unionBounds(union, b) : b;
-      drawNodeLabel(ctx, n.x, b.top, n.id, {
+      drawNodeLabel(ctx, n.x, headLabelY(b, state.isLeader && state.alive), n.id, {
         leader: state.isLeader && state.alive,
         offline: !state.alive,
       });
     }
 
-    if (leaderNode && layout.nodes.length) {
-      const ln = layout.nodes.find((n) => n.id === leaderNode.id)!;
-      drawHeartbeat(ctx, ln.x, ln.floorY - ln.scale * 90, s.pulse, 1, reduced);
+    for (const n of layout.nodes) {
+      const state = nodesRef.current.find((st) => st.id === n.id)!;
+      if (state.alive && state.isLeader) {
+        const hbY = n.floorY - n.scale * 92;
+        drawHeartbeat(ctx, n.x, hbY, s.pulse + n.x * 0.01, 1, reduced);
+      }
     }
 
     if (s.campaignActive && candidate) {
       const target = layout.nodes.find((n) => n.id === candidate);
       if (target) {
+        const toY = target.floorY - target.scale * 105;
         for (const b of s.ballots) {
           const from = layout.nodes.find((n) => n.id === b.from);
           if (!from) continue;
-          const t = Math.min(1, b.t);
-          const fromY = from.floorY - from.scale * 100;
-          const toY = target.floorY - target.scale * 100;
-          const x = from.x + (target.x - from.x) * t;
-          const y = fromY + (toY - fromY) * t;
-          drawBallot(ctx, x, y, from.scale * 0.38, pack);
+          const t = Math.min(1, Math.max(0, b.t));
+          if (t < 0.04 || t > 0.96) continue;
+          const fromY = from.floorY - from.scale * 105;
+          drawBallotArc(ctx, from.x, fromY, target.x, toY, t);
+          const p = ballotArcPoint(from.x, fromY, target.x, toY, t);
+          drawBallotCard(ctx, p.x, p.y, pack);
         }
       }
     }
@@ -480,22 +555,23 @@ export default function LeaderElectionDemo() {
       );
       const cx =
         leaderLayouts.reduce((acc, n) => acc + n.x, 0) / Math.max(1, leaderLayouts.length);
-      const cy =
-        leaderLayouts.reduce((acc, n) => acc + n.floorY, 0) / Math.max(1, leaderLayouts.length);
       const nodeScale = layout.nodes[0]?.scale ?? 1;
+      const headYs = leaderLayouts.map((n) => n.floorY - n.scale * 175);
+      const splitY = Math.min(...headYs) - nodeScale * 42;
       if (splitFx) {
         ctx.save();
         ctx.globalAlpha = s.splitPulse;
-        drawSprite(ctx, splitFx.img, splitFx.meta, cx, cy - nodeScale * 95, nodeScale * 0.55);
+        const fxScale = Math.min(0.62, (nodeScale * 70) / splitFx.img.height);
+        drawSprite(ctx, splitFx.img, splitFx.meta, cx, splitY, fxScale);
         ctx.restore();
       }
       ctx.save();
-      ctx.globalAlpha = 0.25 + s.splitPulse * 0.35;
+      ctx.globalAlpha = 0.22 + s.splitPulse * 0.3;
       ctx.strokeStyle = "#f87171";
       ctx.lineWidth = 3;
       ctx.setLineDash([10, 8]);
       ctx.beginPath();
-      ctx.arc(cx, cy - nodeScale * 70, nodeScale * 55, 0, Math.PI * 2);
+      ctx.arc(cx, splitY, nodeScale * 38, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     } else if (s.splitPulse > 0) {
@@ -633,7 +709,7 @@ export default function LeaderElectionDemo() {
       s.pulse += step;
       s.idleBob += step * 0.9;
       if (s.campaignActive) {
-        for (const b of s.ballots) b.t += step * 1.2;
+        for (const b of s.ballots) b.t += step * 0.95;
         s.campaignT -= 1;
         if (s.campaignT <= 0) finishElection();
       }

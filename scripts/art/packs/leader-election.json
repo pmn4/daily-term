@@ -36,10 +36,11 @@
     },
     {
       "kind": "og",
-      "src": "og-scene.jpg",
+      "src": "scene-backdrop.jpg",
       "name": "og-hero",
-      "focusX": 0.58,
-      "focusY": 0.45
+      "focusX": 0.5,
+      "focusY": 0.5,
+      "notes": "room backdrop only — OG card draws characters in code"
     }
   ]
 }

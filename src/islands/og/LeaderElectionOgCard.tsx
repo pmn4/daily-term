@@ -11,13 +11,22 @@ import {
 
 const SLUG = "leader-election";
 
-function drawBackdropCover(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
-  const og = assetByFile(pack, "og-hero.webp");
-  if (!og) return;
-  const scale = Math.max(ww / og.img.width, hh / og.img.height);
-  const dw = og.img.width * scale;
-  const dh = og.img.height * scale;
-  ctx.drawImage(og.img, (ww - dw) / 2, (hh - dh) / 2, dw, dh);
+/** Room backdrop only — sprites are composed in code (one crowned leader). */
+function drawRoomBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
+  const bg =
+    assetByFile(pack, "bg-1-scene.webp") ?? assetByFile(pack, "og-hero.webp");
+  if (!bg) {
+    const g = ctx.createLinearGradient(0, 0, 0, hh);
+    g.addColorStop(0, "#1e293b");
+    g.addColorStop(1, "#0f172a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, ww, hh);
+    return;
+  }
+  const scale = Math.max(ww / bg.img.width, hh / bg.img.height) * 1.04;
+  const dw = bg.img.width * scale;
+  const dh = bg.img.height * scale;
+  ctx.drawImage(bg.img, (ww - dw) / 2, (hh - dh) / 2, dw, dh);
 }
 
 export default function LeaderElectionOgCard() {
@@ -40,31 +49,36 @@ export default function LeaderElectionOgCard() {
       c.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      drawBackdropCover(ctx, pack, w, h);
+      drawRoomBackdrop(ctx, pack, w, h);
 
       const floorY = h * 0.9;
       const leader = assetByFile(pack, "server-leader.webp");
       const follower = assetByFile(pack, "server-idle.webp");
       let subject: OgSubjectBounds | null = null;
       if (leader && follower) {
-        const scale = (h * 0.22) / leader.img.height;
+        const scale = (h * 0.42) / leader.img.height;
         const nodes = [
-          { x: w * 0.28, sprite: follower },
-          { x: w * 0.48, sprite: leader },
-          { x: w * 0.68, sprite: follower },
+          { x: w * 0.28, sprite: follower, dim: 0.9 },
+          { x: w * 0.5, sprite: leader, dim: 1 },
+          { x: w * 0.72, sprite: follower, dim: 0.9 },
         ];
         for (const n of nodes) {
-          drawSprite(ctx, n.sprite.img, n.sprite.meta, n.x, floorY, scale);
-          const b = spriteBounds(n.sprite.img, n.sprite.meta, n.x, floorY, scale);
+          ctx.save();
+          ctx.globalAlpha = n.dim;
+          drawSprite(ctx, n.sprite.img, n.sprite.meta, n.x, floorY, scale * n.dim);
+          ctx.restore();
+          const b = spriteBounds(n.sprite.img, n.sprite.meta, n.x, floorY, scale * n.dim);
           subject = subject ? unionOgBounds(subject, b) : b;
         }
       }
       finishOgCardCanvas(c, subject, w, h);
     };
 
-    loadArtPack(SLUG).then((pack) => {
-      if (!cancelled) paint(pack);
-    });
+    loadArtPack(SLUG, { includeOg: true })
+      .then((pack) => {
+        if (!cancelled) paint(pack);
+      })
+      .catch(() => finishOgCardCanvas(c, null, OG_SCENE_WIDTH, OG_SCENE_HEIGHT));
     return () => {
       cancelled = true;
     };

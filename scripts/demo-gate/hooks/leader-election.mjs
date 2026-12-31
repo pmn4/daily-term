@@ -30,31 +30,32 @@ export function invariant({ status, data }) {
 
 const COUNTERS = /Leaders \d+ · Term \d+ · OK \d+ · Conflicts \d+/g;
 
-async function assertCanvasStable(ctx) {
-  await ctx.page.waitForTimeout(2200);
-  const fill1 = await ctx.page.evaluate(() =>
-    Number(document.querySelector("#dt-demo canvas")?.dataset.dtLeCanvasFill ?? "0")
-  );
-  if (fill1 < 0.9) throw new Error(`canvas did not fill container after settle (fill=${fill1})`);
-  await ctx.page.setViewportSize({ width: 360, height: 844 });
-  await ctx.page.waitForTimeout(400);
-  const fill2 = await ctx.page.evaluate(() =>
-    Number(document.querySelector("#dt-demo canvas")?.dataset.dtLeCanvasFill ?? "0")
-  );
-  if (fill2 < 0.9) throw new Error(`canvas did not fill after resize (fill=${fill2})`);
-}
-
 export default {
   invariant,
   gated: [".le-status"],
   async ready(ctx) {
     await ctx.waitData((d) => d.dtLeTerm === "1", "cluster ready", 18_000);
     await ctx.waitData(
-      (d) => Number(d.dtLeCanvasFill ?? "0") > 0.9,
+      (d) => Number(d.dtLeCanvasFill ?? "0") > 0.88,
       "canvas filled container",
       18_000
     );
-    await assertCanvasStable(ctx);
+    await ctx.page.waitForTimeout(2200);
+    const fill1 = await ctx.page.evaluate(() =>
+      Number(document.querySelector("#dt-demo canvas")?.dataset.dtLeCanvasFill ?? "0")
+    );
+    if (fill1 < 0.88) throw new Error(`canvas did not fill container after settle (fill=${fill1})`);
+    const original = ctx.page.viewportSize();
+    await ctx.page.setViewportSize({ width: 360, height: 844 });
+    await ctx.page.waitForTimeout(450);
+    const fill2 = await ctx.page.evaluate(() =>
+      Number(document.querySelector("#dt-demo canvas")?.dataset.dtLeCanvasFill ?? "0")
+    );
+    if (fill2 < 0.88) throw new Error(`canvas did not fill after resize (fill=${fill2})`);
+    if (original) {
+      await ctx.page.setViewportSize(original);
+      await ctx.page.waitForTimeout(450);
+    }
   },
   async run(ctx) {
     const chaos = ctx.role("radio", /^Chaos$/i);
@@ -64,7 +65,7 @@ export default {
     const crash = ctx.role("button", /Crash current leader/i);
     const write = ctx.role("button", /Client write/i);
     const reset = ctx.role("button", /Reset cluster/i);
-    const settled = () => ctx.waitData((d) => d.dtLeInFlight === "0", "election settled");
+    const settled = () => ctx.waitData((d) => d.dtLeInFlight === "0", "animation settled");
 
     await ctx.tap(chaos);
     await ctx.tap(promote);

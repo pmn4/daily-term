@@ -2,7 +2,7 @@
   "slug": "leader-election",
   "style": "whimsical papercraft cutout server characters on warm cream paper",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 435897,
+  "totalBytes": 457898,
   "assets": [
     {
       "file": "bg-1-scene.webp",
@@ -126,7 +126,7 @@
       "role": "og",
       "width": 1200,
       "height": 630,
-      "bytes": 88476,
+      "bytes": 91024,
       "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
     },
     {
@@ -134,7 +134,7 @@
       "role": "og-fallback",
       "width": 1200,
       "height": 630,
-      "bytes": 114999
+      "bytes": 134452
     }
   ]
 }

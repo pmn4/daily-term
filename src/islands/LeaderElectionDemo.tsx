@@ -53,6 +53,7 @@ export function lastActionClause(
     | "failover"
     | "no-quorum"
     | "no-survivors"
+    | "crash-no-quorum"
     | null,
   detail: string
 ) {
@@ -62,6 +63,8 @@ export function lastActionClause(
   if (kind === "elected") return `Last: term ${detail} — majority elected one coordinator`;
   if (kind === "chaos") return `Last: ${detail} declared itself leader without a vote`;
   if (kind === "crash") return `Last: leader ${detail} stopped heartbeating`;
+  if (kind === "crash-no-quorum")
+    return `Last: leader ${detail} crashed — not enough survivors to elect; reset cluster`;
   if (kind === "failover") return `Last: failover — ${detail} became leader after crash`;
   if (kind === "no-quorum") return `Last: no quorum — need ${QUORUM} of ${CLUSTER_SIZE} replicas to elect`;
   if (kind === "no-survivors") return `Last: cluster down — no survivors left`;
@@ -98,15 +101,27 @@ export function deriveLeStatus(
 type BallotFx = { from: NodeId; t: number };
 type WriteFx = { t: number; chaos: boolean; leaderIds: NodeId[] };
 
-function poseFor(node: NodeState, campaigning: boolean, crashFlash: boolean): string {
-  if (!node.alive) return "server-reboot.webp";
+function poseFor(node: NodeState, campaigning: boolean): string {
+  if (!node.alive) return "server-defeated.webp";
   if (campaigning && !node.isLeader) return "server-campaign.webp";
   if (node.isLeader) return "server-leader.webp";
   return "server-idle.webp";
 }
 
+function measureCanvasFill(canvas: HTMLCanvasElement, wrap: HTMLDivElement): number {
+  const cRect = canvas.getBoundingClientRect();
+  const wRect = wrap.getBoundingClientRect();
+  const demo = wrap.closest("#dt-demo") ?? wrap.parentElement;
+  const dRect = demo?.getBoundingClientRect();
+  const targetW = dRect && dRect.width > 0 ? dRect.width : wRect.width;
+  const targetH = wRect.height > 0 ? wRect.height : 1;
+  const fillW = targetW > 0 ? cRect.width / targetW : 0;
+  const fillH = wRect.height > 0 ? cRect.height / targetH : 0;
+  return Math.min(fillW, fillH);
+}
+
 function drawBackdropCover(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
-  const bg = assetByFile(pack, "bg-1-scene.webp") ?? assetByFile(pack, "bg-1-floor.webp");
+  const bg = assetByFile(pack, "bg-1-scene.webp");
   if (!bg) {
     const g = ctx.createLinearGradient(0, 0, 0, hh);
     g.addColorStop(0, "#1e293b");
@@ -126,9 +141,9 @@ type NodeLayout = { id: NodeId; x: number; floorY: number; scale: number };
 function layoutNodes(pack: ArtPack, ww: number, hh: number): { nodes: NodeLayout[]; bounds: SpriteBounds | null } {
   const idle = assetByFile(pack, "server-idle.webp");
   if (!idle) return { nodes: [], bounds: null };
-  const xs = [ww * 0.2, ww * 0.5, ww * 0.8];
-  let scale = Math.min((hh * 0.38) / idle.img.height, (ww * 0.22) / idle.img.width);
-  let floorY = hh * 0.88;
+  const xs = [ww * 0.22, ww * 0.5, ww * 0.78];
+  let scale = Math.min((hh * 0.55) / idle.img.height, (ww * 0.3) / idle.img.width);
+  let floorY = hh * 0.84;
   const pad = 8;
   for (let attempt = 0; attempt < 14; attempt++) {
     const layouts = NODES.map((id, i) => ({ id, x: xs[i], floorY, scale }));
@@ -146,21 +161,103 @@ function layoutNodes(pack: ArtPack, ww: number, hh: number): { nodes: NodeLayout
   };
 }
 
-function drawNodeLabel(ctx: CanvasRenderingContext2D, x: number, floorY: number, id: NodeId, leader: boolean) {
-  ctx.font = "bold 11px ui-monospace, monospace";
-  const label = leader ? `● ${id} leader` : id;
+function drawNodeLabel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  aboveY: number,
+  id: NodeId,
+  opts: { leader?: boolean; offline?: boolean }
+) {
+  ctx.font = "bold 12px ui-monospace, monospace";
+  const label = opts.offline ? `${id} offline` : opts.leader ? `● ${id} leader` : id;
   const tw = ctx.measureText(label).width;
-  const left = x - tw / 2 - 6;
-  const top = floorY - 8;
-  ctx.fillStyle = "rgba(6,14,26,0.9)";
+  const boxH = 18;
+  const left = x - tw / 2 - 7;
+  const top = aboveY - boxH - 4;
+  ctx.fillStyle = opts.offline ? "rgba(15,23,42,0.95)" : "rgba(6,14,26,0.92)";
   ctx.beginPath();
-  ctx.roundRect(left, top - 18, tw + 12, 16, 4);
+  ctx.roundRect(left, top, tw + 14, boxH, 5);
   ctx.fill();
-  ctx.strokeStyle = leader ? "rgba(251,191,36,0.65)" : "rgba(148,163,184,0.35)";
+  ctx.strokeStyle = opts.offline
+    ? "rgba(248,113,113,0.55)"
+    : opts.leader
+      ? "rgba(251,191,36,0.65)"
+      : "rgba(148,163,184,0.4)";
   ctx.stroke();
-  ctx.fillStyle = leader ? "#fde68a" : "#e2e8f0";
+  ctx.fillStyle = opts.offline ? "#fca5a5" : opts.leader ? "#fde68a" : "#e2e8f0";
   ctx.textAlign = "center";
-  ctx.fillText(label, x, top - 6);
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, x, top + boxH / 2);
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawBallot(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  pack: ArtPack
+) {
+  const ballotFx = assetByFile(pack, "fx-ballot.webp");
+  if (ballotFx) {
+    drawSprite(ctx, ballotFx.img, ballotFx.meta, x, y, scale);
+    return;
+  }
+  const w = 14 * scale;
+  const h = 10 * scale;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "#fef3c7";
+  ctx.strokeStyle = "#b45309";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = "#15803d";
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.15, 0);
+  ctx.lineTo(-w * 0.02, h * 0.22);
+  ctx.lineTo(w * 0.2, -h * 0.2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawWritePacket(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  t: number,
+  chaos: boolean
+) {
+  const px = x0 + (x1 - x0) * t;
+  const py = y0 + (y1 - y0) * t;
+  const accent = chaos ? "#f87171" : "#4ade80";
+  const trail = chaos ? "rgba(248,113,113,0.35)" : "rgba(74,222,128,0.35)";
+  ctx.save();
+  ctx.setLineDash([6, 6]);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = trail;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(px, py);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = accent;
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = chaos ? 10 : 6;
+  ctx.beginPath();
+  ctx.roundRect(px - 7, py - 5, 14, 10, 3);
+  ctx.fill();
+  ctx.fillStyle = chaos ? "#450a0a" : "#052e16";
+  ctx.font = "bold 9px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowBlur = 0;
+  ctx.fillText(chaos ? "!" : "W", px, py);
+  ctx.restore();
 }
 
 function drawHeartbeat(
@@ -242,7 +339,7 @@ export default function LeaderElectionDemo() {
   }, [mode, flightPhase]);
 
   const publishCanvas = useCallback(
-    (canvas: HTMLCanvasElement, ww: number, wrapW: number) => {
+    (canvas: HTMLCanvasElement, fillRatio: number) => {
       const leaders = countLeaders(nodesRef.current);
       const flight = flightPhase();
       canvas.dataset.dtLeMode = mode === "chaos" ? "chaos" : "election";
@@ -252,7 +349,7 @@ export default function LeaderElectionDemo() {
       canvas.dataset.dtLeConflicts = String(conflictsRef.current);
       canvas.dataset.dtLeFlight = flight;
       canvas.dataset.dtLeInFlight = flight === "none" ? "0" : "1";
-      canvas.dataset.dtLeCanvasFill = wrapW > 0 ? (ww / wrapW).toFixed(3) : "0";
+      canvas.dataset.dtLeCanvasFill = fillRatio.toFixed(3);
       canvas.dataset.dtLeStatus = deriveLeStatus(
         mode,
         termRef.current,
@@ -281,7 +378,8 @@ export default function LeaderElectionDemo() {
       const ctx = canvas.getContext("2d");
       ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    return { ww, hh, wrapW: ww };
+    const fillRatio = measureCanvasFill(canvas, wrap);
+    return { ww, hh, fillRatio };
   }, []);
 
   const paint = useCallback(() => {
@@ -290,7 +388,7 @@ export default function LeaderElectionDemo() {
     if (!canvas) return;
     const sized = syncCanvasSize();
     if (!sized) return;
-    const { ww, hh, wrapW } = sized;
+    const { ww, hh, fillRatio } = sized;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, ww, hh);
@@ -299,7 +397,7 @@ export default function LeaderElectionDemo() {
       ctx.fillStyle = "#0f172a";
       ctx.fillRect(0, 0, ww, hh);
       reportStageCharacterMetrics(canvas, null, ww, hh);
-      publishCanvas(canvas, ww, wrapW);
+      publishCanvas(canvas, fillRatio);
       return;
     }
 
@@ -314,16 +412,27 @@ export default function LeaderElectionDemo() {
 
     for (const n of layout.nodes) {
       const state = nodesRef.current.find((st) => st.id === n.id)!;
-      const crashFlash = s.crashFlashId === n.id && s.crashFlashT > 0;
       const campaigning = s.campaignActive && state.alive && n.id !== candidate;
-      const bob = reduced ? 0 : Math.sin(s.idleBob + n.x * 0.02) * 2;
-      const file = poseFor(state, campaigning, crashFlash);
+      const bob = reduced ? 0 : Math.sin(s.idleBob + n.x * 0.02) * 1.5;
+      const file = poseFor(state, campaigning);
       const asset = assetByFile(pack, file) ?? assetByFile(pack, "server-idle.webp");
       if (!asset) continue;
-      drawSprite(ctx, asset.img, asset.meta, n.x, n.floorY + bob, n.scale);
-      const b = spriteBounds(asset.img, asset.meta, n.x, n.floorY + bob, n.scale);
+      const floorBob = n.floorY + bob;
+      ctx.save();
+      if (!state.alive) {
+        ctx.filter = "brightness(0.42) saturate(0.35)";
+      }
+      if (s.crashFlashId === n.id && s.crashFlashT > 0) {
+        ctx.globalAlpha = 0.55 + (s.crashFlashT % 6) * 0.08;
+      }
+      drawSprite(ctx, asset.img, asset.meta, n.x, floorBob, n.scale);
+      ctx.restore();
+      const b = spriteBounds(asset.img, asset.meta, n.x, floorBob, n.scale);
       union = union ? unionBounds(union, b) : b;
-      drawNodeLabel(ctx, n.x, n.floorY + bob, n.id, state.isLeader && state.alive);
+      drawNodeLabel(ctx, n.x, b.top, n.id, {
+        leader: state.isLeader && state.alive,
+        offline: !state.alive,
+      });
     }
 
     if (leaderNode && layout.nodes.length) {
@@ -331,17 +440,18 @@ export default function LeaderElectionDemo() {
       drawHeartbeat(ctx, ln.x, ln.floorY - ln.scale * 90, s.pulse, 1, reduced);
     }
 
-    const ballotFx = assetByFile(pack, "fx-ballot.webp");
-    if (ballotFx && s.campaignActive && candidate) {
+    if (s.campaignActive && candidate) {
       const target = layout.nodes.find((n) => n.id === candidate);
       if (target) {
         for (const b of s.ballots) {
           const from = layout.nodes.find((n) => n.id === b.from);
           if (!from) continue;
           const t = Math.min(1, b.t);
+          const fromY = from.floorY - from.scale * 100;
+          const toY = target.floorY - target.scale * 100;
           const x = from.x + (target.x - from.x) * t;
-          const y = from.floorY - 40 + (target.floorY - 40 - (from.floorY - 40)) * t;
-          drawSprite(ctx, ballotFx.img, ballotFx.meta, x, y, from.scale * 0.2);
+          const y = fromY + (toY - fromY) * t;
+          drawBallot(ctx, x, y, from.scale * 0.38, pack);
         }
       }
     }
@@ -349,39 +459,51 @@ export default function LeaderElectionDemo() {
     if (s.writeFx) {
       const wf = s.writeFx;
       const t = Math.min(1, wf.t);
-      ctx.save();
-      ctx.lineWidth = wf.chaos ? 3 : 2;
-      ctx.strokeStyle = wf.chaos ? "#f87171" : "#4ade80";
+      const clientX = Math.max(18, ww * 0.06);
+      const clientY = hh * 0.22;
       for (const lid of wf.leaderIds) {
         const ln = layout.nodes.find((n) => n.id === lid);
         if (!ln) continue;
-        ctx.beginPath();
-        ctx.moveTo(8, hh * 0.25);
-        ctx.lineTo(ln.x + (ln.x - 8) * t, hh * 0.25 + (ln.floorY - hh * 0.25) * t);
-        ctx.stroke();
+        const targetY = ln.floorY - ln.scale * 85;
+        drawWritePacket(ctx, clientX, clientY, ln.x, targetY, t, wf.chaos);
       }
-      ctx.fillStyle = wf.chaos ? "#fecaca" : "#bbf7d0";
-      ctx.beginPath();
-      ctx.arc(8, hh * 0.25, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      if (!wf.leaderIds.length) {
+        drawWritePacket(ctx, clientX, clientY, ww * 0.5, hh * 0.5, t, true);
+      }
     }
 
     if (leaders > 1) {
       const splitFx = assetByFile(pack, "fx-split.webp");
-      s.splitPulse = reduced ? 1 : 0.72 + Math.sin(s.pulse * 2) * 0.2;
+      s.splitPulse = reduced ? 1 : 0.78 + Math.sin(s.pulse * 2) * 0.18;
+      const leaderLayouts = layout.nodes.filter((n) =>
+        nodesRef.current.some((st) => st.id === n.id && st.alive && st.isLeader)
+      );
+      const cx =
+        leaderLayouts.reduce((acc, n) => acc + n.x, 0) / Math.max(1, leaderLayouts.length);
+      const cy =
+        leaderLayouts.reduce((acc, n) => acc + n.floorY, 0) / Math.max(1, leaderLayouts.length);
+      const nodeScale = layout.nodes[0]?.scale ?? 1;
       if (splitFx) {
         ctx.save();
         ctx.globalAlpha = s.splitPulse;
-        drawSprite(ctx, splitFx.img, splitFx.meta, ww / 2, hh * 0.32, (layout.nodes[0]?.scale ?? 1) * 0.18);
+        drawSprite(ctx, splitFx.img, splitFx.meta, cx, cy - nodeScale * 95, nodeScale * 0.55);
         ctx.restore();
       }
+      ctx.save();
+      ctx.globalAlpha = 0.25 + s.splitPulse * 0.35;
+      ctx.strokeStyle = "#f87171";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.arc(cx, cy - nodeScale * 70, nodeScale * 55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else if (s.splitPulse > 0) {
       s.splitPulse *= 0.88;
     }
 
     reportStageCharacterMetrics(canvas, union, ww, hh);
-    publishCanvas(canvas, ww, wrapW);
+    publishCanvas(canvas, fillRatio);
     syncStatus();
   }, [publishCanvas, reduced, syncCanvasSize, syncStatus]);
 
@@ -471,7 +593,11 @@ export default function LeaderElectionDemo() {
     sim.current.crashFlashId = id;
     sim.current.crashFlashT = reduced ? 6 : 28;
     pendingFailoverRef.current = true;
-    lastClauseRef.current = lastActionClause("crash", id);
+    const survivors = nodesRef.current.filter((n) => n.alive).length;
+    lastClauseRef.current =
+      survivors < QUORUM
+        ? lastActionClause("crash-no-quorum", id)
+        : lastActionClause("crash", id);
     bumpUi();
     paint();
   }, [reduced, bumpUi, paint]);
@@ -542,6 +668,10 @@ export default function LeaderElectionDemo() {
 
   return (
     <div className="dt-demo-root le">
+      <div className="le-canvas-wrap" ref={wrapRef}>
+        <canvas ref={canvasRef} className="le-canvas" aria-label="Three replicas electing a leader" />
+      </div>
+      <p className="le-status" ref={statusElRef} aria-live="polite" />
       <div className="le-controls" role="group" aria-label="Leader election simulation">
         <div className="le-segment" role="radiogroup" aria-label="Coordination mode">
           <label className={`le-segment-btn ${mode === "chaos" ? "active" : ""}`}>
@@ -589,33 +719,33 @@ export default function LeaderElectionDemo() {
           </button>
         </div>
       </div>
-      <p className="le-status" ref={statusElRef} aria-live="polite" />
-      <div className="le-canvas-wrap" ref={wrapRef}>
-        <canvas ref={canvasRef} className="le-canvas" aria-label="Three replicas electing a leader" />
-      </div>
       <style>{`${demoChromeCss}
         .le { display: flex; flex-direction: column; gap: 0.55rem; --demo-accent: #fbbf24; }
-        .le-controls { padding: 0.65rem 0.75rem; border-radius: 14px; background: rgba(2,8,18,0.72); border: 1px solid rgba(251,191,36,0.35); display: flex; flex-direction: column; gap: 0.45rem; }
+        .le-canvas-wrap { order: 1; flex-shrink: 0; width: 100%; height: 348px; border-radius: 18px; border: 2px solid rgba(251,191,36,0.4); box-shadow: 0 24px 64px rgba(15,23,42,0.35); background: #020617; overflow: hidden; }
+        .le-status { order: 2; margin: 0; font-size: 0.86rem; line-height: 1.35; color: #cbd5e1; height: 74px; }
+        .le-controls { order: 3; padding: 0.65rem 0.75rem; border-radius: 14px; background: rgba(2,8,18,0.72); border: 1px solid rgba(251,191,36,0.35); display: flex; flex-direction: column; gap: 0.45rem; min-height: 168px; }
         .le-segment { display: flex; width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid rgba(251,191,36,0.45); min-height: 44px; }
-        .le-segment-btn { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; min-height: 44px; font-size: 0.85rem; color: #fde68a; cursor: pointer; background: rgba(15,23,42,0.85); position: relative; }
-        .le-segment-btn input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+        .le-segment-btn { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; min-height: 44px; font-size: 0.85rem; color: #fde68a; cursor: pointer; background: rgba(15,23,42,0.85); position: relative; border-radius: 0; }
+        .le-segment-btn:first-child { border-radius: 9px 0 0 9px; }
+        .le-segment-btn:last-child { border-radius: 0 9px 9px 0; }
+        .le-segment-btn input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
+        .le-segment-btn:has(input:focus-visible) { outline: 2px solid #fde68a; outline-offset: -2px; z-index: 1; }
         .le-segment-btn.active { background: rgba(251,191,36,0.22); font-weight: 600; }
         .le-mode-hint { margin: 0; font-size: 0.78rem; color: #94a3b8; line-height: 1.3; }
         .le-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; min-height: calc(44px * 2 + 0.45rem); align-content: flex-start; }
         .le-actions button { flex: 1 1 calc(50% - 0.45rem); min-height: 44px; padding: 0.5rem 0.55rem; border-radius: 10px; border: 1px solid rgba(251,191,36,0.45); background: rgba(15,23,42,0.85); color: #fffbeb; font-size: 0.85rem; cursor: pointer; }
         .le-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
         .le-actions button:disabled { opacity: 0.42; cursor: not-allowed; }
-        .le-status { margin: 0; font-size: 0.86rem; line-height: 1.35; color: #cbd5e1; min-height: calc(3 * 1.35em); }
-        .le-canvas-wrap { width: 100%; min-height: 260px; height: min(46vw, 380px); border-radius: 18px; border: 2px solid rgba(251,191,36,0.4); box-shadow: 0 24px 64px rgba(15,23,42,0.35); background: #020617; overflow: hidden; }
         .le-canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; box-sizing: border-box; }
         @media (max-width: 559px) {
-          .le-controls { padding: 0.5rem 0.55rem; gap: 0.35rem; }
-          .le-segment-btn { min-height: 44px; font-size: 0.8rem; }
-          .le-mode-hint { font-size: 0.75rem; }
-          .le-actions { min-height: calc(52px * 2 + 0.35rem); }
-          .le-actions button { flex: 1 1 calc(50% - 0.35rem); min-height: 52px; font-size: 0.75rem; padding: 0.35rem 0.4rem; line-height: 1.2; }
-          .le-status { font-size: 0.8rem; min-height: calc(3 * 1.35em); }
-          .le-canvas-wrap { height: min(76vw, 340px); min-height: 300px; }
+          .le { gap: 0.35rem; }
+          .le-canvas-wrap { height: 236px; }
+          .le-status { font-size: 0.75rem; height: 65px; }
+          .le-controls { padding: 0.45rem 0.5rem; gap: 0.3rem; min-height: 148px; }
+          .le-mode-hint { display: none; }
+          .le-segment-btn { min-height: 44px; font-size: 0.78rem; }
+          .le-actions { min-height: calc(44px * 2 + 0.3rem); gap: 0.3rem; }
+          .le-actions button { flex: 1 1 calc(50% - 0.3rem); min-height: 44px; font-size: 0.75rem; padding: 0.3rem 0.35rem; line-height: 1.15; }
         }
       `}</style>
     </div>

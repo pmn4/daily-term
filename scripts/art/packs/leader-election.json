@@ -1,0 +1,46 @@
+{
+  "slug": "leader-election",
+  "style": "whimsical papercraft cutout server characters on warm cream paper",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "scene-backdrop.jpg",
+      "name": "bg-1-scene",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 1.0,
+      "notes": "opaque full-scene room, cover draw"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-server.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 12,
+      "minIsland": 80,
+      "scale": 0.68,
+      "set": "server",
+      "prefix": "server-",
+      "poses": ["idle", "campaign", "leader", "defeated", "reboot", "pulse"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.85,
+      "names": ["fx-crown", "fx-split", "fx-elected", "fx-lost", "fx-ballot"]
+    },
+    {
+      "kind": "og",
+      "src": "scene-backdrop.jpg",
+      "name": "og-hero",
+      "focusX": 0.5,
+      "focusY": 0.5,
+      "notes": "room backdrop only — OG card draws characters in code"
+    }
+  ]
+}

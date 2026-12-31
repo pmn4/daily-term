@@ -169,5 +169,14 @@
     "difficulty": 2,
     "title": "Decision Theory — frame choices by outcomes, odds, and values",
     "description": "List what could happen, how likely it is, and what you care about — expected utility compares paths before gut feeling locks the door."
+  },
+  {
+    "slug": "leader-election",
+    "term": "Leader Election",
+    "date": "2026-12-31",
+    "field": "distributed",
+    "difficulty": 2,
+    "title": "Leader Election — one coordinator so writers don't duel",
+    "description": "Replicas vote so exactly one leader holds the write lease; without it, self-promoted primaries race and clients see split-brain conflicts."
   }
 ]

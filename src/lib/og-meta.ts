@@ -114,6 +114,12 @@ export const OG_COPY = {
     accent: "#2dd4bf",
     titleClass: "dt-title",
   },
+  "leader-election": {
+    title: "Leader Election",
+    sub: "One coordinator — no dueling writers",
+    accent: "#fbbf24",
+    titleClass: "le-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

@@ -3,6 +3,11 @@ import { useReducedMotion } from "motion/react";
 import { demoChromeCss } from "./demo-chrome";
 import { getCanvasDpr } from "../lib/canvas-dpr";
 import {
+  canHoldElection as canHoldElectionCore,
+  countLeaders as countLeadersCore,
+  pickElectionWinner as pickElectionWinnerCore,
+} from "../lib/leader-election-sim.mjs";
+import {
   assetByFile,
   drawSprite,
   loadArtPack,
@@ -14,6 +19,8 @@ import {
 } from "./art-pack";
 
 const SLUG = "leader-election";
+const CLUSTER_SIZE = 3;
+const QUORUM = 2;
 type NodeId = "A" | "B" | "C";
 const NODES: NodeId[] = ["A", "B", "C"];
 export type LeMode = "chaos" | "election";
@@ -24,47 +31,62 @@ export type NodeState = {
   isLeader: boolean;
 };
 
-/** Deterministic toy election: highest alive id wins a majority vote. */
-export function pickElectionWinner(nodes: NodeState[]): NodeId | null {
-  const alive = nodes.filter((n) => n.alive);
-  if (!alive.length) return null;
-  const sorted = [...alive].sort((a, b) => b.id.localeCompare(a.id));
-  return sorted[0].id;
+function pickElectionWinner(nodes: NodeState[]): NodeId | null {
+  return pickElectionWinnerCore(nodes);
 }
 
-export function countLeaders(nodes: NodeState[]) {
-  return nodes.filter((n) => n.alive && n.isLeader).length;
+function countLeaders(nodes: NodeState[]) {
+  return countLeadersCore(nodes);
+}
+
+function canHoldElection(nodes: NodeState[]) {
+  return canHoldElectionCore(nodes);
 }
 
 export function lastActionClause(
-  kind: "split" | "ok-write" | "elected" | "chaos" | "crash" | "failover" | null,
+  kind:
+    | "split"
+    | "ok-write"
+    | "elected"
+    | "chaos"
+    | "crash"
+    | "failover"
+    | "no-quorum"
+    | "no-survivors"
+    | null,
   detail: string
 ) {
   if (!kind) return null;
   if (kind === "split") return `Last: ${detail} — split brain on the write path`;
   if (kind === "ok-write") return `Last: write committed through leader ${detail}`;
-  if (kind === "elected") return `Last: term ${detail} — one coordinator elected`;
+  if (kind === "elected") return `Last: term ${detail} — majority elected one coordinator`;
   if (kind === "chaos") return `Last: ${detail} declared itself leader without a vote`;
   if (kind === "crash") return `Last: leader ${detail} stopped heartbeating`;
-  if (kind === "failover") return `Last: failover — ${detail} became leader`;
+  if (kind === "failover") return `Last: failover — ${detail} became leader after crash`;
+  if (kind === "no-quorum") return `Last: no quorum — need ${QUORUM} of ${CLUSTER_SIZE} replicas to elect`;
+  if (kind === "no-survivors") return `Last: cluster down — no survivors left`;
   return null;
 }
 
-/** Status mirrors counters; reserve three lines at narrow widths. */
+export type LeFlightPhase = "none" | "ballots" | "write";
+
 export function deriveLeStatus(
   mode: LeMode,
   term: number,
   nodes: NodeState[],
   okWrites: number,
   conflicts: number,
-  inFlight: number,
+  flight: LeFlightPhase,
   lastClause: string | null
 ) {
   const leaders = countLeaders(nodes);
   const modeLabel = mode === "chaos" ? "Chaos (no election)" : "Leader election";
   const counters = `Leaders ${leaders} · Term ${term} · OK ${okWrites} · Conflicts ${conflicts}`;
-  if (inFlight > 0) {
+  if (flight === "ballots") {
     return `${modeLabel} · ${counters} · Ballots in flight`;
+  }
+  if (flight === "write") {
+    return `${modeLabel} · ${counters} · Write in flight`;
   }
   if (lastClause) return `${modeLabel} · ${counters} — ${lastClause}`;
   if (mode === "chaos") {
@@ -73,20 +95,30 @@ export function deriveLeStatus(
   return `${modeLabel} · ${counters} — Run an election, then route writes to the leader.`;
 }
 
-function poseFor(node: NodeState, campaigning: boolean): string {
-  if (!node.alive) return "server-defeated.webp";
+type BallotFx = { from: NodeId; t: number };
+type WriteFx = { t: number; chaos: boolean; leaderIds: NodeId[] };
+
+function poseFor(node: NodeState, campaigning: boolean, crashFlash: boolean): string {
+  if (!node.alive) return "server-reboot.webp";
   if (campaigning && !node.isLeader) return "server-campaign.webp";
   if (node.isLeader) return "server-leader.webp";
   return "server-idle.webp";
 }
 
-function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
-  const bg = assetByFile(pack, "bg-1-floor.webp");
-  if (!bg) return;
-  const scale = Math.max(ww / bg.img.width, hh / bg.img.height) * 1.03;
+function drawBackdropCover(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
+  const bg = assetByFile(pack, "bg-1-scene.webp") ?? assetByFile(pack, "bg-1-floor.webp");
+  if (!bg) {
+    const g = ctx.createLinearGradient(0, 0, 0, hh);
+    g.addColorStop(0, "#1e293b");
+    g.addColorStop(1, "#0f172a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, ww, hh);
+    return;
+  }
+  const scale = Math.max(ww / bg.img.width, hh / bg.img.height) * 1.02;
   const dw = bg.img.width * scale;
   const dh = bg.img.height * scale;
-  ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
+  ctx.drawImage(bg.img, (ww - dw) / 2, (hh - dh) / 2, dw, dh);
 }
 
 type NodeLayout = { id: NodeId; x: number; floorY: number; scale: number };
@@ -95,8 +127,8 @@ function layoutNodes(pack: ArtPack, ww: number, hh: number): { nodes: NodeLayout
   const idle = assetByFile(pack, "server-idle.webp");
   if (!idle) return { nodes: [], bounds: null };
   const xs = [ww * 0.2, ww * 0.5, ww * 0.8];
-  let scale = Math.min((hh * 0.4) / idle.img.height, (ww * 0.22) / idle.img.width);
-  let floorY = hh * 0.86;
+  let scale = Math.min((hh * 0.38) / idle.img.height, (ww * 0.22) / idle.img.width);
+  let floorY = hh * 0.88;
   const pad = 8;
   for (let attempt = 0; attempt < 14; attempt++) {
     const layouts = NODES.map((id, i) => ({ id, x: xs[i], floorY, scale }));
@@ -106,43 +138,81 @@ function layoutNodes(pack: ArtPack, ww: number, hh: number): { nodes: NodeLayout
       return { nodes: layouts, bounds: u };
     }
     scale *= 0.93;
-    floorY = hh * 0.84;
+    floorY = hh * 0.86;
   }
   return {
-    nodes: NODES.map((id, i) => ({ id, x: xs[i], floorY: hh * 0.84, scale: scale * 0.88 })),
+    nodes: NODES.map((id, i) => ({ id, x: xs[i], floorY: hh * 0.86, scale: scale * 0.88 })),
     bounds: null,
   };
 }
 
-function drawSplitFx(
+function drawNodeLabel(ctx: CanvasRenderingContext2D, x: number, floorY: number, id: NodeId, leader: boolean) {
+  ctx.font = "bold 11px ui-monospace, monospace";
+  const label = leader ? `● ${id} leader` : id;
+  const tw = ctx.measureText(label).width;
+  const left = x - tw / 2 - 6;
+  const top = floorY - 8;
+  ctx.fillStyle = "rgba(6,14,26,0.9)";
+  ctx.beginPath();
+  ctx.roundRect(left, top - 18, tw + 12, 16, 4);
+  ctx.fill();
+  ctx.strokeStyle = leader ? "rgba(251,191,36,0.65)" : "rgba(148,163,184,0.35)";
+  ctx.stroke();
+  ctx.fillStyle = leader ? "#fde68a" : "#e2e8f0";
+  ctx.textAlign = "center";
+  ctx.fillText(label, x, top - 6);
+}
+
+function drawHeartbeat(
   ctx: CanvasRenderingContext2D,
-  pack: ArtPack,
   x: number,
   y: number,
+  phase: number,
   strength: number,
-  scale: number
+  reduced: boolean
 ) {
-  const fx = assetByFile(pack, "fx-split.webp");
-  if (!fx || strength <= 0.05) return;
+  if (strength <= 0) return;
+  const r = 12 + (reduced ? 0 : Math.sin(phase * 3) * 4) + strength * 18;
   ctx.save();
-  ctx.globalAlpha = Math.min(1, strength);
-  drawSprite(ctx, fx.img, fx.meta, x, y, scale * 0.22);
+  ctx.globalAlpha = 0.25 + strength * 0.35;
+  ctx.strokeStyle = "#34d399";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.restore();
 }
 
 export default function LeaderElectionDemo() {
   const reduced = useReducedMotion() ?? false;
+  const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const packRef = useRef<ArtPack | null>(null);
   const statusElRef = useRef<HTMLParagraphElement>(null);
+  const layoutRef = useRef<NodeLayout[]>([]);
+  const sizeRef = useRef({ w: 0, h: 0, dpr: 1 });
   const [mode, setMode] = useState<LeMode>("chaos");
+  const [uiEpoch, setUiEpoch] = useState(0);
   const [artReady, setArtReady] = useState(false);
   const termRef = useRef(1);
   const nodesRef = useRef<NodeState[]>(NODES.map((id) => ({ id, alive: true, isLeader: false })));
   const okRef = useRef(0);
   const conflictsRef = useRef(0);
   const lastClauseRef = useRef<string | null>(null);
-  const sim = useRef({ campaignT: 0, campaignActive: false, splitPulse: 0, pulse: 0 });
+  const pendingFailoverRef = useRef(false);
+  const sim = useRef({
+    campaignT: 0,
+    campaignActive: false,
+    ballots: [] as BallotFx[],
+    writeFx: null as WriteFx | null,
+    crashFlashT: 0,
+    crashFlashId: null as NodeId | null,
+    splitPulse: 0,
+    pulse: 0,
+    idleBob: 0,
+  });
+
+  const bumpUi = useCallback(() => setUiEpoch((n) => n + 1), []);
 
   useEffect(() => {
     loadArtPack(SLUG).then((pack) => {
@@ -151,133 +221,209 @@ export default function LeaderElectionDemo() {
     });
   }, []);
 
-  const syncStatus = useCallback((inFlight: number) => {
+  const flightPhase = useCallback((): LeFlightPhase => {
+    const s = sim.current;
+    if (s.campaignActive) return "ballots";
+    if (s.writeFx && s.writeFx.t < 1) return "write";
+    return "none";
+  }, []);
+
+  const syncStatus = useCallback(() => {
     const text = deriveLeStatus(
       mode,
       termRef.current,
       nodesRef.current,
       okRef.current,
       conflictsRef.current,
-      inFlight,
+      flightPhase(),
       lastClauseRef.current
     );
     if (statusElRef.current) statusElRef.current.textContent = text;
-  }, [mode]);
+  }, [mode, flightPhase]);
 
   const publishCanvas = useCallback(
-    (canvas: HTMLCanvasElement, inFlight: number) => {
+    (canvas: HTMLCanvasElement, ww: number, wrapW: number) => {
       const leaders = countLeaders(nodesRef.current);
+      const flight = flightPhase();
       canvas.dataset.dtLeMode = mode === "chaos" ? "chaos" : "election";
       canvas.dataset.dtLeLeaders = String(leaders);
       canvas.dataset.dtLeTerm = String(termRef.current);
       canvas.dataset.dtLeOk = String(okRef.current);
       canvas.dataset.dtLeConflicts = String(conflictsRef.current);
-      canvas.dataset.dtLeInFlight = String(inFlight);
+      canvas.dataset.dtLeFlight = flight;
+      canvas.dataset.dtLeInFlight = flight === "none" ? "0" : "1";
+      canvas.dataset.dtLeCanvasFill = wrapW > 0 ? (ww / wrapW).toFixed(3) : "0";
       canvas.dataset.dtLeStatus = deriveLeStatus(
         mode,
         termRef.current,
         nodesRef.current,
         okRef.current,
         conflictsRef.current,
-        inFlight,
+        flight,
         lastClauseRef.current
       );
     },
-    [mode]
+    [mode, flightPhase]
   );
 
-  const bump = useCallback(() => {
-    syncStatus(sim.current.campaignActive ? 1 : 0);
-  }, [syncStatus]);
+  const syncCanvasSize = useCallback(() => {
+    const wrap = wrapRef.current;
+    const canvas = canvasRef.current;
+    if (!wrap || !canvas) return null;
+    const rect = wrap.getBoundingClientRect();
+    const ww = Math.max(8, Math.floor(rect.width));
+    const hh = Math.max(8, Math.floor(rect.height));
+    const dpr = getCanvasDpr();
+    if (sizeRef.current.w !== ww || sizeRef.current.h !== hh || sizeRef.current.dpr !== dpr) {
+      sizeRef.current = { w: ww, h: hh, dpr };
+      canvas.width = Math.round(ww * dpr);
+      canvas.height = Math.round(hh * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    return { ww, hh, wrapW: ww };
+  }, []);
 
   const paint = useCallback(() => {
     const canvas = canvasRef.current;
     const pack = packRef.current;
     if (!canvas) return;
+    const sized = syncCanvasSize();
+    if (!sized) return;
+    const { ww, hh, wrapW } = sized;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const ww = canvas.clientWidth;
-    const hh = canvas.clientHeight;
-    const dpr = getCanvasDpr();
-    if (canvas.width !== Math.round(ww * dpr) || canvas.height !== Math.round(hh * dpr)) {
-      canvas.width = Math.round(ww * dpr);
-      canvas.height = Math.round(hh * dpr);
-      canvas.style.width = `${ww}px`;
-      canvas.style.height = `${hh}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
     ctx.clearRect(0, 0, ww, hh);
 
     if (!pack?.ready) {
       ctx.fillStyle = "#0f172a";
       ctx.fillRect(0, 0, ww, hh);
       reportStageCharacterMetrics(canvas, null, ww, hh);
-      publishCanvas(canvas, 0);
+      publishCanvas(canvas, ww, wrapW);
       return;
     }
 
-    drawBackdrop(ctx, pack, ww, hh);
+    drawBackdropCover(ctx, pack, ww, hh);
     const layout = layoutNodes(pack, ww, hh);
+    layoutRef.current = layout.nodes;
     const leaders = countLeaders(nodesRef.current);
+    const leaderNode = nodesRef.current.find((n) => n.alive && n.isLeader);
     let union: SpriteBounds | null = null;
+    const s = sim.current;
+    const candidate = pickElectionWinner(nodesRef.current);
 
     for (const n of layout.nodes) {
-      const state = nodesRef.current.find((s) => s.id === n.id)!;
-      const campaigning = sim.current.campaignActive && state.alive && !state.isLeader;
-      const file = poseFor(state, campaigning);
-      const asset = assetByFile(pack, file);
+      const state = nodesRef.current.find((st) => st.id === n.id)!;
+      const crashFlash = s.crashFlashId === n.id && s.crashFlashT > 0;
+      const campaigning = s.campaignActive && state.alive && n.id !== candidate;
+      const bob = reduced ? 0 : Math.sin(s.idleBob + n.x * 0.02) * 2;
+      const file = poseFor(state, campaigning, crashFlash);
+      const asset = assetByFile(pack, file) ?? assetByFile(pack, "server-idle.webp");
       if (!asset) continue;
-      drawSprite(ctx, asset.img, asset.meta, n.x, n.floorY, n.scale);
-      const b = spriteBounds(asset.img, asset.meta, n.x, n.floorY, n.scale);
+      drawSprite(ctx, asset.img, asset.meta, n.x, n.floorY + bob, n.scale);
+      const b = spriteBounds(asset.img, asset.meta, n.x, n.floorY + bob, n.scale);
       union = union ? unionBounds(union, b) : b;
-      if (state.isLeader && state.alive) {
-        const crown = assetByFile(pack, "fx-crown.webp");
-        if (crown) {
-          drawSprite(ctx, crown.img, crown.meta, n.x, b.top + 8, n.scale * 0.35);
+      drawNodeLabel(ctx, n.x, n.floorY + bob, n.id, state.isLeader && state.alive);
+    }
+
+    if (leaderNode && layout.nodes.length) {
+      const ln = layout.nodes.find((n) => n.id === leaderNode.id)!;
+      drawHeartbeat(ctx, ln.x, ln.floorY - ln.scale * 90, s.pulse, 1, reduced);
+    }
+
+    const ballotFx = assetByFile(pack, "fx-ballot.webp");
+    if (ballotFx && s.campaignActive && candidate) {
+      const target = layout.nodes.find((n) => n.id === candidate);
+      if (target) {
+        for (const b of s.ballots) {
+          const from = layout.nodes.find((n) => n.id === b.from);
+          if (!from) continue;
+          const t = Math.min(1, b.t);
+          const x = from.x + (target.x - from.x) * t;
+          const y = from.floorY - 40 + (target.floorY - 40 - (from.floorY - 40)) * t;
+          drawSprite(ctx, ballotFx.img, ballotFx.meta, x, y, from.scale * 0.2);
         }
       }
     }
 
+    if (s.writeFx) {
+      const wf = s.writeFx;
+      const t = Math.min(1, wf.t);
+      ctx.save();
+      ctx.lineWidth = wf.chaos ? 3 : 2;
+      ctx.strokeStyle = wf.chaos ? "#f87171" : "#4ade80";
+      for (const lid of wf.leaderIds) {
+        const ln = layout.nodes.find((n) => n.id === lid);
+        if (!ln) continue;
+        ctx.beginPath();
+        ctx.moveTo(8, hh * 0.25);
+        ctx.lineTo(ln.x + (ln.x - 8) * t, hh * 0.25 + (ln.floorY - hh * 0.25) * t);
+        ctx.stroke();
+      }
+      ctx.fillStyle = wf.chaos ? "#fecaca" : "#bbf7d0";
+      ctx.beginPath();
+      ctx.arc(8, hh * 0.25, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     if (leaders > 1) {
-      sim.current.splitPulse = reduced ? 1 : 0.72 + Math.sin(sim.current.pulse * 2) * 0.2;
-      drawSplitFx(ctx, pack, ww / 2, hh * 0.35, sim.current.splitPulse, layout.nodes[0]?.scale ?? 1);
-    } else if (sim.current.splitPulse > 0) {
-      sim.current.splitPulse *= 0.88;
+      const splitFx = assetByFile(pack, "fx-split.webp");
+      s.splitPulse = reduced ? 1 : 0.72 + Math.sin(s.pulse * 2) * 0.2;
+      if (splitFx) {
+        ctx.save();
+        ctx.globalAlpha = s.splitPulse;
+        drawSprite(ctx, splitFx.img, splitFx.meta, ww / 2, hh * 0.32, (layout.nodes[0]?.scale ?? 1) * 0.18);
+        ctx.restore();
+      }
+    } else if (s.splitPulse > 0) {
+      s.splitPulse *= 0.88;
     }
 
     reportStageCharacterMetrics(canvas, union, ww, hh);
-    const inFlight = sim.current.campaignActive ? 1 : 0;
-    publishCanvas(canvas, inFlight);
-    syncStatus(inFlight);
-  }, [publishCanvas, reduced, syncStatus]);
+    publishCanvas(canvas, ww, wrapW);
+    syncStatus();
+  }, [publishCanvas, reduced, syncCanvasSize, syncStatus]);
 
   const finishElection = useCallback(() => {
     const winner = pickElectionWinner(nodesRef.current);
     nodesRef.current = nodesRef.current.map((n) => ({
       ...n,
-      isLeader: n.alive && n.id === winner,
+      isLeader: Boolean(winner && n.alive && n.id === winner),
     }));
     sim.current.campaignActive = false;
     sim.current.campaignT = 0;
-    const w = winner ?? "none";
-    lastClauseRef.current = lastActionClause(
-      okRef.current > 0 && termRef.current > 1 ? "failover" : "elected",
-      okRef.current > 0 && termRef.current > 1 ? `${w} after crash` : String(termRef.current)
-    );
-    bump();
+    sim.current.ballots = [];
+    const alive = nodesRef.current.filter((n) => n.alive).length;
+    if (!winner) {
+      lastClauseRef.current =
+        alive === 0
+          ? lastActionClause("no-survivors", "")
+          : lastActionClause("no-quorum", "");
+      pendingFailoverRef.current = false;
+    } else if (pendingFailoverRef.current) {
+      lastClauseRef.current = lastActionClause("failover", winner);
+      pendingFailoverRef.current = false;
+    } else {
+      lastClauseRef.current = lastActionClause("elected", String(termRef.current));
+    }
+    bumpUi();
     paint();
-  }, [bump, paint]);
+  }, [bumpUi, paint]);
 
   const runElection = useCallback(() => {
-    if (mode !== "election") return;
+    if (mode !== "election" || !canHoldElection(nodesRef.current)) return;
     termRef.current += 1;
     nodesRef.current = nodesRef.current.map((n) => ({ ...n, isLeader: false }));
+    const candidate = pickElectionWinner(nodesRef.current);
+    const alive = nodesRef.current.filter((n) => n.alive);
     sim.current.campaignActive = true;
-    sim.current.campaignT = reduced ? 4 : 36;
+    sim.current.campaignT = reduced ? 8 : 48;
+    sim.current.ballots = alive.map((n) => ({ from: n.id, t: 0 }));
     lastClauseRef.current = null;
-    bump();
+    bumpUi();
     paint();
-  }, [mode, reduced, bump, paint]);
+  }, [mode, reduced, bumpUi, paint]);
 
   const selfPromoteAll = useCallback(() => {
     if (mode !== "chaos") return;
@@ -286,15 +432,20 @@ export default function LeaderElectionDemo() {
       isLeader: n.alive,
     }));
     lastClauseRef.current = lastActionClause("chaos", "Every live replica");
-    bump();
+    bumpUi();
     paint();
-  }, [mode, bump, paint]);
+  }, [mode, bumpUi, paint]);
 
   const clientWrite = useCallback(() => {
     const leaders = nodesRef.current.filter((n) => n.alive && n.isLeader);
+    sim.current.writeFx = {
+      t: 0,
+      chaos: leaders.length > 1,
+      leaderIds: leaders.length ? leaders.map((n) => n.id) : [],
+    };
     if (!leaders.length) {
       lastClauseRef.current = "Last: write rejected — no leader to serialize mutations";
-      bump();
+      bumpUi();
       paint();
       return;
     }
@@ -306,9 +457,9 @@ export default function LeaderElectionDemo() {
       okRef.current += 1;
       lastClauseRef.current = lastActionClause("ok-write", leaders[0].id);
     }
-    bump();
+    bumpUi();
     paint();
-  }, [bump, paint]);
+  }, [bumpUi, paint]);
 
   const crashLeader = useCallback(() => {
     const leader = nodesRef.current.find((n) => n.alive && n.isLeader);
@@ -317,37 +468,61 @@ export default function LeaderElectionDemo() {
     nodesRef.current = nodesRef.current.map((n) =>
       n.id === id ? { ...n, alive: false, isLeader: false } : n
     );
+    sim.current.crashFlashId = id;
+    sim.current.crashFlashT = reduced ? 6 : 28;
+    pendingFailoverRef.current = true;
     lastClauseRef.current = lastActionClause("crash", id);
-    bump();
+    bumpUi();
     paint();
-  }, [bump, paint]);
+  }, [reduced, bumpUi, paint]);
 
   const resetCluster = useCallback(() => {
     termRef.current = 1;
     okRef.current = 0;
     conflictsRef.current = 0;
     lastClauseRef.current = null;
+    pendingFailoverRef.current = false;
     nodesRef.current = NODES.map((id) => ({ id, alive: true, isLeader: false }));
-    sim.current = { campaignT: 0, campaignActive: false, splitPulse: 0, pulse: 0 };
-    bump();
+    sim.current = {
+      campaignT: 0,
+      campaignActive: false,
+      ballots: [],
+      writeFx: null,
+      crashFlashT: 0,
+      crashFlashId: null,
+      splitPulse: 0,
+      pulse: 0,
+      idleBob: 0,
+    };
+    bumpUi();
     paint();
-  }, [bump, paint]);
+  }, [bumpUi, paint]);
 
   useEffect(() => {
     if (!artReady) return;
     let raf = 0;
+    const step = reduced ? 0.045 : 0.028;
     const tick = () => {
-      sim.current.pulse += reduced ? 0 : 0.018;
-      if (sim.current.campaignActive && sim.current.campaignT > 0) {
-        sim.current.campaignT -= 1;
-        if (sim.current.campaignT === 0) finishElection();
+      const s = sim.current;
+      s.pulse += step;
+      s.idleBob += step * 0.9;
+      if (s.campaignActive) {
+        for (const b of s.ballots) b.t += step * 1.2;
+        s.campaignT -= 1;
+        if (s.campaignT <= 0) finishElection();
       }
+      if (s.writeFx) {
+        s.writeFx.t += step * 1.4;
+        if (s.writeFx.t >= 1) s.writeFx = null;
+      }
+      if (s.crashFlashT > 0) s.crashFlashT -= 1;
       paint();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     const ro = new ResizeObserver(() => paint());
-    if (canvasRef.current) ro.observe(canvasRef.current);
+    if (wrapRef.current) ro.observe(wrapRef.current);
+    paint();
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -358,47 +533,52 @@ export default function LeaderElectionDemo() {
     resetCluster();
   }, [mode, resetCluster]);
 
+  const nodes = nodesRef.current;
+  const leaderCount = countLeaders(nodes);
+  const hasLeader = leaderCount === 1;
+  const electionAllowed = mode === "election" && canHoldElection(nodes);
+  const crashAllowed = mode === "election" && hasLeader;
+  void uiEpoch;
+
   return (
     <div className="dt-demo-root le">
       <div className="le-controls" role="group" aria-label="Leader election simulation">
-        <fieldset className="le-modes">
-          <legend className="le-legend">Coordination mode</legend>
-          <label className="le-radio">
+        <div className="le-segment" role="radiogroup" aria-label="Coordination mode">
+          <label className={`le-segment-btn ${mode === "chaos" ? "active" : ""}`}>
             <input
               type="radio"
               name="le-mode"
               checked={mode === "chaos"}
               onChange={() => setMode("chaos")}
             />
-            Chaos — no election (split brain risk)
+            <span>Chaos</span>
           </label>
-          <label className="le-radio">
+          <label className={`le-segment-btn ${mode === "election" ? "active" : ""}`}>
             <input
               type="radio"
               name="le-mode"
               checked={mode === "election"}
               onChange={() => setMode("election")}
             />
-            Leader election — one coordinator
+            <span>Election</span>
           </label>
-        </fieldset>
+        </div>
+        <p className="le-mode-hint">
+          {mode === "chaos"
+            ? "Replicas can self-promote — split brain risk."
+            : "Majority vote (2 of 3) picks one leader."}
+        </p>
         <div className="le-actions">
           {mode === "chaos" ? (
             <button type="button" onClick={selfPromoteAll}>
               Self-promote all replicas
             </button>
           ) : (
-            <button type="button" onClick={runElection}>
+            <button type="button" onClick={runElection} disabled={!electionAllowed || sim.current.campaignActive}>
               Run election
             </button>
           )}
-          <button
-            type="button"
-            onClick={crashLeader}
-            className="secondary"
-            disabled={mode === "chaos"}
-            aria-disabled={mode === "chaos"}
-          >
+          <button type="button" onClick={crashLeader} className="secondary" disabled={!crashAllowed}>
             Crash current leader
           </button>
           <button type="button" onClick={clientWrite}>
@@ -410,28 +590,32 @@ export default function LeaderElectionDemo() {
         </div>
       </div>
       <p className="le-status" ref={statusElRef} aria-live="polite" />
-      <canvas ref={canvasRef} className="le-canvas" aria-label="Three replicas electing a leader" />
+      <div className="le-canvas-wrap" ref={wrapRef}>
+        <canvas ref={canvasRef} className="le-canvas" aria-label="Three replicas electing a leader" />
+      </div>
       <style>{`${demoChromeCss}
         .le { display: flex; flex-direction: column; gap: 0.55rem; --demo-accent: #fbbf24; }
-        .le-controls { padding: 0.65rem 0.75rem; border-radius: 14px; background: rgba(2,8,18,0.72); border: 1px solid rgba(251,191,36,0.35); display: flex; flex-direction: column; gap: 0.5rem; }
-        .le-modes { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-        .le-legend { font-size: 0.78rem; color: #94a3b8; padding: 0; margin-bottom: 0.15rem; }
-        .le-radio { display: flex; gap: 0.45rem; align-items: flex-start; font-size: 0.85rem; color: #fde68a; cursor: pointer; }
-        .le-radio input { margin-top: 0.2rem; }
+        .le-controls { padding: 0.65rem 0.75rem; border-radius: 14px; background: rgba(2,8,18,0.72); border: 1px solid rgba(251,191,36,0.35); display: flex; flex-direction: column; gap: 0.45rem; }
+        .le-segment { display: flex; width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid rgba(251,191,36,0.45); min-height: 44px; }
+        .le-segment-btn { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; min-height: 44px; font-size: 0.85rem; color: #fde68a; cursor: pointer; background: rgba(15,23,42,0.85); position: relative; }
+        .le-segment-btn input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+        .le-segment-btn.active { background: rgba(251,191,36,0.22); font-weight: 600; }
+        .le-mode-hint { margin: 0; font-size: 0.78rem; color: #94a3b8; line-height: 1.3; }
         .le-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; min-height: calc(44px * 2 + 0.45rem); align-content: flex-start; }
         .le-actions button { flex: 1 1 calc(50% - 0.45rem); min-height: 44px; padding: 0.5rem 0.55rem; border-radius: 10px; border: 1px solid rgba(251,191,36,0.45); background: rgba(15,23,42,0.85); color: #fffbeb; font-size: 0.85rem; cursor: pointer; }
         .le-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
         .le-actions button:disabled { opacity: 0.42; cursor: not-allowed; }
-        .le-status { margin: 0; font-size: 0.86rem; line-height: 1.35; color: #cbd5e1; height: calc(3 * 1.35em); overflow: hidden; }
-        .le-canvas { width: 100%; max-width: 100%; height: min(46vw, 380px); min-height: 260px; border-radius: 18px; border: 2px solid rgba(251,191,36,0.4); box-shadow: 0 24px 64px rgba(15,23,42,0.35); background: #020617; touch-action: manipulation; }
+        .le-status { margin: 0; font-size: 0.86rem; line-height: 1.35; color: #cbd5e1; min-height: calc(3 * 1.35em); }
+        .le-canvas-wrap { width: 100%; min-height: 260px; height: min(46vw, 380px); border-radius: 18px; border: 2px solid rgba(251,191,36,0.4); box-shadow: 0 24px 64px rgba(15,23,42,0.35); background: #020617; overflow: hidden; }
+        .le-canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; box-sizing: border-box; }
         @media (max-width: 559px) {
           .le-controls { padding: 0.5rem 0.55rem; gap: 0.35rem; }
-          .le-radio { font-size: 0.74rem; }
-          .le-legend { font-size: 0.72rem; }
+          .le-segment-btn { min-height: 44px; font-size: 0.8rem; }
+          .le-mode-hint { font-size: 0.75rem; }
           .le-actions { min-height: calc(52px * 2 + 0.35rem); }
-          .le-actions button { flex: 1 1 calc(50% - 0.35rem); min-height: 52px; font-size: 0.72rem; padding: 0.35rem 0.4rem; line-height: 1.2; }
-          .le-status { font-size: 0.74rem; height: calc(3 * 1.35em); }
-          .le-canvas { height: min(42vw, 200px); min-height: 168px; }
+          .le-actions button { flex: 1 1 calc(50% - 0.35rem); min-height: 52px; font-size: 0.75rem; padding: 0.35rem 0.4rem; line-height: 1.2; }
+          .le-status { font-size: 0.8rem; min-height: calc(3 * 1.35em); }
+          .le-canvas-wrap { height: min(76vw, 340px); min-height: 300px; }
         }
       `}</style>
     </div>

@@ -11,18 +11,13 @@ import {
 
 const SLUG = "leader-election";
 
-function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
+function drawBackdropCover(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
   const og = assetByFile(pack, "og-hero.webp");
-  if (og) {
-    ctx.drawImage(og.img, 0, 0, ww, hh);
-    return;
-  }
-  const bg = assetByFile(pack, "bg-1-floor.webp");
-  if (!bg) return;
-  const scale = Math.max(ww / bg.img.width, hh / bg.img.height) * 1.08;
-  const dw = bg.img.width * scale;
-  const dh = bg.img.height * scale;
-  ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
+  if (!og) return;
+  const scale = Math.max(ww / og.img.width, hh / og.img.height);
+  const dw = og.img.width * scale;
+  const dh = og.img.height * scale;
+  ctx.drawImage(og.img, (ww - dw) / 2, (hh - dh) / 2, dw, dh);
 }
 
 export default function LeaderElectionOgCard() {
@@ -45,29 +40,23 @@ export default function LeaderElectionOgCard() {
       c.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      drawBackdrop(ctx, pack, w, h);
+      drawBackdropCover(ctx, pack, w, h);
 
-      const floorY = h * 0.92;
+      const floorY = h * 0.9;
       const leader = assetByFile(pack, "server-leader.webp");
       const follower = assetByFile(pack, "server-idle.webp");
       let subject: OgSubjectBounds | null = null;
       if (leader && follower) {
-        const scale = (h * 0.24) / leader.img.height;
+        const scale = (h * 0.22) / leader.img.height;
         const nodes = [
-          { x: w * 0.28, sprite: follower, crown: false },
-          { x: w * 0.48, sprite: leader, crown: true },
-          { x: w * 0.68, sprite: follower, crown: false },
+          { x: w * 0.28, sprite: follower },
+          { x: w * 0.48, sprite: leader },
+          { x: w * 0.68, sprite: follower },
         ];
         for (const n of nodes) {
           drawSprite(ctx, n.sprite.img, n.sprite.meta, n.x, floorY, scale);
           const b = spriteBounds(n.sprite.img, n.sprite.meta, n.x, floorY, scale);
           subject = subject ? unionOgBounds(subject, b) : b;
-          if (n.crown) {
-            const crown = assetByFile(pack, "fx-crown.webp");
-            if (crown) {
-              drawSprite(ctx, crown.img, crown.meta, n.x, b.top + 4, scale * 0.28);
-            }
-          }
         }
       }
       finishOgCardCanvas(c, subject, w, h);

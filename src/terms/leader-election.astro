@@ -51,9 +51,9 @@ const { entry, prev, next } = Astro.props;
       <section id="dt-origin" class="panel">
         <h2>Origin</h2>
         <p>
-          Early replicated databases and HA pairs informalized “primary/secondary” by human ops. As systems became elastic, papers
-          and implementations (bully algorithm, Raft, Paxos) formalized how independent processes could agree on leadership
-          without a central oracle — turning “who is master?” from a pager ritual into a protocol with safety proofs.
+          Long before Raft and Paxos had friendly names, operators picked a “primary” by convention and hoped for the best.
+          Formal election algorithms replaced that guesswork with votes, terms, and proofs — so failover became a procedure,
+          not a midnight phone tree.
         </p>
       </section>
       <section id="dt-example" class="panel">
@@ -118,12 +118,21 @@ const { entry, prev, next } = Astro.props;
     --dt-cta-border: rgba(148, 163, 184, 0.2);
   }
   @media (max-width: 559px) {
-    :global(body.theme-leader-election) .term-hero__stage {
+    :global(body.theme-leader-election .term-hero__copy) {
+      order: 1;
+      padding-right: 0.25rem;
+    }
+    :global(body.theme-leader-election .term-hero__stage) {
+      order: 2;
       min-height: 0;
     }
     :global(body.theme-leader-election) .term-hero {
       padding-bottom: clamp(1rem, 2.5vw, 1.5rem);
       gap: 0.65rem;
+    }
+    .lede {
+      font-size: 1rem;
+      line-height: 1.45;
     }
   }
 </style>

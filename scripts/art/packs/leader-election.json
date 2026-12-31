@@ -4,12 +4,12 @@
   "items": [
     {
       "kind": "bg",
-      "src": "backdrop.jpg",
-      "name": "bg-1-floor",
+      "src": "scene-backdrop.jpg",
+      "name": "bg-1-scene",
       "role": "bg-layer-1",
       "parallax": 0.0,
-      "scale": 0.92,
-      "notes": "opaque floor ~ y=0.72 of height"
+      "scale": 1.0,
+      "notes": "opaque full-scene room, cover draw"
     },
     {
       "kind": "sheet",
@@ -36,7 +36,7 @@
     },
     {
       "kind": "og",
-      "src": "og.jpg",
+      "src": "og-scene.jpg",
       "name": "og-hero",
       "focusX": 0.58,
       "focusY": 0.45

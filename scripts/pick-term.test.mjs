@@ -28,7 +28,7 @@ function unpublishedPools(terms, manifest) {
 
 test("next group after first interleave general publish is cs", () => {
   const manifest = load("manifest.json").filter(
-    (e) => e.slug !== "exposure-bias" && e.slug !== "decision-theory"
+    (e) => e.slug !== "exposure-bias" && e.slug !== "decision-theory" && e.slug !== "leader-election"
   );
   assert.equal(nextPickGroup(manifest, generalSet), "cs");
 });
@@ -41,7 +41,11 @@ test("same seed on same day picks the same slug", () => {
     }
   }
   const manifest = JSON.parse(JSON.stringify(load("manifest.json"))).filter(
-    (e) => e.slug !== "psychology" && e.slug !== "exposure-bias" && e.slug !== "decision-theory"
+    (e) =>
+      e.slug !== "psychology" &&
+      e.slug !== "exposure-bias" &&
+      e.slug !== "decision-theory" &&
+      e.slug !== "leader-election"
   );
   const psych = terms.find((t) => t.slug === "psychology");
   if (psych) psych.published = false;
@@ -94,7 +98,9 @@ test("interleaved simulation alternates while both pools have terms", () => {
 
 test("2026-12-30 seed picks decision-theory (general interleave)", () => {
   const terms = load("terms.json");
-  const manifest = load("manifest.json").filter((e) => e.slug !== "decision-theory");
+  const manifest = load("manifest.json").filter(
+    (e) => e.slug !== "decision-theory" && e.slug !== "leader-election"
+  );
   const dt = terms.find((t) => t.slug === "decision-theory");
   const termsCopy = JSON.parse(JSON.stringify(terms));
   const dtCopy = termsCopy.find((t) => t.slug === "decision-theory");
@@ -102,6 +108,17 @@ test("2026-12-30 seed picks decision-theory (general interleave)", () => {
   const result = pickTerm({ terms: termsCopy, manifest, generalSlugs, seed: "2026-12-30" });
   assert.equal(result.meta.group, "general");
   assert.equal(result.pick.slug, "decision-theory");
+});
+
+test("2026-12-31 seed picks leader-election (cs interleave)", () => {
+  const terms = load("terms.json");
+  const manifest = load("manifest.json").filter((e) => e.slug !== "leader-election");
+  const termsCopy = JSON.parse(JSON.stringify(terms));
+  const le = termsCopy.find((t) => t.slug === "leader-election");
+  if (le) le.published = false;
+  const result = pickTerm({ terms: termsCopy, manifest, generalSlugs, seed: "2026-12-31" });
+  assert.equal(result.meta.group, "cs");
+  assert.equal(result.pick.slug, "leader-election");
 });
 
 test("falls back to CS when general pool is empty", () => {

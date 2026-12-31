@@ -616,7 +616,7 @@ export default function LeaderElectionDemo() {
     const candidate = pickElectionWinner(nodesRef.current);
     const alive = nodesRef.current.filter((n) => n.alive);
     sim.current.campaignActive = true;
-    sim.current.campaignT = reduced ? 8 : 48;
+    sim.current.campaignT = reduced ? 14 : 62;
     sim.current.ballots = alive.map((n) => ({ from: n.id, t: 0 }));
     lastClauseRef.current = null;
     bumpUi();

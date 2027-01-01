@@ -120,6 +120,12 @@ export const OG_COPY = {
     accent: "#fbbf24",
     titleClass: "le-title",
   },
+  "evolutionary-biology": {
+    title: "Evolutionary Biology",
+    sub: "Traits that left more descendants",
+    accent: "#fbbf24",
+    titleClass: "evo-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

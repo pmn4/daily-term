@@ -120,6 +120,12 @@ export const OG_COPY = {
     accent: "#fbbf24",
     gradientWidth: 0.52,
   },
+  "evolutionary-biology": {
+    title: "Evolutionary Biology",
+    sub: "Traits that left more descendants",
+    accent: "#fbbf24",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

@@ -1248,7 +1248,7 @@
     "category": "general-concepts",
     "difficulty": 2,
     "hook": "Traits persist because ancestors who had them left more descendants.",
-    "published": false
+    "published": true
   },
   {
     "slug": "neuroscience",
@@ -1401,6 +1401,24 @@
     "category": "compilers",
     "difficulty": 2,
     "hook": "CPU and compiler reshuffle independent ops for speed — your intuitive program order is not the order other cores observe.",
+    "published": false
+  },
+  {
+    "slug": "straggler-effect",
+    "term": "Straggler Effect",
+    "field": "distributed",
+    "category": "distributed-systems",
+    "difficulty": 2,
+    "hook": "One slow participant in a synchronized step stretches everyone else's wait at the barrier.",
+    "published": false
+  },
+  {
+    "slug": "write-amplification",
+    "term": "Write Amplification",
+    "field": "databases",
+    "category": "databases",
+    "difficulty": 2,
+    "hook": "One logical update can fan out into many physical writes — storage engines pay that tax twice.",
     "published": false
   }
 ]

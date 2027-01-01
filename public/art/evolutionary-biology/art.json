@@ -1,0 +1,116 @@
+{
+  "slug": "evolutionary-biology",
+  "style": "gouache field-guide finches; olive amber island shore",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 628041,
+  "assets": [
+    {
+      "file": "bg-1-shore.webp",
+      "role": "bg-layer-1",
+      "width": 1216,
+      "height": 684,
+      "bytes": 234140,
+      "parallax": 0.0,
+      "notes": "opaque volcanic shore; floor near y=0.9"
+    },
+    {
+      "file": "finch-short.webp",
+      "role": "sprite:short",
+      "width": 262,
+      "height": 217,
+      "bytes": 13938,
+      "anchor": {
+        "x": 117,
+        "y": 211
+      },
+      "set": "finch"
+    },
+    {
+      "file": "finch-long.webp",
+      "role": "sprite:long",
+      "width": 262,
+      "height": 217,
+      "bytes": 13294,
+      "anchor": {
+        "x": 117,
+        "y": 211
+      },
+      "set": "finch"
+    },
+    {
+      "file": "finch-crack.webp",
+      "role": "sprite:crack",
+      "width": 262,
+      "height": 217,
+      "bytes": 14896,
+      "anchor": {
+        "x": 117,
+        "y": 211
+      },
+      "set": "finch"
+    },
+    {
+      "file": "finch-berry.webp",
+      "role": "sprite:berry",
+      "width": 262,
+      "height": 217,
+      "bytes": 14286,
+      "anchor": {
+        "x": 117,
+        "y": 211
+      },
+      "set": "finch"
+    },
+    {
+      "file": "fx-seeds.webp",
+      "role": "fx",
+      "width": 328,
+      "height": 229,
+      "bytes": 28674,
+      "anchor": {
+        "x": 164,
+        "y": 114
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-berries.webp",
+      "role": "fx",
+      "width": 250,
+      "height": 242,
+      "bytes": 21492,
+      "anchor": {
+        "x": 125,
+        "y": 121
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-dna.webp",
+      "role": "fx",
+      "width": 190,
+      "height": 343,
+      "bytes": 29258,
+      "anchor": {
+        "x": 95,
+        "y": 171
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 118798,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 139265
+    }
+  ]
+}

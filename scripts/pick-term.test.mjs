@@ -28,7 +28,11 @@ function unpublishedPools(terms, manifest) {
 
 test("next group after first interleave general publish is cs", () => {
   const manifest = load("manifest.json").filter(
-    (e) => e.slug !== "exposure-bias" && e.slug !== "decision-theory" && e.slug !== "leader-election"
+    (e) =>
+      e.slug !== "exposure-bias" &&
+      e.slug !== "decision-theory" &&
+      e.slug !== "leader-election" &&
+      e.slug !== "evolutionary-biology"
   );
   assert.equal(nextPickGroup(manifest, generalSet), "cs");
 });
@@ -45,7 +49,8 @@ test("same seed on same day picks the same slug", () => {
       e.slug !== "psychology" &&
       e.slug !== "exposure-bias" &&
       e.slug !== "decision-theory" &&
-      e.slug !== "leader-election"
+      e.slug !== "leader-election" &&
+      e.slug !== "evolutionary-biology"
   );
   const psych = terms.find((t) => t.slug === "psychology");
   if (psych) psych.published = false;
@@ -99,7 +104,10 @@ test("interleaved simulation alternates while both pools have terms", () => {
 test("2026-12-30 seed picks decision-theory (general interleave)", () => {
   const terms = load("terms.json");
   const manifest = load("manifest.json").filter(
-    (e) => e.slug !== "decision-theory" && e.slug !== "leader-election"
+    (e) =>
+      e.slug !== "decision-theory" &&
+      e.slug !== "leader-election" &&
+      e.slug !== "evolutionary-biology"
   );
   const dt = terms.find((t) => t.slug === "decision-theory");
   const termsCopy = JSON.parse(JSON.stringify(terms));
@@ -112,7 +120,9 @@ test("2026-12-30 seed picks decision-theory (general interleave)", () => {
 
 test("2026-12-31 seed picks leader-election (cs interleave)", () => {
   const terms = load("terms.json");
-  const manifest = load("manifest.json").filter((e) => e.slug !== "leader-election");
+  const manifest = load("manifest.json").filter(
+    (e) => e.slug !== "leader-election" && e.slug !== "evolutionary-biology"
+  );
   const termsCopy = JSON.parse(JSON.stringify(terms));
   const le = termsCopy.find((t) => t.slug === "leader-election");
   if (le) le.published = false;

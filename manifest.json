@@ -178,5 +178,14 @@
     "difficulty": 2,
     "title": "Leader Election — one coordinator so writers don't duel",
     "description": "Replicas vote so exactly one leader holds the write lease; without it, self-promoted primaries race and clients see split-brain conflicts."
+  },
+  {
+    "slug": "evolutionary-biology",
+    "term": "Evolutionary Biology",
+    "date": "2027-01-01",
+    "field": "general-behavior",
+    "difficulty": 2,
+    "title": "Evolutionary Biology — traits spread when ancestors left more offspring",
+    "description": "Populations shift as variants that reproduce better in a given environment become common — cravings and fears often trace to ancestral filters, not modern goals."
   }
 ]

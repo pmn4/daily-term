@@ -14,13 +14,15 @@ import {
 } from "./art-pack";
 
 const SLUG = "evolutionary-biology";
+const ART_BASE = `${import.meta.env.BASE_URL}art/${SLUG}/`;
 const POP_SIZE = 10;
 const MUTATION_RATE = 0.12;
-const GEN_DURATION_S = 1.85;
-const REDUCED_GEN_S = 0.14;
+const GEN_DURATION_S = 2.45;
+const REDUCED_GEN_S = 0.22;
 
 type EvoHabitat = "seeds" | "berries";
 type Trait = "thick" | "slender";
+type AnimPhase = "idle" | "feed" | "repro" | "hatch" | "fade";
 
 type FlockSlot = { x: number; y: number };
 
@@ -28,13 +30,13 @@ type Bird = {
   trait: Trait;
   slot: number;
   hopPhase: number;
-  peck: number;
   alpha: number;
 };
 
 type GenAnim = {
   start: Bird[];
   end: Bird[];
+  parentSlots: number[];
   progress: number;
 };
 
@@ -54,19 +56,19 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-/** Ground-level perches — scattered, not grid rows over water. */
+/** Three staggered perches: back branch, mid rocks, front shore. */
 function flockSlots(ww: number, hh: number): FlockSlot[] {
   const coords: [number, number][] = [
-    [0.13, 0.72],
-    [0.21, 0.68],
-    [0.29, 0.74],
-    [0.37, 0.7],
-    [0.45, 0.75],
-    [0.53, 0.69],
-    [0.61, 0.74],
-    [0.69, 0.71],
-    [0.77, 0.75],
-    [0.85, 0.7],
+    [0.1, 0.5],
+    [0.26, 0.48],
+    [0.42, 0.51],
+    [0.14, 0.62],
+    [0.32, 0.64],
+    [0.5, 0.61],
+    [0.68, 0.63],
+    [0.24, 0.74],
+    [0.46, 0.76],
+    [0.68, 0.74],
   ];
   return coords.map(([nx, ny]) => ({ x: nx * ww, y: ny * hh }));
 }
@@ -76,45 +78,58 @@ function balancedBirds(slots: FlockSlot[]): Bird[] {
     trait: i < 5 ? "thick" : "slender",
     slot: i,
     hopPhase: Math.random() * Math.PI * 2,
-    peck: 0,
     alpha: 1,
   }));
 }
 
 function thickPercent(birds: Bird[]): number {
+  if (!birds.length) return 0;
   const thick = birds.filter((b) => b.trait === "thick").length;
   return Math.round((thick / birds.length) * 100);
 }
 
-function nextGeneration(birds: Bird[], habitat: EvoHabitat, slots: FlockSlot[]): Bird[] {
+function nextGeneration(
+  birds: Bird[],
+  habitat: EvoHabitat,
+  slots: FlockSlot[]
+): { end: Bird[]; parentSlots: number[] } {
   const weights = birds.map((b) => fitness(b.trait, habitat));
   const total = weights.reduce((a, b) => a + b, 0) || 1;
-  const pickParent = () => {
+  const pickParentIdx = () => {
     let r = Math.random() * total;
     for (let i = 0; i < birds.length; i++) {
       r -= weights[i]!;
-      if (r <= 0) return birds[i]!;
+      if (r <= 0) return i;
     }
-    return birds[birds.length - 1]!;
+    return birds.length - 1;
   };
-  return slots.map((_, i) => {
-    const parent = pickParent();
+  const end: Bird[] = [];
+  const parentSlots: number[] = [];
+  for (let i = 0; i < slots.length; i++) {
+    const pIdx = pickParentIdx();
+    const parent = birds[pIdx]!;
+    parentSlots.push(parent.slot);
     let trait = parent.trait;
     if (Math.random() < MUTATION_RATE) trait = trait === "thick" ? "slender" : "thick";
-    return {
+    end.push({
       trait,
       slot: i,
       hopPhase: Math.random() * Math.PI * 2,
-      peck: 0,
       alpha: 1,
-    };
-  });
+    });
+  }
+  return { end, parentSlots };
 }
 
-function spriteForBird(trait: Trait, pecking: boolean, habitat: EvoHabitat): string {
-  if (pecking) {
-    return trait === "thick" ? "finch-crack.webp" : "finch-berry.webp";
-  }
+function animPhase(progress: number): AnimPhase {
+  if (progress < 0.32) return "feed";
+  if (progress < 0.52) return "repro";
+  if (progress < 0.78) return "hatch";
+  return "fade";
+}
+
+function spriteForBird(trait: Trait, pecking: boolean): string {
+  if (pecking) return trait === "thick" ? "finch-crack.webp" : "finch-berry.webp";
   return trait === "thick" ? "finch-thick.webp" : "finch-slender.webp";
 }
 
@@ -128,37 +143,59 @@ function drawShore(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh:
 }
 
 function birdScale(ww: number, hh: number): number {
-  // ~40px ink height at 390px-wide canvas (hh ~250).
-  return (hh * (ww < 400 ? 0.17 : 0.16)) / 200;
+  const targetH = ww < 400 ? 46 : 52;
+  return targetH / 175;
 }
 
-function drawLegend(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, margin: number, sc: number) {
-  const boxY = margin + 2;
-  const lh = 34;
-  roundRect(ctx, margin - 4, boxY - 4, Math.min(ww * 0.52, 200), lh, 8);
-  ctx.fillStyle = "rgba(15,23,42,0.9)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(251,191,36,0.4)";
+function traitTint(trait: Trait): string {
+  return trait === "thick" ? "rgba(251, 146, 60, 0.32)" : "rgba(34, 211, 238, 0.3)";
+}
+
+function traitStroke(trait: Trait): string {
+  return trait === "thick" ? "#fb923c" : "#22d3ee";
+}
+
+function drawBirdSprite(
+  ctx: CanvasRenderingContext2D,
+  pack: ArtPack,
+  trait: Trait,
+  pecking: boolean,
+  ax: number,
+  ay: number,
+  sc: number
+): SpriteBounds | null {
+  const file = spriteForBird(trait, pecking);
+  const sprite = assetByFile(pack, file);
+  if (!sprite) return null;
+  drawSprite(ctx, sprite.img, sprite.meta, ax, ay, sc);
+  const b = spriteBounds(sprite.img, sprite.meta, ax, ay, sc);
+  ctx.save();
+  ctx.globalCompositeOperation = "source-atop";
+  ctx.fillStyle = traitTint(trait);
+  ctx.fillRect(b.left, b.top, b.right - b.left, b.bottom - b.top);
+  ctx.restore();
+  ctx.strokeStyle = traitStroke(trait);
+  ctx.lineWidth = Math.max(1.2, sc * 2.2);
+  ctx.beginPath();
+  ctx.ellipse(ax, ay + 3 * sc, 10 * sc, 4 * sc, 0, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.font = `600 ${ww < 400 ? 8 : 9}px system-ui,sans-serif`;
-  ctx.fillStyle = "#fef3c7";
-  ctx.textAlign = "left";
-  const thick = assetByFile(pack, "finch-thick.webp");
-  const slender = assetByFile(pack, "finch-slender.webp");
-  const iconSc = sc * 0.55;
-  let tx = margin + 4;
-  const ty = boxY + lh - 8;
-  if (thick) {
-    drawSprite(ctx, thick.img, thick.meta, tx, ty, iconSc);
-    tx += 22;
-    ctx.fillText("Thick cracks seeds", tx, boxY + 12);
-    tx += ww < 400 ? 86 : 92;
-  }
-  if (slender) {
-    drawSprite(ctx, slender.img, slender.meta, tx, ty, iconSc);
-    tx += 22;
-    ctx.fillText("Slender plucks berries", tx, boxY + 22);
-  }
+  return b;
+}
+
+function drawFoodAtBeak(
+  ctx: CanvasRenderingContext2D,
+  pack: ArtPack,
+  habitat: EvoHabitat,
+  bounds: SpriteBounds,
+  sc: number
+) {
+  const foodFile = habitat === "seeds" ? "fx-seeds.webp" : "fx-berries.webp";
+  const food = assetByFile(pack, foodFile);
+  if (!food) return;
+  const fSc = sc * 0.22;
+  const bx = bounds.right - 6 * sc;
+  const by = bounds.top + (bounds.bottom - bounds.top) * 0.42;
+  drawSprite(ctx, food.img, food.meta, bx, by, fSc);
 }
 
 export default function EvolutionaryBiologyDemo() {
@@ -167,7 +204,7 @@ export default function EvolutionaryBiologyDemo() {
   const statusElRef = useRef<HTMLParagraphElement>(null);
   const packRef = useRef<ArtPack | null>(null);
   const slotsRef = useRef<FlockSlot[]>([]);
-  const genTokenRef = useRef(0);
+  const reducedRef = useRef(reduced);
 
   const [habitat, setHabitat] = useState<EvoHabitat>("seeds");
   const [artReady, setArtReady] = useState(false);
@@ -177,33 +214,29 @@ export default function EvolutionaryBiologyDemo() {
     birds: [] as Bird[],
     inFlight: false,
     lastEvent: "",
-    dnaPulse: 0,
     genAnim: null as GenAnim | null,
-    feedPulse: 0,
   });
+
+  reducedRef.current = reduced;
 
   const publishCanvas = useCallback((canvas: HTMLCanvasElement) => {
     const s = sim.current;
-    // Status line only updates at generation boundaries — keep dataset aligned with s.birds until then.
-    const birds = s.birds;
     canvas.dataset.dtEvoHabitat = s.habitat;
     canvas.dataset.dtEvoGen = String(s.gen);
     canvas.dataset.dtEvoPop = String(POP_SIZE);
-    canvas.dataset.dtEvoThickPct = String(thickPercent(birds));
+    canvas.dataset.dtEvoThickPct = String(thickPercent(s.birds));
     canvas.dataset.dtEvoInFlight = s.inFlight ? "1" : "0";
     canvas.dataset.dtEvoLast = s.lastEvent;
     canvas.dataset.dtEvoPose = "ready";
-    // Legacy key some gates may still read during transition
     canvas.dataset.dtEvoLongPct = canvas.dataset.dtEvoThickPct;
   }, []);
 
   const syncStatus = useCallback(() => {
     const s = sim.current;
-    const birds = s.birds;
     const text = deriveEvoStatus({
       gen: s.gen,
       pop: POP_SIZE,
-      thickPct: thickPercent(birds),
+      thickPct: thickPercent(s.birds),
       habitat: s.habitat,
       inFlight: s.inFlight,
       lastEvent: s.lastEvent,
@@ -218,55 +251,15 @@ export default function EvolutionaryBiologyDemo() {
   }, []);
 
   const resetSim = useCallback(() => {
-    genTokenRef.current += 1;
     const s = sim.current;
-    const slots = slotsRef.current;
     s.gen = 0;
-    s.birds = balancedBirds(slots);
+    s.birds = balancedBirds(slotsRef.current);
     s.genAnim = null;
     s.inFlight = false;
     s.lastEvent = "reset — 5 thick, 5 slender";
-    s.dnaPulse = 0;
-    s.feedPulse = 0;
     syncStatus();
     syncDom();
   }, [syncDom, syncStatus]);
-
-  const drawBirdAt = (
-    ctx: CanvasRenderingContext2D,
-    pack: ArtPack,
-    bird: Bird,
-    slots: FlockSlot[],
-    sc: number,
-    habitat: EvoHabitat,
-    phase: "idle" | "feed" | "repro" | "replace",
-    progress: number,
-    favored: boolean,
-    foodAnchorX: number,
-    now: number
-  ): SpriteBounds | null => {
-    const slot = slots[bird.slot];
-    if (!slot) return null;
-    let ax = slot.x;
-    let ay = slot.y;
-    const hop = Math.sin(bird.hopPhase) * 2.5;
-    ay += hop;
-    let pecking = false;
-    if (phase === "feed" && favored) {
-      pecking = true;
-      const foodPull = Math.min(1, progress / 0.42);
-      ax += (foodAnchorX - ax) * foodPull * 0.14;
-      const peckWave = Math.sin(now * 0.022 + bird.slot) * 3;
-      ay += peckWave - 2;
-    }
-    const file = spriteForBird(bird.trait, pecking, habitat);
-    const sprite = assetByFile(pack, file);
-    if (!sprite) return null;
-    ctx.globalAlpha = bird.alpha;
-    drawSprite(ctx, sprite.img, sprite.meta, ax, ay, sc);
-    ctx.globalAlpha = 1;
-    return spriteBounds(sprite.img, sprite.meta, ax, ay, sc);
-  };
 
   const paint = useCallback(() => {
     const c = canvasRef.current;
@@ -278,10 +271,12 @@ export default function EvolutionaryBiologyDemo() {
     const ww = c.width / dpr;
     const hh = c.height / dpr;
     const s = sim.current;
-    const slots = slotsRef.current;
-    if (!slots.length) slotsRef.current = flockSlots(ww, hh);
-    const margin = Math.max(8, ww * 0.04);
+    const slots = slotsRef.current.length ? slotsRef.current : flockSlots(ww, hh);
+    slotsRef.current = slots;
+    const margin = Math.max(10, ww * 0.035);
     const sc = birdScale(ww, hh);
+    const foodX = ww * 0.1;
+    const foodY = hh * 0.8;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, ww, hh);
@@ -289,102 +284,122 @@ export default function EvolutionaryBiologyDemo() {
 
     const foodFile = s.habitat === "seeds" ? "fx-seeds.webp" : "fx-berries.webp";
     const food = assetByFile(pack, foodFile);
-    const foodX = margin + 28;
-    const foodY = hh * 0.78;
     if (food) {
-      const fScale = (hh * 0.13) / food.img.height;
+      const fScale = (hh * 0.11) / food.img.height;
       drawSprite(ctx, food.img, food.meta, foodX, foodY, fScale);
     }
 
-    drawLegend(ctx, pack, ww, margin, sc);
-
-    const genProgress = s.genAnim?.progress ?? 0;
-    let phase: "idle" | "feed" | "repro" | "replace" = "idle";
-    if (s.genAnim) {
-      if (genProgress < 0.42) phase = "feed";
-      else if (genProgress < 0.68) phase = "repro";
-      else phase = "replace";
-    }
+    const progress = s.genAnim?.progress ?? 0;
+    const phase = s.genAnim ? animPhase(progress) : "idle";
+    const allowMotion = !reducedRef.current;
+    const now = performance.now();
 
     let union: SpriteBounds | null = null;
     const addBounds = (b: SpriteBounds | null) => {
       if (!b) return;
-      if (!union) union = { ...b };
-      else {
-        union = {
-          left: Math.min(union.left, b.left),
-          top: Math.min(union.top, b.top),
-          right: Math.max(union.right, b.right),
-          bottom: Math.max(union.bottom, b.bottom),
-        };
-      }
+      union = union
+        ? {
+            left: Math.min(union.left, b.left),
+            top: Math.min(union.top, b.top),
+            right: Math.max(union.right, b.right),
+            bottom: Math.max(union.bottom, b.bottom),
+          }
+        : { ...b };
     };
 
-    const now = performance.now();
-    const drawSet = (birds: Bird[], alphaScale: number) => {
-      for (const bird of birds) {
+    const slotPos = (slotIdx: number) => slots[slotIdx] ?? { x: ww * 0.5, y: hh * 0.7 };
+
+    const drawAdult = (
+      bird: Bird,
+      alpha: number,
+      pecking: boolean,
+      scaleMul: number,
+      pullToFood: number
+    ) => {
+      const slot = slotPos(bird.slot);
+      let ax = slot.x;
+      let ay = slot.y;
+      if (allowMotion && phase === "idle") {
+        ay += Math.sin(bird.hopPhase) * 2;
+      }
+      if (pecking) {
+        ax += (foodX - ax) * pullToFood;
+        ay += (foodY - ay) * pullToFood * 0.35;
+        if (allowMotion) ay += Math.sin(now * 0.018 + bird.slot) * 2.5;
+      }
+      ctx.globalAlpha = alpha;
+      const b = drawBirdSprite(ctx, pack, bird.trait, pecking, ax, ay, sc * scaleMul);
+      ctx.globalAlpha = 1;
+      if (b && pecking) drawFoodAtBeak(ctx, pack, s.habitat, b, sc * scaleMul);
+      addBounds(b);
+    };
+
+    if (s.genAnim && phase === "repro") {
+      const t = (progress - 0.32) / 0.2;
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.75)";
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < s.genAnim.end.length; i++) {
+        const child = s.genAnim.end[i]!;
+        const parentSlot = s.genAnim.parentSlots[i] ?? child.slot;
+        const p = slotPos(parentSlot);
+        const cpos = slotPos(child.slot);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - 8 * sc);
+        ctx.lineTo(cpos.x, cpos.y - 10 * sc);
+        ctx.stroke();
+        ctx.fillStyle = traitStroke(child.trait);
+        ctx.beginPath();
+        ctx.arc(cpos.x, cpos.y - 12 * sc, 4 * sc * t, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (s.genAnim && (phase === "hatch" || phase === "fade")) {
+      const hatchT = Math.min(1, (progress - 0.52) / 0.26);
+      for (let i = 0; i < s.genAnim.end.length; i++) {
+        const child = s.genAnim.end[i]!;
+        const grow = phase === "fade" ? 1 : 0.38 + hatchT * 0.62;
+        drawAdult(child, 1, false, grow, 0);
+      }
+    }
+
+    if (s.genAnim) {
+      const eldersAlpha = phase === "fade" ? 1 - (progress - 0.78) / 0.22 : phase === "hatch" ? 0.25 : 1;
+      for (const bird of s.genAnim.start) {
         const favored = fitness(bird.trait, s.habitat) >= 0.5;
-        const drawBird = { ...bird, alpha: bird.alpha * alphaScale };
-        const b = drawBirdAt(
-          ctx,
-          pack,
-          drawBird,
-          slots,
-          sc,
-          s.habitat,
-          phase,
-          genProgress,
-          favored,
-          foodX,
-          now
-        );
-        addBounds(b);
+        const peck = phase === "feed" && favored;
+        const pull = peck ? Math.min(1, progress / 0.32) : 0;
+        if (phase === "hatch" || phase === "fade") {
+          drawAdult(bird, eldersAlpha, false, 1, 0);
+        } else {
+          drawAdult(bird, bird.alpha, peck, 1, pull * 0.55);
+        }
       }
-    };
-
-    if (s.genAnim && phase === "replace") {
-      const blend = (genProgress - 0.68) / 0.32;
-      drawSet(
-        s.genAnim.start.map((b) => ({ ...b, alpha: 1 - blend })),
-        1
-      );
-      drawSet(
-        s.genAnim.end.map((b) => ({ ...b, alpha: blend })),
-        1
-      );
     } else {
-      const birds = s.genAnim?.start ?? s.birds;
-      drawSet(birds, 1);
+      for (const bird of s.birds) {
+        drawAdult(bird, 1, false, 1, 0);
+      }
     }
 
     reportStageCharacterMetrics(c, union, ww, hh);
 
-    const dna = assetByFile(pack, "fx-dna.webp");
-    if (dna && (s.dnaPulse > 0 || phase === "repro")) {
-      const pulse = phase === "repro" ? 0.5 + 0.5 * Math.sin(genProgress * 18) : s.dnaPulse;
-      const dSc = (hh * 0.11 * pulse) / dna.img.height;
-      ctx.globalAlpha = 0.4 + 0.45 * pulse;
-      drawSprite(ctx, dna.img, dna.meta, ww * 0.48, hh * 0.32, dSc);
-      ctx.globalAlpha = 1;
-    }
-
-    const barW = Math.min(ww * 0.38, 156);
+    const barW = Math.min(ww * 0.3, 128);
     const barX = ww - margin - barW;
-    const barY = margin + 2;
+    const barY = hh - margin - 34;
     const tp = thickPercent(s.birds);
-    roundRect(ctx, barX - 4, barY - 4, barW + 8, 36, 8);
-    ctx.fillStyle = "rgba(15,23,42,0.88)";
+    roundRect(ctx, barX - 4, barY - 4, barW + 8, 32, 8);
+    ctx.fillStyle = "rgba(15,23,42,0.9)";
     ctx.fill();
     ctx.strokeStyle = "rgba(251,191,36,0.45)";
     ctx.stroke();
     ctx.fillStyle = "#fef3c7";
-    ctx.font = `600 ${ww < 400 ? 9 : 10}px system-ui,sans-serif`;
-    ctx.fillText(`Thick beaks ${tp}%`, barX, barY + 12);
-    roundRect(ctx, barX, barY + 16, barW, 10, 3);
+    ctx.font = `600 11px system-ui,sans-serif`;
+    ctx.fillText(`Thick ${tp}%`, barX, barY + 11);
+    roundRect(ctx, barX, barY + 14, barW, 10, 3);
     ctx.fillStyle = "rgba(51,65,85,0.95)";
     ctx.fill();
     ctx.fillStyle = "#fbbf24";
-    roundRect(ctx, barX, barY + 16, Math.max(4, (barW * tp) / 100), 10, 3);
+    roundRect(ctx, barX, barY + 14, Math.max(4, (barW * tp) / 100), 10, 3);
     ctx.fill();
 
     c.dataset.dtHits = "[]";
@@ -413,14 +428,12 @@ export default function EvolutionaryBiologyDemo() {
       const containerW = host?.clientWidth ?? 0;
       if (containerW < 4) return;
       const cssH = c.getBoundingClientRect().height;
-      const h = Math.max(200, cssH > 4 ? cssH : containerW * 0.58);
+      const h = Math.max(240, cssH > 4 ? cssH : containerW * 0.72);
       const w = containerW;
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
       slotsRef.current = flockSlots(w, h);
-      if (!sim.current.birds.length) {
-        sim.current.birds = balancedBirds(slotsRef.current);
-      }
+      if (!sim.current.birds.length) sim.current.birds = balancedBirds(slotsRef.current);
       paint();
     };
     resize();
@@ -434,9 +447,9 @@ export default function EvolutionaryBiologyDemo() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const s = sim.current;
-      if (s.dnaPulse > 0) s.dnaPulse = Math.max(0, s.dnaPulse - dt * 1.4);
+      const motionOk = !reducedRef.current;
       if (s.genAnim) {
-        const dur = reduced ? REDUCED_GEN_S : GEN_DURATION_S;
+        const dur = reducedRef.current ? REDUCED_GEN_S : GEN_DURATION_S;
         s.genAnim.progress += dt / dur;
         if (s.genAnim.progress >= 1) {
           const before = thickPercent(s.birds);
@@ -452,16 +465,18 @@ export default function EvolutionaryBiologyDemo() {
           syncDom();
         }
       }
-      const hopBirds = s.genAnim?.start ?? s.birds;
-      for (const b of hopBirds) {
-        if (!s.inFlight || s.genAnim) b.hopPhase += dt * 2.6;
+      if (motionOk && !s.inFlight) {
+        for (const b of s.birds) b.hopPhase += dt * 2.4;
       }
       paint();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [artReady, paint, reduced, syncDom, syncStatus]);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [artReady, paint, syncDom, syncStatus]);
 
   const setHabitatMode = (next: EvoHabitat) => {
     const s = sim.current;
@@ -476,13 +491,10 @@ export default function EvolutionaryBiologyDemo() {
   const runGeneration = () => {
     const s = sim.current;
     if (s.inFlight) return;
-    genTokenRef.current += 1;
-    const end = nextGeneration(s.birds, s.habitat, slotsRef.current);
+    const { end, parentSlots } = nextGeneration(s.birds, s.habitat, slotsRef.current);
     s.inFlight = true;
     s.lastEvent = "";
-    s.dnaPulse = 0.8;
-    s.genAnim = { start: s.birds.map((b) => ({ ...b })), end, progress: 0 };
-    if (reduced) s.genAnim.progress = 0;
+    s.genAnim = { start: s.birds.map((b) => ({ ...b })), end, parentSlots, progress: 0 };
     syncStatus();
     syncDom();
   };
@@ -520,6 +532,17 @@ export default function EvolutionaryBiologyDemo() {
         </button>
       </div>
 
+      <ul className="evo-html-legend" aria-label="Finch beak types">
+        <li>
+          <img src={`${ART_BASE}finch-thick.webp`} width={28} height={28} alt="" />
+          <span className="evo-html-legend__thick">Thick — cracks seeds</span>
+        </li>
+        <li>
+          <img src={`${ART_BASE}finch-slender.webp`} width={28} height={28} alt="" />
+          <span className="evo-html-legend__slender">Slender — plucks berries</span>
+        </li>
+      </ul>
+
       <canvas
         ref={canvasRef}
         className="evo-canvas"
@@ -535,13 +558,19 @@ export default function EvolutionaryBiologyDemo() {
         .evo-primary, .evo-secondary { padding: 0.55rem 0.85rem; border-radius: 10px; cursor: pointer; min-height: 44px; }
         .evo-primary { border: 1px solid rgba(251,191,36,0.55); background: rgba(120,53,15,0.9); color: #fffbeb; }
         .evo-secondary { border: 1px solid rgba(148,163,184,0.35); background: rgba(15,23,42,0.88); color: #cbd5e1; }
+        .evo-html-legend { list-style: none; margin: 0; padding: 0.45rem 0.55rem; border-radius: 10px; background: rgba(15,23,42,0.88); border: 1px solid rgba(251,191,36,0.28); display: flex; flex-wrap: wrap; gap: 0.65rem 1rem; align-items: center; font-size: 11px; line-height: 1.25; color: #fef3c7; }
+        .evo-html-legend li { display: flex; align-items: center; gap: 0.35rem; min-height: 28px; }
+        .evo-html-legend img { width: 28px; height: 28px; object-fit: contain; image-rendering: auto; }
+        .evo-html-legend__thick { color: #fdba74; }
+        .evo-html-legend__slender { color: #a5f3fc; }
         .evo-status { margin: 0; font-size: 0.88rem; line-height: 1.4; color: #fde68a; min-height: 4.35em; max-height: 4.35em; overflow: hidden; }
-        .evo-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(251,191,36,0.42); box-shadow: 0 24px 64px rgba(120,53,15,0.28); background: #0c0804; touch-action: manipulation; }
+        .evo-canvas { width: 100%; max-width: 100%; height: min(68vw, 380px); min-height: 300px; border-radius: 18px; border: 2px solid rgba(251,191,36,0.42); box-shadow: 0 24px 64px rgba(120,53,15,0.28); background: #0c0804; touch-action: manipulation; }
         @media (max-width: 559px) {
           .evo-food { padding: 0.45rem 0.6rem; }
           .evo-radio { font-size: 0.78rem; }
-          .evo-canvas { height: min(54vw, 248px); min-height: 200px; }
+          .evo-canvas { height: min(72vw, 340px); min-height: 280px; }
           .evo-status { font-size: 0.8rem; min-height: 5.2em; max-height: 5.2em; }
+          .evo-html-legend { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
         }
       `}</style>
     </div>

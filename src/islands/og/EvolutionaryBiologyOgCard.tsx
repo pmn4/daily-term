@@ -54,14 +54,6 @@ export default function EvolutionaryBiologyOgCard() {
         const b = spriteBounds(bird.img, bird.meta, bx, floorY, scale);
         subject = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
       }
-      const seeds = assetByFile(pack, "fx-seeds.webp");
-      if (seeds) {
-        const sc = (h * 0.1) / seeds.img.height;
-        const sx = w * 0.58;
-        drawSprite(ctx, seeds.img, seeds.meta, sx, floorY, sc);
-        const sb = spriteBounds(seeds.img, seeds.meta, sx, floorY, sc);
-        subject = subject ? unionOgBounds(subject, sb) : { left: sb.left, top: sb.top, right: sb.right, bottom: sb.bottom };
-      }
 
       finishOgCardCanvas(c, subject, w, h);
     };

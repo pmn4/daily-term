@@ -112,6 +112,21 @@ const agentPrompt =
     hyphens: none;
     overflow-wrap: normal;
     word-break: normal;
+    font-size: clamp(2rem, 7.5vw, 3.2rem);
+    line-height: 0.96;
+  }
+  @media (min-width: 960px) {
+    :global(body.theme-evolutionary-biology .term-hero) {
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
+    }
+    :global(body.theme-evolutionary-biology) .evo-title {
+      font-size: clamp(2.05rem, 3.05vw, 3.25rem);
+    }
+  }
+  @media (min-width: 1280px) {
+    :global(body.theme-evolutionary-biology) .evo-title {
+      font-size: clamp(2.1rem, 2.65vw, 3.35rem);
+    }
   }
   .lede {
     margin: 0;

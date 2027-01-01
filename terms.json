@@ -1248,7 +1248,7 @@
     "category": "general-concepts",
     "difficulty": 2,
     "hook": "Traits persist because ancestors who had them left more descendants.",
-    "published": false
+    "published": true
   },
   {
     "slug": "neuroscience",
@@ -1401,6 +1401,24 @@
     "category": "compilers",
     "difficulty": 2,
     "hook": "CPU and compiler reshuffle independent ops for speed — your intuitive program order is not the order other cores observe.",
+    "published": false
+  },
+  {
+    "slug": "happens-before",
+    "term": "Happens-Before",
+    "field": "os",
+    "category": "concurrency",
+    "difficulty": 2,
+    "hook": "The partial order that tells you which memory writes another thread is allowed to see — races live in the gaps.",
+    "published": false
+  },
+  {
+    "slug": "monotonic-reads",
+    "term": "Monotonic Reads",
+    "field": "databases",
+    "category": "databases",
+    "difficulty": 2,
+    "hook": "Once you have read a value, later reads in the same session must not return a staler one.",
     "published": false
   }
 ]

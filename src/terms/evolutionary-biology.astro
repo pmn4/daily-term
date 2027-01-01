@@ -1,0 +1,201 @@
+---
+/**
+ * @termData slug=evolutionary-biology term="Evolutionary Biology" field=general-behavior difficulty=2
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import EvolutionaryBiologyDemo from "../islands/EvolutionaryBiologyDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+
+const agentPrompt =
+  "I have a real habit, fear, or preference I want to explain (paste my paragraph or decision). Apply evolutionary biology: name plausible ancestral selection pressures, separate adaptation from byproduct or modern mismatch, and note what evidence would weaken my story — give specific feedback, do not re-explain natural selection or define the term.";
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-evolutionary-biology"
+  agentPrompt={agentPrompt}
+>
+  <div class="term-wrap">
+    <header class="term-hero evo-hero">
+      <p class="kicker mesh evo-kicker">General concept · <span class="kicker-diff">diff 2</span></p>
+      <h1 class="term-hero__title evo-title">Evolutionary<br />Biology</h1>
+      <div class="term-hero__stage evo-stage" id="dt-demo">
+        <EvolutionaryBiologyDemo client:only="react" />
+      </div>
+      <p class="lede evo-lede">
+        Bodies and instincts are heirlooms from ancestors who reproduced—not blueprints for modern offices or apps.
+        Evolutionary biology asks which traits spread because they helped survival and reproduction, and which ones
+        linger as side effects or mismatches in today’s world.
+      </p>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          <strong>Evolutionary biology</strong> studies how populations change across generations: variation exists,
+          some variants leave more offspring, and those traits accumulate. Natural selection is the filter—not a ladder
+          toward “better,” but differential reproduction in a particular environment. Other forces (drift, migration,
+          sexual selection) matter too, but the everyday punch line is simple: many of your cravings, fears, and reflexes
+          are weighted averages of what worked for ancestors, not necessarily what helps you this Tuesday.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Darwin and Wallace framed natural selection in the nineteenth century; Mendelian genetics and the modern
+          synthesis merged heredity with population change in the twentieth. Today genomics tracks how alleles rise and
+          fall, but the core logic predates DNA: if a trait correlates with having more descendants in a given ecology,
+          its frequency climbs unless costs catch up. The field is descriptive science, not a moral scorecard—“selected
+          for” does not mean “ought to.”
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          Island finches with thick, deep beaks crack hard seeds when drought toughens the crop; after wet years of soft
+          berries, slender tweezer beaks do better. No bird “chooses evolution”—the population mix shifts because parents
+          with mismatched tools raise fewer chicks. In the demo, flip the food supply and run generations: watch thick-beak share climb or fall without
+          any individual deciding to adapt. The same logic shows up when we explain sugar cravings (scarce calories once),
+          startle responses (cheap false alarms beat one miss), or why relaxing feels harder than scrolling (novelty once
+          paid off).
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          “Why do people do that?” often gets a just-so story. Evolutionary biology separates plausible ancestral
+          pressures from byproducts and modern mismatches—supernormal stimuli, novelty feeds, and endless snacks are new
+          knives on old handles. It will not replace psychology or ethics, but it steers questions: Is this trait an
+          adaptation, a relic, or a side effect of something else? What environment was the filter? Would different
+          evidence change the story? Use that lens before policy, product design, or argument treats every impulse as
+          rational preference.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "psychology", label: "Psychology" },
+            { slug: "decision-theory", label: "Decision Theory" },
+            { slug: "goodharts-law", label: "Goodhart's Law" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #fcd34d;
+    text-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+  }
+  .evo-title {
+    color: #fffbeb;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(251, 191, 36, 0.22);
+    hyphens: none;
+    overflow-wrap: normal;
+    word-break: normal;
+    font-size: clamp(2rem, 7.5vw, 3.2rem);
+    line-height: 0.96;
+  }
+  .evo-hero {
+    display: grid;
+    gap: 0.65rem;
+    align-items: start;
+  }
+  .evo-kicker {
+    margin: 0;
+    grid-area: kicker;
+  }
+  .evo-title {
+    margin: 0;
+    grid-area: title;
+  }
+  .evo-stage {
+    grid-area: stage;
+    min-width: 0;
+    min-height: 0;
+    order: unset;
+  }
+  :global(body.theme-evolutionary-biology .evo-hero .term-hero__title) {
+    order: unset;
+  }
+  .evo-lede {
+    grid-area: lede;
+  }
+  @media (min-width: 560px) {
+    .evo-hero {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "kicker"
+        "title"
+        "stage"
+        "lede";
+    }
+  }
+  @media (min-width: 960px) {
+    :global(body.theme-evolutionary-biology .term-hero.evo-hero) {
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
+      grid-template-areas:
+        "kicker stage"
+        "title stage"
+        "lede stage";
+    }
+    :global(body.theme-evolutionary-biology) .evo-title {
+      font-size: clamp(2.05rem, 3.05vw, 3.25rem);
+    }
+  }
+  @media (min-width: 1280px) {
+    :global(body.theme-evolutionary-biology) .evo-title {
+      font-size: clamp(2.1rem, 2.65vw, 3.35rem);
+    }
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #fde68a;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #fef3c7;
+  }
+  :global(body.theme-evolutionary-biology) {
+    --dt-cta-accent: #fbbf24;
+    --dt-cta-accent-dim: rgba(251, 191, 36, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    .evo-hero {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "kicker"
+        "title"
+        "stage"
+        "lede";
+      gap: 0.5rem;
+      padding-bottom: 1.25rem;
+    }
+    .evo-lede {
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+  }
+</style>

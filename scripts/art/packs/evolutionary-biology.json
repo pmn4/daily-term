@@ -1,0 +1,46 @@
+{
+  "slug": "evolutionary-biology",
+  "style": "gouache field-guide finches; olive amber island shore",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-shore",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.95,
+      "notes": "opaque volcanic shore; floor near y=0.9"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-finch.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 8,
+      "split": "components",
+      "minIsland": 80,
+      "scale": 0.72,
+      "set": "finch",
+      "prefix": "finch-",
+      "poses": ["thick", "slender", "crack", "berry"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 36,
+      "scale": 0.85,
+      "names": ["fx-seeds", "fx-berries", "fx-dna"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.62,
+      "focusY": 0.48
+    }
+  ]
+}

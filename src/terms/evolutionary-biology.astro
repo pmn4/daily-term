@@ -27,19 +27,17 @@ const agentPrompt =
   agentPrompt={agentPrompt}
 >
   <div class="term-wrap">
-    <header class="term-hero">
-      <div class="term-hero__copy">
-        <p class="kicker mesh">General concept · <span class="kicker-diff">diff 2</span></p>
-        <h1 class="term-hero__title evo-title">Evolutionary<br />Biology</h1>
-        <p class="lede">
-          Bodies and instincts are heirlooms from ancestors who reproduced—not blueprints for modern offices or apps.
-          Evolutionary biology asks which traits spread because they helped survival and reproduction, and which ones
-          linger as side effects or mismatches in today’s world.
-        </p>
-      </div>
-      <div class="term-hero__stage" id="dt-demo">
+    <header class="term-hero evo-hero">
+      <p class="kicker mesh evo-kicker">General concept · <span class="kicker-diff">diff 2</span></p>
+      <h1 class="term-hero__title evo-title">Evolutionary<br />Biology</h1>
+      <div class="term-hero__stage evo-stage" id="dt-demo">
         <EvolutionaryBiologyDemo client:only="react" />
       </div>
+      <p class="lede evo-lede">
+        Bodies and instincts are heirlooms from ancestors who reproduced—not blueprints for modern offices or apps.
+        Evolutionary biology asks which traits spread because they helped survival and reproduction, and which ones
+        linger as side effects or mismatches in today’s world.
+      </p>
     </header>
 
     <div class="term-body">
@@ -115,9 +113,48 @@ const agentPrompt =
     font-size: clamp(2rem, 7.5vw, 3.2rem);
     line-height: 0.96;
   }
+  .evo-hero {
+    display: grid;
+    gap: 0.65rem;
+    align-items: start;
+  }
+  .evo-kicker {
+    margin: 0;
+    grid-area: kicker;
+  }
+  .evo-title {
+    margin: 0;
+    grid-area: title;
+  }
+  .evo-stage {
+    grid-area: stage;
+    min-width: 0;
+    min-height: 0;
+    order: unset;
+  }
+  :global(body.theme-evolutionary-biology .evo-hero .term-hero__title) {
+    order: unset;
+  }
+  .evo-lede {
+    grid-area: lede;
+  }
+  @media (min-width: 560px) {
+    .evo-hero {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "kicker"
+        "title"
+        "stage"
+        "lede";
+    }
+  }
   @media (min-width: 960px) {
-    :global(body.theme-evolutionary-biology .term-hero) {
+    :global(body.theme-evolutionary-biology .term-hero.evo-hero) {
       grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
+      grid-template-areas:
+        "kicker stage"
+        "title stage"
+        "lede stage";
     }
     :global(body.theme-evolutionary-biology) .evo-title {
       font-size: clamp(2.05rem, 3.05vw, 3.25rem);
@@ -146,14 +183,17 @@ const agentPrompt =
     --dt-cta-border: rgba(148, 163, 184, 0.2);
   }
   @media (max-width: 559px) {
-    :global(body.theme-evolutionary-biology .term-hero__copy) {
-      order: 1;
-      padding-right: 0.25rem;
+    .evo-hero {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "kicker"
+        "title"
+        "stage"
+        "lede";
+      gap: 0.5rem;
+      padding-bottom: 1.25rem;
     }
-    :global(body.theme-evolutionary-biology .term-hero__stage) {
-      order: 2;
-    }
-    .lede {
+    .evo-lede {
       font-size: 1rem;
       line-height: 1.45;
     }

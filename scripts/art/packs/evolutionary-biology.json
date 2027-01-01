@@ -23,19 +23,7 @@
       "scale": 0.72,
       "set": "finch",
       "prefix": "finch-",
-      "poses": ["thick", "slender", "berry"]
-    },
-    {
-      "kind": "sprite",
-      "src": "finch-crack-v3.jpg",
-      "name": "finch-crack",
-      "role": "sprite:crack",
-      "key": "green",
-      "range": [40, 110],
-      "erode": 1,
-      "minIsland": 80,
-      "scale": 0.72,
-      "set": "finch"
+      "poses": ["thick", "slender", "crack", "berry"]
     },
     {
       "kind": "fx-sheet",

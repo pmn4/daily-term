@@ -56,21 +56,23 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-/** Three staggered perches: back branch, mid rocks, front shore. */
+/** Ten perches across the full shore (and two on low branches), inset so sprites stay on canvas. */
 function flockSlots(ww: number, hh: number): FlockSlot[] {
+  const insetX = Math.max(28, ww * 0.09);
+  const xSpan = ww - insetX * 2;
   const coords: [number, number][] = [
-    [0.1, 0.5],
-    [0.26, 0.48],
-    [0.42, 0.51],
-    [0.14, 0.62],
-    [0.32, 0.64],
-    [0.5, 0.61],
-    [0.68, 0.63],
-    [0.24, 0.74],
-    [0.46, 0.76],
-    [0.68, 0.74],
+    [0.06, 0.74],
+    [0.2, 0.77],
+    [0.34, 0.75],
+    [0.48, 0.78],
+    [0.62, 0.76],
+    [0.76, 0.79],
+    [0.9, 0.77],
+    [0.16, 0.66],
+    [0.52, 0.67],
+    [0.84, 0.66],
   ];
-  return coords.map(([nx, ny]) => ({ x: nx * ww, y: ny * hh }));
+  return coords.map(([nx, ny]) => ({ x: insetX + nx * xSpan, y: ny * hh }));
 }
 
 function balancedBirds(slots: FlockSlot[]): Bird[] {
@@ -147,12 +149,18 @@ function birdScale(ww: number, hh: number): number {
   return targetH / 175;
 }
 
-function traitTint(trait: Trait): string {
-  return trait === "thick" ? "rgba(251, 146, 60, 0.32)" : "rgba(34, 211, 238, 0.3)";
-}
-
 function traitStroke(trait: Trait): string {
   return trait === "thick" ? "#fb923c" : "#22d3ee";
+}
+
+/** Finch set shares aligned anchors; crack/berry sheets can differ until export normalizes height. */
+function poseScale(pack: ArtPack, file: string, base: number): number {
+  const ref = assetByFile(pack, "finch-thick.webp");
+  const sprite = assetByFile(pack, file);
+  if (!ref || !sprite) return base;
+  const refH = ref.meta.height || 197;
+  const h = sprite.meta.height || refH;
+  return base * (refH / h);
 }
 
 function drawBirdSprite(
@@ -167,17 +175,13 @@ function drawBirdSprite(
   const file = spriteForBird(trait, pecking);
   const sprite = assetByFile(pack, file);
   if (!sprite) return null;
-  drawSprite(ctx, sprite.img, sprite.meta, ax, ay, sc);
-  const b = spriteBounds(sprite.img, sprite.meta, ax, ay, sc);
-  ctx.save();
-  ctx.globalCompositeOperation = "source-atop";
-  ctx.fillStyle = traitTint(trait);
-  ctx.fillRect(b.left, b.top, b.right - b.left, b.bottom - b.top);
-  ctx.restore();
+  const pSc = poseScale(pack, file, sc);
+  drawSprite(ctx, sprite.img, sprite.meta, ax, ay, pSc);
+  const b = spriteBounds(sprite.img, sprite.meta, ax, ay, pSc);
   ctx.strokeStyle = traitStroke(trait);
-  ctx.lineWidth = Math.max(1.2, sc * 2.2);
+  ctx.lineWidth = Math.max(1.35, pSc * 2.4);
   ctx.beginPath();
-  ctx.ellipse(ax, ay + 3 * sc, 10 * sc, 4 * sc, 0, 0, Math.PI * 2);
+  ctx.ellipse(ax, ay + 2 * pSc, 9 * pSc, 3.5 * pSc, 0, 0, Math.PI * 2);
   ctx.stroke();
   return b;
 }
@@ -328,9 +332,12 @@ export default function EvolutionaryBiologyDemo() {
         if (allowMotion) ay += Math.sin(now * 0.018 + bird.slot) * 2.5;
       }
       ctx.globalAlpha = alpha;
+      const file = spriteForBird(bird.trait, pecking);
+      const pSc = poseScale(pack, file, sc * scaleMul);
       const b = drawBirdSprite(ctx, pack, bird.trait, pecking, ax, ay, sc * scaleMul);
       ctx.globalAlpha = 1;
-      if (b && pecking) drawFoodAtBeak(ctx, pack, s.habitat, b, sc * scaleMul);
+      if (b && pecking && file === "finch-berry.webp")
+        drawFoodAtBeak(ctx, pack, s.habitat, b, pSc);
       addBounds(b);
     };
 
@@ -372,7 +379,7 @@ export default function EvolutionaryBiologyDemo() {
         if (phase === "hatch" || phase === "fade") {
           drawAdult(bird, eldersAlpha, false, 1, 0);
         } else {
-          drawAdult(bird, bird.alpha, peck, 1, pull * 0.55);
+          drawAdult(bird, bird.alpha, peck, 1, pull * 0.18);
         }
       }
     } else {
@@ -501,6 +508,12 @@ export default function EvolutionaryBiologyDemo() {
 
   return (
     <div className="dt-demo-root evo">
+      <canvas
+        ref={canvasRef}
+        className="evo-canvas"
+        aria-label="Evolutionary biology demo: finch beak thickness shifts across generations as food rewards different traits."
+      />
+      <div className="evo-controls">
       <fieldset className="evo-food">
         <legend className="evo-legend">Food on the island</legend>
         <label className="evo-radio">
@@ -543,14 +556,11 @@ export default function EvolutionaryBiologyDemo() {
         </li>
       </ul>
 
-      <canvas
-        ref={canvasRef}
-        className="evo-canvas"
-        aria-label="Evolutionary biology demo: finch beak thickness shifts across generations as food rewards different traits."
-      />
       <p ref={statusElRef} className="evo-status" aria-live="polite" />
+      </div>
       <style>{`${demoChromeCss}
-        .evo { display: flex; flex-direction: column; gap: 0.55rem; --demo-accent: #fbbf24; }
+        .evo { display: flex; flex-direction: column; gap: 0.5rem; --demo-accent: #fbbf24; }
+        .evo-controls { display: flex; flex-direction: column; gap: 0.5rem; }
         .evo-food { margin: 0; padding: 0.65rem 0.75rem; border-radius: 14px; background: rgba(28,20,8,0.92); border: 1px solid rgba(251,191,36,0.35); }
         .evo-legend { font-size: 0.82rem; color: #fbbf24; padding: 0 0.2rem 0.35rem; }
         .evo-radio { display: flex; align-items: center; gap: 0.45rem; min-height: 44px; font-size: 0.86rem; cursor: pointer; color: #fef3c7; }
@@ -566,11 +576,11 @@ export default function EvolutionaryBiologyDemo() {
         .evo-status { margin: 0; font-size: 0.88rem; line-height: 1.4; color: #fde68a; min-height: 4.35em; max-height: 4.35em; overflow: hidden; }
         .evo-canvas { width: 100%; max-width: 100%; height: min(68vw, 380px); min-height: 300px; border-radius: 18px; border: 2px solid rgba(251,191,36,0.42); box-shadow: 0 24px 64px rgba(120,53,15,0.28); background: #0c0804; touch-action: manipulation; }
         @media (max-width: 559px) {
-          .evo-food { padding: 0.45rem 0.6rem; }
-          .evo-radio { font-size: 0.78rem; }
-          .evo-canvas { height: min(72vw, 340px); min-height: 280px; }
+          .evo-food { padding: 0.4rem 0.55rem; }
+          .evo-radio { font-size: 0.75rem; min-height: 40px; }
+          .evo-canvas { height: min(50vw, 248px); min-height: 220px; max-height: 260px; }
           .evo-status { font-size: 0.8rem; min-height: 5.2em; max-height: 5.2em; }
-          .evo-html-legend { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+          .evo-html-legend { flex-direction: row; flex-wrap: wrap; gap: 0.35rem 0.65rem; padding: 0.35rem 0.45rem; }
         }
       `}</style>
     </div>

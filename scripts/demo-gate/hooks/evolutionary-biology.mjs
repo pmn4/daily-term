@@ -10,9 +10,7 @@ export function invariant({ status, data }) {
   const thickPct = data.dtEvoThickPct ?? data.dtEvoLongPct;
   if (!status.includes(`Thick ${thickPct}%`)) return "status missing thick beak percent";
   const food =
-    data.dtEvoHabitat === "seeds"
-      ? "Hard seeds favor thick crack beaks"
-      : "Soft berries favor slender tweezer beaks";
+    data.dtEvoHabitat === "seeds" ? "Seeds favor thick beaks" : "Berries favor slender beaks";
   if (!status.includes(food)) return "status missing habitat food clause";
   return null;
 }
@@ -34,7 +32,7 @@ export default {
     await ctx.waitData((d) => d.dtEvoInFlight === "0" && Number(d.dtEvoGen) >= 1, "generation 1 settled");
     await ctx.expectStatusClause({
       selector: ".evo-status",
-      strip: /Gen \d+ · Pop \d+ · Thick \d+%|Hard seeds|Soft berries|Running/gi,
+      strip: /Gen \d+ · Pop \d+ · Thick \d+%|Seeds favor|Berries favor|Running/gi,
       match: /generation \d+|spread|steady/i,
       what: "selection outcome after a generation",
     });

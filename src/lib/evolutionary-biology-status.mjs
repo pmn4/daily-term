@@ -12,10 +12,7 @@
  * @param {string} p.lastEvent
  */
 export function deriveEvoStatus({ gen, pop, thickPct, habitat, inFlight, lastEvent }) {
-  const food =
-    habitat === "seeds"
-      ? "Hard seeds favor thick crack beaks"
-      : "Soft berries favor slender tweezer beaks";
+  const food = habitat === "seeds" ? "Seeds favor thick beaks" : "Berries favor slender beaks";
   const phase = inFlight ? "Running generation…" : lastEvent ? `Last: ${lastEvent}` : "Tap Run generation";
   return `Gen ${gen} · Pop ${pop} · Thick ${thickPct}% · ${food} · ${phase}`;
 }

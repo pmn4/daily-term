@@ -225,7 +225,7 @@ export default function EvolutionaryBiologyDemo() {
     s.birds = balancedBirds(slots);
     s.genAnim = null;
     s.inFlight = false;
-    s.lastEvent = "flock reset — five thick and five slender beaks";
+    s.lastEvent = "reset — 5 thick, 5 slender";
     s.dnaPulse = 0;
     s.feedPulse = 0;
     syncStatus();
@@ -445,9 +445,9 @@ export default function EvolutionaryBiologyDemo() {
           const after = thickPercent(s.birds);
           s.genAnim = null;
           s.inFlight = false;
-          if (after > before + 4) s.lastEvent = `generation ${s.gen} — thick beaks spread`;
-          else if (after < before - 4) s.lastEvent = `generation ${s.gen} — slender beaks spread`;
-          else s.lastEvent = `generation ${s.gen} — mix held steady`;
+          if (after > before + 4) s.lastEvent = `gen ${s.gen} — thick spread`;
+          else if (after < before - 4) s.lastEvent = `gen ${s.gen} — slender spread`;
+          else s.lastEvent = `gen ${s.gen} — mix steady`;
           syncStatus();
           syncDom();
         }
@@ -468,9 +468,7 @@ export default function EvolutionaryBiologyDemo() {
     if (s.inFlight) return;
     s.habitat = next;
     s.lastEvent =
-      next === "seeds"
-        ? "drought hardened seeds — thick beaks earn more meals"
-        : "wet-season berries — slender beaks feed faster";
+      next === "seeds" ? "drought — thick beaks crack more" : "wet year — slender feeds faster";
     syncStatus();
     syncDom();
   };
@@ -537,12 +535,13 @@ export default function EvolutionaryBiologyDemo() {
         .evo-primary, .evo-secondary { padding: 0.55rem 0.85rem; border-radius: 10px; cursor: pointer; min-height: 44px; }
         .evo-primary { border: 1px solid rgba(251,191,36,0.55); background: rgba(120,53,15,0.9); color: #fffbeb; }
         .evo-secondary { border: 1px solid rgba(148,163,184,0.35); background: rgba(15,23,42,0.88); color: #cbd5e1; }
-        .evo-status { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #fde68a; min-height: 4.35em; max-height: 4.35em; overflow: hidden; }
+        .evo-status { margin: 0; font-size: 0.88rem; line-height: 1.4; color: #fde68a; min-height: 4.35em; max-height: 4.35em; overflow: hidden; }
         .evo-canvas { width: 100%; max-width: 100%; height: min(46vw, 400px); min-height: 280px; border-radius: 18px; border: 2px solid rgba(251,191,36,0.42); box-shadow: 0 24px 64px rgba(120,53,15,0.28); background: #0c0804; touch-action: manipulation; }
         @media (max-width: 559px) {
           .evo-food { padding: 0.45rem 0.6rem; }
           .evo-radio { font-size: 0.78rem; }
           .evo-canvas { height: min(54vw, 248px); min-height: 200px; }
+          .evo-status { font-size: 0.8rem; min-height: 5.2em; max-height: 5.2em; }
         }
       `}</style>
     </div>

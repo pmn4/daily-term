@@ -1404,21 +1404,21 @@
     "published": false
   },
   {
-    "slug": "straggler-effect",
-    "term": "Straggler Effect",
-    "field": "distributed",
-    "category": "distributed-systems",
+    "slug": "happens-before",
+    "term": "Happens-Before",
+    "field": "os",
+    "category": "concurrency",
     "difficulty": 2,
-    "hook": "One slow participant in a synchronized step stretches everyone else's wait at the barrier.",
+    "hook": "The partial order that tells you which memory writes another thread is allowed to see — races live in the gaps.",
     "published": false
   },
   {
-    "slug": "write-amplification",
-    "term": "Write Amplification",
+    "slug": "monotonic-reads",
+    "term": "Monotonic Reads",
     "field": "databases",
     "category": "databases",
     "difficulty": 2,
-    "hook": "One logical update can fan out into many physical writes — storage engines pay that tax twice.",
+    "hook": "Once you have read a value, later reads in the same session must not return a staler one.",
     "published": false
   }
 ]

@@ -7,9 +7,12 @@ export function invariant({ status, data }) {
   if (!inflight && /Running generation/.test(status)) return "not in flight but status still running";
   if (!status.includes(`Gen ${data.dtEvoGen}`)) return "status missing generation";
   if (!status.includes(`Pop ${data.dtEvoPop}`)) return "status missing population";
-  if (!status.includes(`Long ${data.dtEvoLongPct}%`)) return "status missing long beak percent";
+  const thickPct = data.dtEvoThickPct ?? data.dtEvoLongPct;
+  if (!status.includes(`Thick ${thickPct}%`)) return "status missing thick beak percent";
   const food =
-    data.dtEvoHabitat === "seeds" ? "Hard seeds favor long beaks" : "Soft berries favor short beaks";
+    data.dtEvoHabitat === "seeds"
+      ? "Hard seeds favor thick crack beaks"
+      : "Soft berries favor slender tweezer beaks";
   if (!status.includes(food)) return "status missing habitat food clause";
   return null;
 }
@@ -31,7 +34,7 @@ export default {
     await ctx.waitData((d) => d.dtEvoInFlight === "0" && Number(d.dtEvoGen) >= 1, "generation 1 settled");
     await ctx.expectStatusClause({
       selector: ".evo-status",
-      strip: /Gen \d+ · Pop \d+ · Long \d+%|Hard seeds|Soft berries|Running/gi,
+      strip: /Gen \d+ · Pop \d+ · Thick \d+%|Hard seeds|Soft berries|Running/gi,
       match: /generation \d+|spread|steady/i,
       what: "selection outcome after a generation",
     });

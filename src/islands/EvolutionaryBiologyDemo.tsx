@@ -16,14 +16,31 @@ import {
 const SLUG = "evolutionary-biology";
 const POP_SIZE = 10;
 const MUTATION_RATE = 0.12;
+const GEN_DURATION_S = 1.85;
+const REDUCED_GEN_S = 0.14;
 
 type EvoHabitat = "seeds" | "berries";
+type Trait = "thick" | "slender";
 
-type Bird = { long: boolean; nx: number; ny: number };
+type FlockSlot = { x: number; y: number };
 
-function fitness(long: boolean, habitat: EvoHabitat): number {
-  if (habitat === "seeds") return long ? 0.78 : 0.22;
-  return long ? 0.22 : 0.78;
+type Bird = {
+  trait: Trait;
+  slot: number;
+  hopPhase: number;
+  peck: number;
+  alpha: number;
+};
+
+type GenAnim = {
+  start: Bird[];
+  end: Bird[];
+  progress: number;
+};
+
+function fitness(trait: Trait, habitat: EvoHabitat): number {
+  if (habitat === "seeds") return trait === "thick" ? 0.78 : 0.22;
+  return trait === "thick" ? 0.22 : 0.78;
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -37,29 +54,40 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function seedPopulation(longPct = 50): Bird[] {
-  const birds: Bird[] = [];
-  for (let i = 0; i < POP_SIZE; i++) {
-    const long = Math.random() * 100 < longPct;
-    const col = i % 5;
-    const row = Math.floor(i / 5);
-    birds.push({
-      long,
-      nx: 0.18 + col * 0.14 + (row % 2) * 0.04,
-      ny: 0.52 + row * 0.12,
-    });
-  }
-  return birds;
+/** Ground-level perches — scattered, not grid rows over water. */
+function flockSlots(ww: number, hh: number): FlockSlot[] {
+  const coords: [number, number][] = [
+    [0.13, 0.72],
+    [0.21, 0.68],
+    [0.29, 0.74],
+    [0.37, 0.7],
+    [0.45, 0.75],
+    [0.53, 0.69],
+    [0.61, 0.74],
+    [0.69, 0.71],
+    [0.77, 0.75],
+    [0.85, 0.7],
+  ];
+  return coords.map(([nx, ny]) => ({ x: nx * ww, y: ny * hh }));
 }
 
-function longPercent(birds: Bird[]): number {
-  if (!birds.length) return 0;
-  const n = birds.filter((b) => b.long).length;
-  return Math.round((n / birds.length) * 100);
+function balancedBirds(slots: FlockSlot[]): Bird[] {
+  return slots.map((_, i) => ({
+    trait: i < 5 ? "thick" : "slender",
+    slot: i,
+    hopPhase: Math.random() * Math.PI * 2,
+    peck: 0,
+    alpha: 1,
+  }));
 }
 
-function nextGeneration(birds: Bird[], habitat: EvoHabitat): Bird[] {
-  const weights = birds.map((b) => fitness(b.long, habitat));
+function thickPercent(birds: Bird[]): number {
+  const thick = birds.filter((b) => b.trait === "thick").length;
+  return Math.round((thick / birds.length) * 100);
+}
+
+function nextGeneration(birds: Bird[], habitat: EvoHabitat, slots: FlockSlot[]): Bird[] {
+  const weights = birds.map((b) => fitness(b.trait, habitat));
   const total = weights.reduce((a, b) => a + b, 0) || 1;
   const pickParent = () => {
     let r = Math.random() * total;
@@ -69,20 +97,25 @@ function nextGeneration(birds: Bird[], habitat: EvoHabitat): Bird[] {
     }
     return birds[birds.length - 1]!;
   };
-  const next: Bird[] = [];
-  for (let i = 0; i < POP_SIZE; i++) {
+  return slots.map((_, i) => {
     const parent = pickParent();
-    let long = parent.long;
-    if (Math.random() < MUTATION_RATE) long = !long;
-    const col = i % 5;
-    const row = Math.floor(i / 5);
-    next.push({
-      long,
-      nx: 0.18 + col * 0.14 + (row % 2) * 0.04,
-      ny: 0.52 + row * 0.12,
-    });
+    let trait = parent.trait;
+    if (Math.random() < MUTATION_RATE) trait = trait === "thick" ? "slender" : "thick";
+    return {
+      trait,
+      slot: i,
+      hopPhase: Math.random() * Math.PI * 2,
+      peck: 0,
+      alpha: 1,
+    };
+  });
+}
+
+function spriteForBird(trait: Trait, pecking: boolean, habitat: EvoHabitat): string {
+  if (pecking) {
+    return trait === "thick" ? "finch-crack.webp" : "finch-berry.webp";
   }
-  return next;
+  return trait === "thick" ? "finch-thick.webp" : "finch-slender.webp";
 }
 
 function drawShore(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh: number) {
@@ -94,13 +127,46 @@ function drawShore(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, hh:
   ctx.drawImage(bg.img, (ww - dw) / 2, hh - dh, dw, dh);
 }
 
+function birdScale(ww: number, hh: number): number {
+  // ~40px ink height at 390px-wide canvas (hh ~250).
+  return (hh * (ww < 400 ? 0.17 : 0.16)) / 200;
+}
+
+function drawLegend(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, margin: number, sc: number) {
+  const boxY = margin + 2;
+  const lh = 34;
+  roundRect(ctx, margin - 4, boxY - 4, Math.min(ww * 0.52, 200), lh, 8);
+  ctx.fillStyle = "rgba(15,23,42,0.9)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(251,191,36,0.4)";
+  ctx.stroke();
+  ctx.font = `600 ${ww < 400 ? 8 : 9}px system-ui,sans-serif`;
+  ctx.fillStyle = "#fef3c7";
+  ctx.textAlign = "left";
+  const thick = assetByFile(pack, "finch-thick.webp");
+  const slender = assetByFile(pack, "finch-slender.webp");
+  const iconSc = sc * 0.55;
+  let tx = margin + 4;
+  const ty = boxY + lh - 8;
+  if (thick) {
+    drawSprite(ctx, thick.img, thick.meta, tx, ty, iconSc);
+    tx += 22;
+    ctx.fillText("Thick cracks seeds", tx, boxY + 12);
+    tx += ww < 400 ? 86 : 92;
+  }
+  if (slender) {
+    drawSprite(ctx, slender.img, slender.meta, tx, ty, iconSc);
+    tx += 22;
+    ctx.fillText("Slender plucks berries", tx, boxY + 22);
+  }
+}
+
 export default function EvolutionaryBiologyDemo() {
   const reduced = useReducedMotion() ?? false;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const statusElRef = useRef<HTMLParagraphElement>(null);
   const packRef = useRef<ArtPack | null>(null);
-  const boundsRef = useRef<SpriteBounds | null>(null);
-  const genTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const slotsRef = useRef<FlockSlot[]>([]);
   const genTokenRef = useRef(0);
 
   const [habitat, setHabitat] = useState<EvoHabitat>("seeds");
@@ -108,30 +174,36 @@ export default function EvolutionaryBiologyDemo() {
   const sim = useRef({
     habitat: "seeds" as EvoHabitat,
     gen: 0,
-    birds: seedPopulation(50),
+    birds: [] as Bird[],
     inFlight: false,
     lastEvent: "",
     dnaPulse: 0,
+    genAnim: null as GenAnim | null,
+    feedPulse: 0,
   });
 
   const publishCanvas = useCallback((canvas: HTMLCanvasElement) => {
     const s = sim.current;
-    const lp = longPercent(s.birds);
+    // Status line only updates at generation boundaries — keep dataset aligned with s.birds until then.
+    const birds = s.birds;
     canvas.dataset.dtEvoHabitat = s.habitat;
     canvas.dataset.dtEvoGen = String(s.gen);
-    canvas.dataset.dtEvoPop = String(s.birds.length);
-    canvas.dataset.dtEvoLongPct = String(lp);
+    canvas.dataset.dtEvoPop = String(POP_SIZE);
+    canvas.dataset.dtEvoThickPct = String(thickPercent(birds));
     canvas.dataset.dtEvoInFlight = s.inFlight ? "1" : "0";
     canvas.dataset.dtEvoLast = s.lastEvent;
     canvas.dataset.dtEvoPose = "ready";
+    // Legacy key some gates may still read during transition
+    canvas.dataset.dtEvoLongPct = canvas.dataset.dtEvoThickPct;
   }, []);
 
   const syncStatus = useCallback(() => {
     const s = sim.current;
+    const birds = s.birds;
     const text = deriveEvoStatus({
       gen: s.gen,
-      pop: s.birds.length,
-      longPct: longPercent(s.birds),
+      pop: POP_SIZE,
+      thickPct: thickPercent(birds),
       habitat: s.habitat,
       inFlight: s.inFlight,
       lastEvent: s.lastEvent,
@@ -142,29 +214,59 @@ export default function EvolutionaryBiologyDemo() {
   }, [publishCanvas]);
 
   const syncDom = useCallback(() => {
-    const s = sim.current;
-    setHabitat(s.habitat);
-  }, []);
-
-  const clearGenTimer = useCallback(() => {
-    if (genTimerRef.current !== null) {
-      window.clearTimeout(genTimerRef.current);
-      genTimerRef.current = null;
-    }
+    setHabitat(sim.current.habitat);
   }, []);
 
   const resetSim = useCallback(() => {
-    clearGenTimer();
     genTokenRef.current += 1;
     const s = sim.current;
+    const slots = slotsRef.current;
     s.gen = 0;
-    s.birds = seedPopulation(50);
+    s.birds = balancedBirds(slots);
+    s.genAnim = null;
     s.inFlight = false;
-    s.lastEvent = "flock reset — equal mix of beak shapes";
+    s.lastEvent = "flock reset — five thick and five slender beaks";
     s.dnaPulse = 0;
+    s.feedPulse = 0;
     syncStatus();
     syncDom();
-  }, [clearGenTimer, syncDom, syncStatus]);
+  }, [syncDom, syncStatus]);
+
+  const drawBirdAt = (
+    ctx: CanvasRenderingContext2D,
+    pack: ArtPack,
+    bird: Bird,
+    slots: FlockSlot[],
+    sc: number,
+    habitat: EvoHabitat,
+    phase: "idle" | "feed" | "repro" | "replace",
+    progress: number,
+    favored: boolean,
+    foodAnchorX: number,
+    now: number
+  ): SpriteBounds | null => {
+    const slot = slots[bird.slot];
+    if (!slot) return null;
+    let ax = slot.x;
+    let ay = slot.y;
+    const hop = Math.sin(bird.hopPhase) * 2.5;
+    ay += hop;
+    let pecking = false;
+    if (phase === "feed" && favored) {
+      pecking = true;
+      const foodPull = Math.min(1, progress / 0.42);
+      ax += (foodAnchorX - ax) * foodPull * 0.14;
+      const peckWave = Math.sin(now * 0.022 + bird.slot) * 3;
+      ay += peckWave - 2;
+    }
+    const file = spriteForBird(bird.trait, pecking, habitat);
+    const sprite = assetByFile(pack, file);
+    if (!sprite) return null;
+    ctx.globalAlpha = bird.alpha;
+    drawSprite(ctx, sprite.img, sprite.meta, ax, ay, sc);
+    ctx.globalAlpha = 1;
+    return spriteBounds(sprite.img, sprite.meta, ax, ay, sc);
+  };
 
   const paint = useCallback(() => {
     const c = canvasRef.current;
@@ -176,80 +278,100 @@ export default function EvolutionaryBiologyDemo() {
     const ww = c.width / dpr;
     const hh = c.height / dpr;
     const s = sim.current;
+    const slots = slotsRef.current;
+    if (!slots.length) slotsRef.current = flockSlots(ww, hh);
+    const margin = Math.max(8, ww * 0.04);
+    const sc = birdScale(ww, hh);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, ww, hh);
     drawShore(ctx, pack, ww, hh);
 
-    const margin = Math.max(8, ww * 0.04);
     const foodFile = s.habitat === "seeds" ? "fx-seeds.webp" : "fx-berries.webp";
     const food = assetByFile(pack, foodFile);
-    const floorY = hh * 0.88;
+    const foodX = margin + 28;
+    const foodY = hh * 0.78;
     if (food) {
-      const fScale = (hh * 0.14) / food.img.height;
-      const fx = margin + food.img.width * fScale * 0.45;
-      drawSprite(ctx, food.img, food.meta, fx, floorY, fScale);
+      const fScale = (hh * 0.13) / food.img.height;
+      drawSprite(ctx, food.img, food.meta, foodX, foodY, fScale);
     }
 
-    const miniScale = (hh * (ww < 400 ? 0.09 : 0.1)) / 180;
+    drawLegend(ctx, pack, ww, margin, sc);
+
+    const genProgress = s.genAnim?.progress ?? 0;
+    let phase: "idle" | "feed" | "repro" | "replace" = "idle";
+    if (s.genAnim) {
+      if (genProgress < 0.42) phase = "feed";
+      else if (genProgress < 0.68) phase = "repro";
+      else phase = "replace";
+    }
+
     let union: SpriteBounds | null = null;
-    for (const bird of s.birds) {
-      const file = bird.long ? "finch-long.webp" : "finch-short.webp";
-      const sprite = assetByFile(pack, file);
-      if (!sprite) continue;
-      const bx = bird.nx * ww;
-      const by = bird.ny * hh;
-      drawSprite(ctx, sprite.img, sprite.meta, bx, by, miniScale);
-      const b = spriteBounds(sprite.img, sprite.meta, bx, by, miniScale);
+    const addBounds = (b: SpriteBounds | null) => {
+      if (!b) return;
       if (!union) union = { ...b };
       else {
-        union.left = Math.min(union.left, b.left);
-        union.top = Math.min(union.top, b.top);
-        union.right = Math.max(union.right, b.right);
-        union.bottom = Math.max(union.bottom, b.bottom);
+        union = {
+          left: Math.min(union.left, b.left),
+          top: Math.min(union.top, b.top),
+          right: Math.max(union.right, b.right),
+          bottom: Math.max(union.bottom, b.bottom),
+        };
       }
+    };
+
+    const now = performance.now();
+    const drawSet = (birds: Bird[], alphaScale: number) => {
+      for (const bird of birds) {
+        const favored = fitness(bird.trait, s.habitat) >= 0.5;
+        const drawBird = { ...bird, alpha: bird.alpha * alphaScale };
+        const b = drawBirdAt(
+          ctx,
+          pack,
+          drawBird,
+          slots,
+          sc,
+          s.habitat,
+          phase,
+          genProgress,
+          favored,
+          foodX,
+          now
+        );
+        addBounds(b);
+      }
+    };
+
+    if (s.genAnim && phase === "replace") {
+      const blend = (genProgress - 0.68) / 0.32;
+      drawSet(
+        s.genAnim.start.map((b) => ({ ...b, alpha: 1 - blend })),
+        1
+      );
+      drawSet(
+        s.genAnim.end.map((b) => ({ ...b, alpha: blend })),
+        1
+      );
+    } else {
+      const birds = s.genAnim?.start ?? s.birds;
+      drawSet(birds, 1);
     }
 
-    const heroFile =
-      s.habitat === "seeds"
-        ? longPercent(s.birds) >= 50
-          ? "finch-crack.webp"
-          : "finch-short.webp"
-        : longPercent(s.birds) <= 50
-          ? "finch-berry.webp"
-          : "finch-long.webp";
-    const hero = assetByFile(pack, heroFile);
-    const heroX = ww * 0.62;
-    const heroScale = (hh * (ww < 400 ? 0.34 : 0.38)) / 220;
-    if (hero) {
-      drawSprite(ctx, hero.img, hero.meta, heroX, floorY, heroScale);
-      const hb = spriteBounds(hero.img, hero.meta, heroX, floorY, heroScale);
-      union = union
-        ? {
-            left: Math.min(union.left, hb.left),
-            top: Math.min(union.top, hb.top),
-            right: Math.max(union.right, hb.right),
-            bottom: Math.max(union.bottom, hb.bottom),
-          }
-        : hb;
-    }
-
-    boundsRef.current = union;
     reportStageCharacterMetrics(c, union, ww, hh);
 
     const dna = assetByFile(pack, "fx-dna.webp");
-    if (dna && s.dnaPulse > 0) {
-      const sc = (hh * 0.12 * s.dnaPulse) / dna.img.height;
-      const dx = ww * 0.42;
-      const dy = hh * 0.28;
-      ctx.globalAlpha = 0.35 + 0.55 * s.dnaPulse;
-      drawSprite(ctx, dna.img, dna.meta, dx, dy, sc);
+    if (dna && (s.dnaPulse > 0 || phase === "repro")) {
+      const pulse = phase === "repro" ? 0.5 + 0.5 * Math.sin(genProgress * 18) : s.dnaPulse;
+      const dSc = (hh * 0.11 * pulse) / dna.img.height;
+      ctx.globalAlpha = 0.4 + 0.45 * pulse;
+      drawSprite(ctx, dna.img, dna.meta, ww * 0.48, hh * 0.32, dSc);
       ctx.globalAlpha = 1;
     }
 
-    const barW = Math.min(ww * 0.42, 168);
+    const barW = Math.min(ww * 0.38, 156);
     const barX = ww - margin - barW;
     const barY = margin + 2;
+    const tp = thickPercent(s.birds);
     roundRect(ctx, barX - 4, barY - 4, barW + 8, 36, 8);
     ctx.fillStyle = "rgba(15,23,42,0.88)";
     ctx.fill();
@@ -257,14 +379,12 @@ export default function EvolutionaryBiologyDemo() {
     ctx.stroke();
     ctx.fillStyle = "#fef3c7";
     ctx.font = `600 ${ww < 400 ? 9 : 10}px system-ui,sans-serif`;
-    ctx.textAlign = "left";
-    ctx.fillText(`Long beaks ${longPercent(s.birds)}%`, barX, barY + 12);
-    const fillW = (barW * longPercent(s.birds)) / 100;
-    ctx.fillStyle = "rgba(51,65,85,0.95)";
+    ctx.fillText(`Thick beaks ${tp}%`, barX, barY + 12);
     roundRect(ctx, barX, barY + 16, barW, 10, 3);
+    ctx.fillStyle = "rgba(51,65,85,0.95)";
     ctx.fill();
     ctx.fillStyle = "#fbbf24";
-    roundRect(ctx, barX, barY + 16, Math.max(4, fillW), 10, 3);
+    roundRect(ctx, barX, barY + 16, Math.max(4, (barW * tp) / 100), 10, 3);
     ctx.fill();
 
     c.dataset.dtHits = "[]";
@@ -280,13 +400,8 @@ export default function EvolutionaryBiologyDemo() {
     });
     return () => {
       cancelled = true;
-      clearGenTimer();
     };
-  }, [clearGenTimer]);
-
-  useEffect(() => {
-    if (artReady) syncStatus();
-  }, [artReady, syncStatus]);
+  }, []);
 
   useEffect(() => {
     if (!artReady) return;
@@ -302,9 +417,14 @@ export default function EvolutionaryBiologyDemo() {
       const w = containerW;
       c.width = Math.round(w * dpr);
       c.height = Math.round(h * dpr);
+      slotsRef.current = flockSlots(w, h);
+      if (!sim.current.birds.length) {
+        sim.current.birds = balancedBirds(slotsRef.current);
+      }
       paint();
     };
     resize();
+    syncStatus();
     const ro = new ResizeObserver(() => requestAnimationFrame(resize));
     if (host) ro.observe(host);
     ro.observe(c);
@@ -315,15 +435,33 @@ export default function EvolutionaryBiologyDemo() {
       last = now;
       const s = sim.current;
       if (s.dnaPulse > 0) s.dnaPulse = Math.max(0, s.dnaPulse - dt * 1.4);
+      if (s.genAnim) {
+        const dur = reduced ? REDUCED_GEN_S : GEN_DURATION_S;
+        s.genAnim.progress += dt / dur;
+        if (s.genAnim.progress >= 1) {
+          const before = thickPercent(s.birds);
+          s.birds = s.genAnim.end;
+          s.gen += 1;
+          const after = thickPercent(s.birds);
+          s.genAnim = null;
+          s.inFlight = false;
+          if (after > before + 4) s.lastEvent = `generation ${s.gen} — thick beaks spread`;
+          else if (after < before - 4) s.lastEvent = `generation ${s.gen} — slender beaks spread`;
+          else s.lastEvent = `generation ${s.gen} — mix held steady`;
+          syncStatus();
+          syncDom();
+        }
+      }
+      const hopBirds = s.genAnim?.start ?? s.birds;
+      for (const b of hopBirds) {
+        if (!s.inFlight || s.genAnim) b.hopPhase += dt * 2.6;
+      }
       paint();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, [artReady, paint]);
+    return () => cancelAnimationFrame(raf);
+  }, [artReady, paint, reduced, syncDom, syncStatus]);
 
   const setHabitatMode = (next: EvoHabitat) => {
     const s = sim.current;
@@ -331,8 +469,8 @@ export default function EvolutionaryBiologyDemo() {
     s.habitat = next;
     s.lastEvent =
       next === "seeds"
-        ? "drought brought hard seeds — long beaks earn more meals"
-        : "wet season berries — short beaks feed faster";
+        ? "drought hardened seeds — thick beaks earn more meals"
+        : "wet-season berries — slender beaks feed faster";
     syncStatus();
     syncDom();
   };
@@ -340,29 +478,15 @@ export default function EvolutionaryBiologyDemo() {
   const runGeneration = () => {
     const s = sim.current;
     if (s.inFlight) return;
-    clearGenTimer();
-    const token = ++genTokenRef.current;
-    const before = longPercent(s.birds);
+    genTokenRef.current += 1;
+    const end = nextGeneration(s.birds, s.habitat, slotsRef.current);
     s.inFlight = true;
-    s.dnaPulse = 1;
     s.lastEvent = "";
+    s.dnaPulse = 0.8;
+    s.genAnim = { start: s.birds.map((b) => ({ ...b })), end, progress: 0 };
+    if (reduced) s.genAnim.progress = 0;
     syncStatus();
     syncDom();
-    const delay = reduced ? 80 : 520;
-    genTimerRef.current = window.setTimeout(() => {
-      genTimerRef.current = null;
-      if (token !== genTokenRef.current) return;
-      const afterBirds = nextGeneration(s.birds, s.habitat);
-      s.birds = afterBirds;
-      s.gen += 1;
-      s.inFlight = false;
-      const after = longPercent(afterBirds);
-      if (after > before + 4) s.lastEvent = `generation ${s.gen} — long beaks spread`;
-      else if (after < before - 4) s.lastEvent = `generation ${s.gen} — short beaks spread`;
-      else s.lastEvent = `generation ${s.gen} — mix held steady`;
-      syncStatus();
-      syncDom();
-    }, delay);
   };
 
   return (
@@ -376,7 +500,7 @@ export default function EvolutionaryBiologyDemo() {
             checked={habitat === "seeds"}
             onChange={() => setHabitatMode("seeds")}
           />
-          Hard seeds — slender beaks crack more
+          Hard seeds — thick beaks crack shells
         </label>
         <label className="evo-radio">
           <input
@@ -385,7 +509,7 @@ export default function EvolutionaryBiologyDemo() {
             checked={habitat === "berries"}
             onChange={() => setHabitatMode("berries")}
           />
-          Soft berries — stubby beaks pluck faster
+          Soft berries — slender beaks pluck faster
         </label>
       </fieldset>
 
@@ -401,7 +525,7 @@ export default function EvolutionaryBiologyDemo() {
       <canvas
         ref={canvasRef}
         className="evo-canvas"
-        aria-label="Evolutionary biology demo: finch beak shapes shift across generations as food rewards different traits."
+        aria-label="Evolutionary biology demo: finch beak thickness shifts across generations as food rewards different traits."
       />
       <p ref={statusElRef} className="evo-status" aria-live="polite" />
       <style>{`${demoChromeCss}

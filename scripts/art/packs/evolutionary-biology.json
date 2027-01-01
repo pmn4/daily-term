@@ -23,7 +23,7 @@
       "scale": 0.72,
       "set": "finch",
       "prefix": "finch-",
-      "poses": ["short", "long", "crack", "berry"]
+      "poses": ["thick", "slender", "crack", "berry"]
     },
     {
       "kind": "fx-sheet",

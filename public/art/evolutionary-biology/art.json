@@ -2,7 +2,7 @@
   "slug": "evolutionary-biology",
   "style": "gouache field-guide finches; olive amber island shore",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 628041,
+  "totalBytes": 620635,
   "assets": [
     {
       "file": "bg-1-shore.webp",
@@ -14,50 +14,50 @@
       "notes": "opaque volcanic shore; floor near y=0.9"
     },
     {
-      "file": "finch-short.webp",
-      "role": "sprite:short",
-      "width": 262,
-      "height": 217,
-      "bytes": 13938,
+      "file": "finch-thick.webp",
+      "role": "sprite:thick",
+      "width": 260,
+      "height": 197,
+      "bytes": 11882,
       "anchor": {
-        "x": 117,
-        "y": 211
+        "x": 123,
+        "y": 191
       },
       "set": "finch"
     },
     {
-      "file": "finch-long.webp",
-      "role": "sprite:long",
-      "width": 262,
-      "height": 217,
-      "bytes": 13294,
+      "file": "finch-slender.webp",
+      "role": "sprite:slender",
+      "width": 260,
+      "height": 197,
+      "bytes": 11760,
       "anchor": {
-        "x": 117,
-        "y": 211
+        "x": 123,
+        "y": 191
       },
       "set": "finch"
     },
     {
       "file": "finch-crack.webp",
       "role": "sprite:crack",
-      "width": 262,
-      "height": 217,
-      "bytes": 14896,
+      "width": 260,
+      "height": 197,
+      "bytes": 13362,
       "anchor": {
-        "x": 117,
-        "y": 211
+        "x": 123,
+        "y": 191
       },
       "set": "finch"
     },
     {
       "file": "finch-berry.webp",
       "role": "sprite:berry",
-      "width": 262,
-      "height": 217,
-      "bytes": 14286,
+      "width": 260,
+      "height": 197,
+      "bytes": 12004,
       "anchor": {
-        "x": 117,
-        "y": 211
+        "x": 123,
+        "y": 191
       },
       "set": "finch"
     },

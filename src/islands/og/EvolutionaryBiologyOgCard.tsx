@@ -46,7 +46,7 @@ export default function EvolutionaryBiologyOgCard() {
       drawBackdrop(ctx, pack, w, h);
       const floorY = h * 0.86;
       const bx = w * 0.68;
-      const bird = assetByFile(pack, "finch-crack.webp");
+      const bird = assetByFile(pack, "finch-crack.webp") ?? assetByFile(pack, "finch-thick.webp");
       let subject: OgSubjectBounds | null = null;
       if (bird) {
         const scale = (h * 0.42) / bird.img.height;

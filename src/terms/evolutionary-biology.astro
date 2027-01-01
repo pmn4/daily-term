@@ -30,7 +30,7 @@ const agentPrompt =
     <header class="term-hero">
       <div class="term-hero__copy">
         <p class="kicker mesh">General concept · <span class="kicker-diff">diff 2</span></p>
-        <h1 class="term-hero__title evo-title">Evolutionary Biology</h1>
+        <h1 class="term-hero__title evo-title">Evolutionary<br />Biology</h1>
         <p class="lede">
           Bodies and instincts are heirlooms from ancestors who reproduced—not blueprints for modern offices or apps.
           Evolutionary biology asks which traits spread because they helped survival and reproduction, and which ones
@@ -66,9 +66,9 @@ const agentPrompt =
       <section id="dt-example" class="panel">
         <h2>Everyday example</h2>
         <p>
-          Island finches with deeper beaks thrive when drought hardens seeds; after wet years of soft fruit, shorter beaks
-          do better. No bird “chooses evolution”—the population mix shifts because feeders with mismatched tools raise
-          fewer chicks. In the demo, flip the food supply and run generations: watch long-beak share climb or fall without
+          Island finches with thick, deep beaks crack hard seeds when drought toughens the crop; after wet years of soft
+          berries, slender tweezer beaks do better. No bird “chooses evolution”—the population mix shifts because parents
+          with mismatched tools raise fewer chicks. In the demo, flip the food supply and run generations: watch thick-beak share climb or fall without
           any individual deciding to adapt. The same logic shows up when we explain sugar cravings (scarce calories once),
           startle responses (cheap false alarms beat one miss), or why relaxing feels harder than scrolling (novelty once
           paid off).
@@ -109,6 +109,9 @@ const agentPrompt =
     color: #fffbeb;
     font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
     text-shadow: 0 0 36px rgba(251, 191, 36, 0.22);
+    hyphens: none;
+    overflow-wrap: normal;
+    word-break: normal;
   }
   .lede {
     margin: 0;

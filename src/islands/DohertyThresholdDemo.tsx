@@ -98,7 +98,7 @@ function layoutScene(w: number, h: number): SceneLayout {
   const panelLeft = margin;
   const panelW = w - margin * 2;
   const btnH = Math.max(44, Math.min(48, h * 0.1));
-  const btnW = Math.max(72, (panelW - 12) / 2);
+  const btnW = (panelW - 8) / 2;
   const btnRowTop = panelTop + 6;
   const sceneTop = btnRowTop + btnH + 10;
   const sceneH = panelBottom - sceneTop;
@@ -504,17 +504,29 @@ export default function DohertyThresholdDemo() {
         />
         {controlOverlay ? (
           <div className="dt-controls" role="group" aria-label="Doherty threshold demo controls">
-            <button type="button" className="dt-hit" style={hitStyle(controlOverlay.snappy)} onClick={() => selectMode("snappy")}>
+            <button
+              type="button"
+              className="dt-hit"
+              style={hitStyle(controlOverlay.snappy)}
+              aria-pressed={sim.current.mode === "snappy"}
+              onClick={() => selectMode("snappy")}
+            >
               <span className="dt-sr">Under 400 ms snappy</span>
             </button>
-            <button type="button" className="dt-hit" style={hitStyle(controlOverlay.sluggish)} onClick={() => selectMode("sluggish")}>
+            <button
+              type="button"
+              className="dt-hit"
+              style={hitStyle(controlOverlay.sluggish)}
+              aria-pressed={sim.current.mode === "sluggish"}
+              onClick={() => selectMode("sluggish")}
+            >
               <span className="dt-sr">Over 400 ms sluggish</span>
             </button>
             <button
               type="button"
               className="dt-hit"
               style={hitStyle(controlOverlay.run)}
-              disabled={sim.current.phase === "running"}
+              aria-disabled={sim.current.phase === "running" ? true : undefined}
               onClick={() => runSprint()}
             >
               <span className="dt-sr">Run sprint</span>
@@ -527,16 +539,21 @@ export default function DohertyThresholdDemo() {
       </div>
       <style>{demoChromeCss}{`
         .dt-threshold { display: flex; flex-direction: column; gap: 0.5rem; --demo-accent: #2dd4bf; }
-        .dt-status { margin: 0; order: -1; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(3 * 1.45em); }
+        .dt-status { margin: 0; order: -1; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(1 * 1.45em); }
         .dt-stage { position: relative; width: 100%; }
         .dt-canvas { display: block; width: 100%; max-width: 100%; height: 440px; min-height: 440px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.42); box-shadow: 0 24px 64px rgba(15,118,110,0.22); background: #060d14; touch-action: manipulation; cursor: pointer; }
         .dt-controls { position: absolute; inset: 0; pointer-events: none; }
         .dt-hit { position: absolute; pointer-events: auto; margin: 0; padding: 0; border: none; background: transparent; cursor: pointer; border-radius: 8px; touch-action: manipulation; }
         .dt-hit:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
+        .dt-hit[aria-disabled="true"] { cursor: default; opacity: 0.72; }
         .dt-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         @media (max-width: 559px) {
-          .dt-status { font-size: 0.8rem; }
+          .dt-status { font-size: 0.8rem; min-height: calc(2 * 1.45em); }
           .dt-canvas { height: 420px; min-height: 420px; }
+        }
+        @media (max-width: 389px) {
+          /* 320–389px (demo-gate): longest sluggish-done status wraps to 3 lines; 390+ stays 2. */
+          .dt-status { min-height: calc(3 * 1.45em); }
         }
       `}</style>
     </div>

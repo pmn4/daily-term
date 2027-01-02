@@ -343,26 +343,41 @@ def run(spec_path):
         elif kind == "fx-sheet":
             keyed = key_image(src, item["key"], *item.get("range", (40, 110)), erode=item.get("erode", 1))
             al = np.asarray(keyed)[..., 3]
-            segs = segments(al, gap=item.get("gap", 12))
-            # merge tiny particle segments into nearest big one
-            big = [sg for sg in segs if sg[1] - sg[0] > 60]
+            crop_by_name = item.get("cropByName", {})
             row_by_name = item.get("rowByName", {})
             brighten_names = set(item.get("brighten", []))
-            for sg, nm in zip(big, item["names"]):
-                x0 = sg[0] - 30; x1 = sg[1] + 30
-                sub = keyed.crop((max(0, x0), 0, min(keyed.size[0], x1), keyed.size[1]))
-                if item.get("splitRows"):
-                    vsegs = vertical_segments(np.asarray(sub)[..., 3], gap=item.get("rowGap", 8))
-                    if vsegs:
-                        row_i = row_by_name.get(nm, item.get("rowIndex", 0))
-                        ry0, ry1 = vsegs[min(row_i, len(vsegs) - 1)]
-                        sub = sub.crop((0, ry0, sub.size[0], ry1))
-                bx0, by0, bx1, by1 = bbox(np.asarray(sub)[..., 3])
-                sub = sub.crop((int(bx0), int(by0), int(bx1), int(by1)))
+            names = item["names"]
+
+            def export_fx_crop(nm, sub):
                 sub = scale(sub, s)
                 if nm in brighten_names:
                     sub = brighten_fx_rim(sub)
                 emit(sub, nm, "fx", anchor=(sub.size[0] / 2, sub.size[1] / 2), extra={"notes": "centre anchor; place on contact point"})
+
+            if crop_by_name:
+                for nm in names:
+                    box = crop_by_name.get(nm)
+                    if not box or len(box) != 4:
+                        raise SystemExit(f"{item['src']}: cropByName[{nm!r}] must be [x0,y0,x1,y1]")
+                    x0, y0, x1, y1 = (int(v) for v in box)
+                    sub = keyed.crop((x0, y0, x1, y1))
+                    export_fx_crop(nm, sub)
+            else:
+                segs = segments(al, gap=item.get("gap", 12))
+                # merge tiny particle segments into nearest big one
+                big = [sg for sg in segs if sg[1] - sg[0] > 60]
+                for sg, nm in zip(big, names):
+                    x0 = sg[0] - 30; x1 = sg[1] + 30
+                    sub = keyed.crop((max(0, x0), 0, min(keyed.size[0], x1), keyed.size[1]))
+                    if item.get("splitRows"):
+                        vsegs = vertical_segments(np.asarray(sub)[..., 3], gap=item.get("rowGap", 8))
+                        if vsegs:
+                            row_i = row_by_name.get(nm, item.get("rowIndex", 0))
+                            ry0, ry1 = vsegs[min(row_i, len(vsegs) - 1)]
+                            sub = sub.crop((0, ry0, sub.size[0], ry1))
+                    bx0, by0, bx1, by1 = bbox(np.asarray(sub)[..., 3])
+                    sub = sub.crop((int(bx0), int(by0), int(bx1), int(by1)))
+                    export_fx_crop(nm, sub)
         elif kind == "sprite":
             keyed = key_image(src, item["key"], *item.get("range", (40, 110)), erode=item.get("erode", 1))
             if item.get("minIsland"): keyed = remove_small_islands(keyed, item["minIsland"])

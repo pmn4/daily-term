@@ -118,6 +118,7 @@ function headLabelY(bounds: SpriteBounds, leader: boolean): number {
 const BALLOT_CARD_W = 26;
 const BALLOT_CARD_H = 18;
 
+/** Ballot path bulges downward so arcs stay below the replica name tags. */
 function ballotArcPoint(
   fromX: number,
   fromY: number,
@@ -126,13 +127,23 @@ function ballotArcPoint(
   t: number
 ): { x: number; y: number } {
   const cpX = (fromX + toX) / 2;
-  const lift = Math.max(36, Math.abs(toX - fromX) * 0.35);
-  const cpY = Math.min(fromY, toY) - lift;
+  const lift = Math.max(28, Math.abs(toX - fromX) * 0.22);
+  const cpY = Math.max(fromY, toY) + lift;
   const u = 1 - t;
   return {
     x: u * u * fromX + 2 * u * t * cpX + t * t * toX,
     y: u * u * fromY + 2 * u * t * cpY + t * t * toY,
   };
+}
+
+/** Y on the server torso where ballots attach — under the label band. */
+function ballotAttachY(floorY: number, scale: number): number {
+  return floorY - scale * 118;
+}
+
+function labelBandBottom(headY: number): number {
+  const boxH = 18;
+  return headY - boxH - 4;
 }
 
 function measureCanvasFill(canvas: HTMLCanvasElement, wrap: HTMLDivElement): number {
@@ -247,11 +258,6 @@ function drawBallotCard(ctx: CanvasRenderingContext2D, x: number, y: number, pac
   ctx.lineTo(-w * 0.02, h * 0.2);
   ctx.lineTo(w * 0.18, -h * 0.15);
   ctx.stroke();
-  ctx.fillStyle = "#92400e";
-  ctx.font = "bold 10px ui-monospace, monospace";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("✓", -w * 0.22, -h * 0.1);
   ctx.restore();
 }
 
@@ -264,8 +270,8 @@ function drawBallotArc(
   progress: number
 ) {
   const cpX = (fromX + toX) / 2;
-  const lift = Math.max(36, Math.abs(toX - fromX) * 0.35);
-  const cpY = Math.min(fromY, toY) - lift;
+  const lift = Math.max(28, Math.abs(toX - fromX) * 0.22);
+  const cpY = Math.max(fromY, toY) + lift;
   ctx.save();
   ctx.strokeStyle = "rgba(251,191,36,0.28)";
   ctx.lineWidth = 2;
@@ -355,6 +361,8 @@ export default function LeaderElectionDemo() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const packRef = useRef<ArtPack | null>(null);
   const statusElRef = useRef<HTMLParagraphElement>(null);
+  const runElectionBtnRef = useRef<HTMLButtonElement>(null);
+  const resetClusterBtnRef = useRef<HTMLButtonElement>(null);
   const layoutRef = useRef<NodeLayout[]>([]);
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 });
   const [mode, setMode] = useState<LeMode>("chaos");
@@ -478,6 +486,11 @@ export default function LeaderElectionDemo() {
     const s = sim.current;
     const candidate = pickElectionWinner(nodesRef.current);
 
+    type NodePaint = { layout: NodeLayout; state: NodeState; bounds: SpriteBounds; floorBob: number };
+    const painted: NodePaint[] = [];
+    const labelDraws: Array<() => void> = [];
+    let maxLabelBottom = 0;
+
     for (const n of layout.nodes) {
       const state = nodesRef.current.find((st) => st.id === n.id)!;
       const campaigning = s.campaignActive && state.alive && n.id !== candidate;
@@ -500,30 +513,36 @@ export default function LeaderElectionDemo() {
         squashY: !state.alive ? 0.86 : 1,
       });
       union = union ? unionBounds(union, b) : b;
-      drawNodeLabel(ctx, n.x, headLabelY(b, state.isLeader && state.alive), n.id, {
-        leader: state.isLeader && state.alive,
-        offline: !state.alive,
+      const leaderAlive = state.isLeader && state.alive;
+      const headY = headLabelY(b, leaderAlive);
+      maxLabelBottom = Math.max(maxLabelBottom, labelBandBottom(headY));
+      labelDraws.push(() => {
+        drawNodeLabel(ctx, n.x, headY, n.id, {
+          leader: leaderAlive,
+          offline: !state.alive,
+        });
       });
+      painted.push({ layout: n, state, bounds: b, floorBob });
     }
 
-    for (const n of layout.nodes) {
-      const state = nodesRef.current.find((st) => st.id === n.id)!;
+    for (const { layout: n, state } of painted) {
       if (state.alive && state.isLeader) {
         const hbY = n.floorY - n.scale * 92;
         drawHeartbeat(ctx, n.x, hbY, s.pulse + n.x * 0.01, 1, reduced);
       }
     }
 
+    const ballotFloorY = maxLabelBottom + 12;
     if (s.campaignActive && candidate) {
       const target = layout.nodes.find((n) => n.id === candidate);
       if (target) {
-        const toY = target.floorY - target.scale * 105;
+        const toY = Math.max(ballotAttachY(target.floorY, target.scale), ballotFloorY);
         for (const b of s.ballots) {
           const from = layout.nodes.find((n) => n.id === b.from);
           if (!from) continue;
           const t = Math.min(1, Math.max(0, b.t));
           if (t < 0.04 || t > 0.96) continue;
-          const fromY = from.floorY - from.scale * 105;
+          const fromY = Math.max(ballotAttachY(from.floorY, from.scale), ballotFloorY);
           drawBallotArc(ctx, from.x, fromY, target.x, toY, t);
           const p = ballotArcPoint(from.x, fromY, target.x, toY, t);
           drawBallotCard(ctx, p.x, p.y, pack);
@@ -549,15 +568,14 @@ export default function LeaderElectionDemo() {
 
     if (leaders > 1) {
       const splitFx = assetByFile(pack, "fx-split.webp");
-      s.splitPulse = reduced ? 1 : 0.78 + Math.sin(s.pulse * 2) * 0.18;
+      s.splitPulse = reduced ? 1 : 0.86 + Math.sin(s.pulse * 2) * 0.1;
       const leaderLayouts = layout.nodes.filter((n) =>
         nodesRef.current.some((st) => st.id === n.id && st.alive && st.isLeader)
       );
       const cx =
         leaderLayouts.reduce((acc, n) => acc + n.x, 0) / Math.max(1, leaderLayouts.length);
       const nodeScale = layout.nodes[0]?.scale ?? 1;
-      const headYs = leaderLayouts.map((n) => n.floorY - n.scale * 175);
-      const splitY = Math.min(...headYs) - nodeScale * 42;
+      const splitY = hh * 0.14;
       if (splitFx) {
         ctx.save();
         ctx.globalAlpha = s.splitPulse;
@@ -577,6 +595,8 @@ export default function LeaderElectionDemo() {
     } else if (s.splitPulse > 0) {
       s.splitPulse *= 0.88;
     }
+
+    for (const drawLabel of labelDraws) drawLabel();
 
     reportStageCharacterMetrics(canvas, union, ww, hh);
     publishCanvas(canvas, fillRatio);
@@ -607,7 +627,10 @@ export default function LeaderElectionDemo() {
     }
     bumpUi();
     paint();
-  }, [bumpUi, paint]);
+    requestAnimationFrame(() => {
+      if (mode === "election") runElectionBtnRef.current?.focus();
+    });
+  }, [bumpUi, mode, paint]);
 
   const runElection = useCallback(() => {
     if (mode !== "election" || !canHoldElection(nodesRef.current)) return;
@@ -676,6 +699,11 @@ export default function LeaderElectionDemo() {
         : lastActionClause("crash", id);
     bumpUi();
     paint();
+    requestAnimationFrame(() => {
+      const survivorsLeft = nodesRef.current.filter((n) => n.alive).length;
+      if (survivorsLeft < QUORUM) resetClusterBtnRef.current?.focus();
+      else runElectionBtnRef.current?.focus();
+    });
   }, [reduced, bumpUi, paint]);
 
   const resetCluster = useCallback(() => {
@@ -740,6 +768,8 @@ export default function LeaderElectionDemo() {
   const hasLeader = leaderCount === 1;
   const electionAllowed = mode === "election" && canHoldElection(nodes);
   const crashAllowed = mode === "election" && hasLeader;
+  const runElectionBusy = sim.current.campaignActive;
+  const runElectionUnavailable = mode === "election" && (!electionAllowed || runElectionBusy);
   void uiEpoch;
 
   return (
@@ -780,17 +810,34 @@ export default function LeaderElectionDemo() {
               Self-promote all replicas
             </button>
           ) : (
-            <button type="button" onClick={runElection} disabled={!electionAllowed || sim.current.campaignActive}>
+            <button
+              type="button"
+              ref={runElectionBtnRef}
+              className={runElectionUnavailable ? "le-unavailable" : undefined}
+              aria-disabled={runElectionUnavailable || undefined}
+              onClick={() => {
+                if (runElectionUnavailable) return;
+                runElection();
+              }}
+            >
               Run election
             </button>
           )}
-          <button type="button" onClick={crashLeader} className="secondary" disabled={!crashAllowed}>
+          <button
+            type="button"
+            className={`secondary${!crashAllowed ? " le-unavailable" : ""}`}
+            aria-disabled={!crashAllowed || undefined}
+            onClick={() => {
+              if (!crashAllowed) return;
+              crashLeader();
+            }}
+          >
             Crash current leader
           </button>
           <button type="button" onClick={clientWrite}>
             Client write
           </button>
-          <button type="button" onClick={resetCluster} className="secondary">
+          <button type="button" ref={resetClusterBtnRef} onClick={resetCluster} className="secondary">
             Reset cluster
           </button>
         </div>
@@ -798,7 +845,7 @@ export default function LeaderElectionDemo() {
       <style>{`${demoChromeCss}
         .le { display: flex; flex-direction: column; gap: 0.55rem; --demo-accent: #fbbf24; }
         .le-canvas-wrap { order: 1; flex-shrink: 0; width: 100%; height: 348px; border-radius: 18px; border: 2px solid rgba(251,191,36,0.4); box-shadow: 0 24px 64px rgba(15,23,42,0.35); background: #020617; overflow: hidden; }
-        .le-status { order: 2; margin: 0; font-size: 0.86rem; line-height: 1.35; color: #cbd5e1; height: 74px; }
+        .le-status { order: 2; margin: 0; font-size: 0.86rem; line-height: 1.35; color: #cbd5e1; min-height: calc(1 * 1.35em); max-height: calc(1 * 1.35em); overflow: hidden; }
         .le-controls { order: 3; padding: 0.65rem 0.75rem; border-radius: 14px; background: rgba(2,8,18,0.72); border: 1px solid rgba(251,191,36,0.35); display: flex; flex-direction: column; gap: 0.45rem; min-height: 168px; }
         .le-segment { display: flex; width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid rgba(251,191,36,0.45); min-height: 44px; }
         .le-segment-btn { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; min-height: 44px; font-size: 0.85rem; color: #fde68a; cursor: pointer; background: rgba(15,23,42,0.85); position: relative; border-radius: 0; }
@@ -811,12 +858,16 @@ export default function LeaderElectionDemo() {
         .le-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; min-height: calc(44px * 2 + 0.45rem); align-content: flex-start; }
         .le-actions button { flex: 1 1 calc(50% - 0.45rem); min-height: 44px; padding: 0.5rem 0.55rem; border-radius: 10px; border: 1px solid rgba(251,191,36,0.45); background: rgba(15,23,42,0.85); color: #fffbeb; font-size: 0.85rem; cursor: pointer; }
         .le-actions button.secondary { border-color: rgba(148,163,184,0.35); color: #cbd5e1; }
-        .le-actions button:disabled { opacity: 0.42; cursor: not-allowed; }
+        .le-actions button.le-unavailable,
+        .le-actions button[aria-disabled="true"] { opacity: 0.42; cursor: default; }
         .le-canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; box-sizing: border-box; }
         @media (max-width: 559px) {
           .le { gap: 0.35rem; }
           .le-canvas-wrap { height: 236px; }
-          .le-status { font-size: 0.75rem; height: 65px; }
+          .le-status { font-size: 0.75rem; min-height: calc(2 * 1.35em); max-height: calc(2 * 1.35em); }
+          @media (max-width: 389px) {
+            .le-status { min-height: calc(3 * 1.35em); max-height: calc(3 * 1.35em); }
+          }
           .le-controls { padding: 0.45rem 0.5rem; gap: 0.3rem; min-height: 148px; }
           .le-mode-hint { display: none; }
           .le-segment-btn { min-height: 44px; font-size: 0.78rem; }

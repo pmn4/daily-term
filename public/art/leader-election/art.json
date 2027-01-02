@@ -2,7 +2,7 @@
   "slug": "leader-election",
   "style": "whimsical papercraft cutout server characters on warm cream paper",
   "generatedBy": "scripts/art/key-and-export.py",
-  "totalBytes": 457898,
+  "totalBytes": 458910,
   "assets": [
     {
       "file": "bg-1-scene.webp",
@@ -88,17 +88,29 @@
     {
       "file": "fx-crown.webp",
       "role": "fx",
-      "width": 428,
+      "width": 231,
       "height": 230,
-      "bytes": 32590,
+      "bytes": 18884,
       "anchor": {
-        "x": 214,
+        "x": 115,
         "y": 115
       },
       "notes": "centre anchor; place on contact point"
     },
     {
       "file": "fx-split.webp",
+      "role": "fx",
+      "width": 178,
+      "height": 214,
+      "bytes": 14832,
+      "anchor": {
+        "x": 89,
+        "y": 107
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-elected.webp",
       "role": "fx",
       "width": 135,
       "height": 166,
@@ -110,13 +122,25 @@
       "notes": "centre anchor; place on contact point"
     },
     {
-      "file": "fx-elected.webp",
+      "file": "fx-lost.webp",
       "role": "fx",
-      "width": 379,
-      "height": 227,
-      "bytes": 27702,
+      "width": 188,
+      "height": 200,
+      "bytes": 13918,
       "anchor": {
-        "x": 189,
+        "x": 94,
+        "y": 100
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-ballot.webp",
+      "role": "fx",
+      "width": 164,
+      "height": 227,
+      "bytes": 13670,
+      "anchor": {
+        "x": 82,
         "y": 113
       },
       "notes": "centre anchor; place on contact point"

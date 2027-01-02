@@ -32,7 +32,8 @@ test("next group after first interleave general publish is cs", () => {
       e.slug !== "exposure-bias" &&
       e.slug !== "decision-theory" &&
       e.slug !== "leader-election" &&
-      e.slug !== "evolutionary-biology"
+      e.slug !== "evolutionary-biology" &&
+      e.slug !== "doherty-threshold"
   );
   assert.equal(nextPickGroup(manifest, generalSet), "cs");
 });
@@ -50,7 +51,8 @@ test("same seed on same day picks the same slug", () => {
       e.slug !== "exposure-bias" &&
       e.slug !== "decision-theory" &&
       e.slug !== "leader-election" &&
-      e.slug !== "evolutionary-biology"
+      e.slug !== "evolutionary-biology" &&
+      e.slug !== "doherty-threshold"
   );
   const psych = terms.find((t) => t.slug === "psychology");
   if (psych) psych.published = false;
@@ -107,7 +109,8 @@ test("2026-12-30 seed picks decision-theory (general interleave)", () => {
     (e) =>
       e.slug !== "decision-theory" &&
       e.slug !== "leader-election" &&
-      e.slug !== "evolutionary-biology"
+      e.slug !== "evolutionary-biology" &&
+      e.slug !== "doherty-threshold"
   );
   const dt = terms.find((t) => t.slug === "decision-theory");
   const termsCopy = JSON.parse(JSON.stringify(terms));
@@ -121,7 +124,10 @@ test("2026-12-30 seed picks decision-theory (general interleave)", () => {
 test("2026-12-31 seed picks leader-election (cs interleave)", () => {
   const terms = load("terms.json");
   const manifest = load("manifest.json").filter(
-    (e) => e.slug !== "leader-election" && e.slug !== "evolutionary-biology"
+    (e) =>
+      e.slug !== "leader-election" &&
+      e.slug !== "evolutionary-biology" &&
+      e.slug !== "doherty-threshold"
   );
   const termsCopy = JSON.parse(JSON.stringify(terms));
   const le = termsCopy.find((t) => t.slug === "leader-election");
@@ -129,6 +135,19 @@ test("2026-12-31 seed picks leader-election (cs interleave)", () => {
   const result = pickTerm({ terms: termsCopy, manifest, generalSlugs, seed: "2026-12-31" });
   assert.equal(result.meta.group, "cs");
   assert.equal(result.pick.slug, "leader-election");
+});
+
+test("2027-01-02 seed picks doherty-threshold (cs interleave)", () => {
+  const terms = load("terms.json").filter(
+    (t) => t.slug !== "grey-failure" && t.slug !== "straggler-problem"
+  );
+  const manifest = load("manifest.json").filter((e) => e.slug !== "doherty-threshold");
+  const termsCopy = JSON.parse(JSON.stringify(terms));
+  const dt = termsCopy.find((t) => t.slug === "doherty-threshold");
+  if (dt) dt.published = false;
+  const result = pickTerm({ terms: termsCopy, manifest, generalSlugs, seed: "2027-01-02" });
+  assert.equal(result.meta.group, "cs");
+  assert.equal(result.pick.slug, "doherty-threshold");
 });
 
 test("falls back to CS when general pool is empty", () => {

@@ -41,7 +41,7 @@ const base = siteBase();
         prevHref ? (
           <a href={prevHref}>← Prev</a>
         ) : (
-          <span class="is-disabled" style="padding:0.4rem 0.7rem;font-size:0.82rem">← Prev</span>
+          <span class="is-disabled dt-shell__nav-placeholder">← Prev</span>
         )
       }
       <a href={withBase("archive/")}>Archive</a>
@@ -49,7 +49,7 @@ const base = siteBase();
         nextHref ? (
           <a href={nextHref}>Next →</a>
         ) : (
-          <span class="is-disabled" style="padding:0.4rem 0.7rem;font-size:0.82rem">Next →</span>
+          <span class="is-disabled dt-shell__nav-placeholder">Next →</span>
         )
       }
       <button

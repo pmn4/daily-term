@@ -864,10 +864,8 @@ export default function LeaderElectionDemo() {
         @media (max-width: 559px) {
           .le { gap: 0.35rem; }
           .le-canvas-wrap { height: 236px; }
-          .le-status { font-size: 0.75rem; min-height: calc(2 * 1.35em); max-height: calc(2 * 1.35em); }
-          @media (max-width: 389px) {
-            .le-status { min-height: calc(3 * 1.35em); max-height: calc(3 * 1.35em); }
-          }
+          /* Longest chaos clause measures ~49px tall in #dt-demo at 320–390px (3 lines). */
+          .le-status { font-size: 0.75rem; min-height: calc(3 * 1.35em); max-height: calc(3 * 1.35em); }
           .le-controls { padding: 0.45rem 0.5rem; gap: 0.3rem; min-height: 148px; }
           .le-mode-hint { display: none; }
           .le-segment-btn { min-height: 44px; font-size: 0.78rem; }

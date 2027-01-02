@@ -30,9 +30,16 @@
       "key": "green",
       "range": [40, 110],
       "erode": 0,
-      "gap": 36,
+      "gap": 12,
       "scale": 0.85,
-      "names": ["fx-crown", "fx-split", "fx-elected", "fx-lost", "fx-ballot"]
+      "names": ["fx-crown", "fx-split", "fx-elected", "fx-lost", "fx-ballot"],
+      "cropByName": {
+        "fx-crown": [22, 206, 294, 476],
+        "fx-split": [317, 222, 526, 474],
+        "fx-elected": [582, 249, 741, 444],
+        "fx-lost": [792, 229, 1013, 464],
+        "fx-ballot": [1045, 216, 1238, 483]
+      }
     },
     {
       "kind": "og",

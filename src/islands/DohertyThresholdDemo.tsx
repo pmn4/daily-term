@@ -100,15 +100,15 @@ function layoutScene(w: number, h: number): SceneLayout {
   const btnH = Math.max(44, Math.min(48, h * 0.1));
   const btnW = Math.max(72, (panelW - 12) / 2);
   const btnRowTop = panelTop + 6;
-  const monitorH = Math.max(90, panelBottom - btnRowTop - btnH - 24);
-  const monitorW = panelW * 0.52;
-  const monitorX = panelLeft + panelW * 0.42;
-  const monitorY = btnRowTop + btnH + 10 + (monitorH * 0.08);
-  const spriteFootY = 234;
-  const spriteW = 150;
-  const charScale = Math.max(0.38, Math.min((monitorX - panelLeft - 16) / spriteW, (panelBottom - panelTop) / spriteFootY, 0.72));
-  const charX = panelLeft + charScale * 93;
-  const charFloor = panelBottom - 4;
+  const sceneTop = btnRowTop + btnH + 10;
+  const sceneH = panelBottom - sceneTop;
+  const monitorW = panelW * (w < 560 ? 0.6 : 0.56);
+  const monitorX = panelLeft + panelW - monitorW;
+  const monitorY = sceneTop;
+  const charAreaW = monitorX - panelLeft;
+  const charScale = Math.min((charAreaW - 12) / 150, (sceneH - 8) / 240, (h * 0.65) / 240, 1.15);
+  const charX = panelLeft + Math.max(0, (charAreaW - 150 * charScale) * (w < 560 ? 0.35 : 0.75)) + 93 * charScale;
+  const charFloor = panelBottom - 4 - 6 * charScale;
   const runBtn: HitRect = { id: "run-sprint", x: panelLeft, y: btnRowTop, w: btnW, h: btnH };
   const resetBtn: HitRect = { id: "reset", x: panelLeft + btnW + 8, y: btnRowTop, w: btnW, h: btnH };
   const hits: HitRect[] = [
@@ -127,7 +127,7 @@ function layoutScene(w: number, h: number): SceneLayout {
     panelBottom,
     panelLeft,
     panelW,
-    monitor: { x: monitorX, y: monitorY, w: monitorW, h: monitorH * 0.85 },
+    monitor: { x: monitorX, y: monitorY, w: monitorW, h: sceneH },
     charX,
     charFloor,
     charScale,
@@ -155,7 +155,7 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, pack: ArtPack, ww: number, 
     const sh = ih * scale;
     ctx.drawImage(bg.img, (ww - sw) / 2, (hh - sh) / 2, sw, sh);
   }
-  ctx.fillStyle = "rgba(15,23,42,0.35)";
+  ctx.fillStyle = "rgba(15,23,42,0.2)";
   ctx.fillRect(0, 0, ww, hh);
 }
 
@@ -175,65 +175,77 @@ function drawMonitorUi(
   ctx.strokeStyle = "rgba(148,163,184,0.5)";
   ctx.lineWidth = 2;
   ctx.stroke();
-  const barY = m.y + 12;
-  const chipH = Math.max(16, m.h * 0.14);
-  const gap = 6;
+  const compact = m.h < 320;
+  const pad = compact ? 10 : 14;
+  const gap = compact ? 4 : 6;
+  const barY = m.y + pad;
+  const meterH = 12;
+  const meterY = m.y + m.h - pad - meterH - 2;
+  const labelY = meterY - 13;
+  const rowsBottom = labelY - 14;
+  const chipH = Math.max(1, (rowsBottom - barY - gap * (ACTIONS - 1)) / ACTIONS);
   for (let i = 0; i < ACTIONS; i++) {
     const cy = barY + i * (chipH + gap);
     const done = i < step;
     const active = phase === "running" && i === step && inWait;
-    ctx.fillStyle = done ? "rgba(45,212,191,0.85)" : "rgba(51,65,85,0.95)";
+    ctx.fillStyle = done ? "#2dd4bf" : "rgba(51,65,85,0.95)";
     if (active) ctx.fillStyle = mode === "snappy" ? "rgba(56,189,248,0.5)" : "rgba(251,146,60,0.55)";
     roundRect(ctx, m.x + 10, cy, m.w - 20, chipH, 6);
     ctx.fill();
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = `600 ${Math.max(10, chipH * 0.45)}px system-ui,sans-serif`;
+    ctx.fillStyle = done ? "#042f2e" : "#f1f5f9";
+    ctx.font = `600 ${Math.max(11, Math.min(15, chipH * 0.48))}px system-ui,sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText(`Save #${i + 1}`, m.x + 18, cy + chipH / 2);
+    if (active) {
+      const radius = Math.max(3, Math.min(8, chipH / 2 - 3));
+      ctx.save();
+      ctx.translate(m.x + m.w - 20 - radius, cy + chipH / 2);
+      ctx.rotate(spinnerAngle);
+      ctx.strokeStyle = "#fff7ed";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 1.4);
+      ctx.stroke();
+      ctx.restore();
+    } else if (done) {
+      ctx.textAlign = "right";
+      ctx.fillText("✓", m.x + m.w - 20, cy + chipH / 2);
+    }
   }
-  const meterY = m.y + m.h - 36;
+  const meterX = m.x + 12;
   const meterW = m.w - 24;
   const lat = latencyForMode(mode);
   const fill = Math.min(1, lat / 900);
   const threshX = (THRESHOLD_MS / 900) * meterW;
-  ctx.fillStyle = "rgba(30,41,59,0.95)";
-  roundRect(ctx, m.x + 12, meterY, meterW, 14, 4);
+  ctx.font = `600 ${m.w < 260 ? 10 : 12}px ui-monospace,monospace`;
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = mode === "snappy" ? "#5eead4" : "#fdba74";
+  ctx.textAlign = "left";
+  ctx.fillText(`${lat} ms`, meterX, labelY);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.textAlign = "right";
+  ctx.fillText(`Limit ${THRESHOLD_MS} ms`, meterX + meterW, labelY);
+  ctx.fillStyle = "#1e293b";
+  roundRect(ctx, meterX, meterY, meterW, meterH, 4);
   ctx.fill();
-  ctx.fillStyle = lat < THRESHOLD_MS ? "rgba(45,212,191,0.9)" : "rgba(251,146,60,0.9)";
-  roundRect(ctx, m.x + 12, meterY, meterW * fill, 14, 4);
+  ctx.fillStyle = lat < THRESHOLD_MS ? "#2dd4bf" : "#fb923c";
+  roundRect(ctx, meterX, meterY, meterW * fill, meterH, 4);
   ctx.fill();
-  ctx.strokeStyle = "rgba(248,250,252,0.85)";
+  ctx.strokeStyle = "#f8fafc";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(m.x + 12 + threshX, meterY - 4);
-  ctx.lineTo(m.x + 12 + threshX, meterY + 18);
+  ctx.moveTo(meterX + threshX, meterY - 3);
+  ctx.lineTo(meterX + threshX, meterY + meterH + 3);
   ctx.stroke();
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "10px ui-monospace,monospace";
-  ctx.textAlign = "right";
-  ctx.fillText(`${lat} ms`, m.x + m.w - 14, meterY - 6);
-  if (phase === "running" && inWait) {
-    const sx = m.x + m.w - 36;
-    const sy = m.y + m.h * 0.45;
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.rotate(spinnerAngle);
-    ctx.strokeStyle = "#fb923c";
-    ctx.lineWidth = 3;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.arc(0, 0, 12, 0, Math.PI * 1.4);
-    ctx.stroke();
-    ctx.restore();
-  }
 }
 
 function drawTabs(ctx: CanvasRenderingContext2D, mode: DtMode, layout: SceneLayout, compact: boolean) {
   const modes: DtMode[] = ["snappy", "sluggish"];
   const labels: Record<DtMode, string[]> = {
-    snappy: compact ? ["Under", "400 ms"] : ["Under ~400 ms", "snappy"],
-    sluggish: compact ? ["Over", "400 ms"] : ["Over ~400 ms", "sluggish"],
+    snappy: compact ? ["Under ~400 ms"] : ["Under ~400 ms", "snappy"],
+    sluggish: compact ? ["Over ~400 ms"] : ["Over ~400 ms", "sluggish"],
   };
   modes.forEach((m, i) => {
     const x = layout.margin + i * (layout.tabW + 6);
@@ -244,15 +256,17 @@ function drawTabs(ctx: CanvasRenderingContext2D, mode: DtMode, layout: SceneLayo
     ctx.strokeStyle = active ? "rgba(240,253,250,0.9)" : "rgba(148,163,184,0.55)";
     ctx.lineWidth = active ? 2 : 1.5;
     ctx.stroke();
-    ctx.fillStyle = active ? "#ecfeff" : "#cbd5e1";
-    const fontPx = compact ? 10 : 12;
+    ctx.fillStyle = active ? "#0f172a" : "#cbd5e1";
+    const fontPx = compact ? 12 : 13;
     ctx.font = `600 ${fontPx}px system-ui,sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const lines = labels[m];
     const midY = layout.tabY + layout.tabH / 2;
-    ctx.fillText(lines[0], x + layout.tabW / 2, midY - fontPx * 0.55);
-    ctx.fillText(lines[1], x + layout.tabW / 2, midY + fontPx * 0.65);
+    lines.forEach((line, i) => {
+      const offset = (i - (lines.length - 1) / 2) * fontPx * 1.2;
+      ctx.fillText(line, x + layout.tabW / 2, midY + offset);
+    });
   });
 }
 
@@ -392,7 +406,7 @@ export default function DohertyThresholdDemo() {
     }
     if (s.phase === "done" && s.mode === "snappy") {
       const bolt = assetByFile(pack, "fx-bolt.webp");
-      if (bolt) drawSprite(ctx, bolt.img, bolt.meta, layout.charX + 50 * layout.charScale, layout.charFloor - 120 * layout.charScale, 0.35 * layout.charScale);
+      if (bolt) drawSprite(ctx, bolt.img, bolt.meta, layout.charX + 35 * layout.charScale, layout.charFloor - 200 * layout.charScale, 0.42 * layout.charScale);
     }
     c.dataset.dtDtMode = s.mode;
     c.dataset.dtDtPhase = s.phase;
@@ -515,14 +529,14 @@ export default function DohertyThresholdDemo() {
         .dt-threshold { display: flex; flex-direction: column; gap: 0.5rem; --demo-accent: #2dd4bf; }
         .dt-status { margin: 0; order: -1; font-size: 0.86rem; line-height: 1.45; color: #cbd5e1; min-height: calc(3 * 1.45em); }
         .dt-stage { position: relative; width: 100%; }
-        .dt-canvas { display: block; width: 100%; max-width: 100%; height: min(52vw, 420px); min-height: 300px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.42); box-shadow: 0 24px 64px rgba(15,118,110,0.22); background: #060d14; touch-action: manipulation; cursor: pointer; }
+        .dt-canvas { display: block; width: 100%; max-width: 100%; height: 440px; min-height: 440px; border-radius: 18px; border: 2px solid rgba(45,212,191,0.42); box-shadow: 0 24px 64px rgba(15,118,110,0.22); background: #060d14; touch-action: manipulation; cursor: pointer; }
         .dt-controls { position: absolute; inset: 0; pointer-events: none; }
         .dt-hit { position: absolute; pointer-events: auto; margin: 0; padding: 0; border: none; background: transparent; cursor: pointer; border-radius: 8px; touch-action: manipulation; }
         .dt-hit:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
         .dt-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         @media (max-width: 559px) {
           .dt-status { font-size: 0.8rem; }
-          .dt-canvas { height: min(62vw, 300px); min-height: 260px; }
+          .dt-canvas { height: 420px; min-height: 420px; }
         }
       `}</style>
     </div>

@@ -551,8 +551,8 @@ export default function DohertyThresholdDemo() {
           .dt-status { font-size: 0.8rem; min-height: calc(2 * 1.45em); }
           .dt-canvas { height: 420px; min-height: 420px; }
         }
-        @media (max-width: 359px) {
-          /* Narrowest demo-gate width: longest done-line status wraps to 3 lines. */
+        @media (max-width: 389px) {
+          /* 320–389px (demo-gate): longest sluggish-done status wraps to 3 lines; 390+ stays 2. */
           .dt-status { min-height: calc(3 * 1.45em); }
         }
       `}</style>

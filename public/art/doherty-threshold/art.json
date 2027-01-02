@@ -1,0 +1,152 @@
+{
+  "slug": "doherty-threshold",
+  "style": "editorial flat UX illustration, teal flow vs amber wait",
+  "generatedBy": "scripts/art/key-and-export.py",
+  "totalBytes": 174576,
+  "assets": [
+    {
+      "file": "bg-1-desk.webp",
+      "role": "bg-layer-1",
+      "width": 1178,
+      "height": 662,
+      "bytes": 20596,
+      "parallax": 0.0,
+      "notes": "opaque desk scene"
+    },
+    {
+      "file": "dev-calm.webp",
+      "role": "sprite:calm",
+      "width": 150,
+      "height": 240,
+      "bytes": 9136,
+      "anchor": {
+        "x": 93,
+        "y": 234
+      },
+      "set": "dev"
+    },
+    {
+      "file": "dev-flow.webp",
+      "role": "sprite:flow",
+      "width": 150,
+      "height": 240,
+      "bytes": 9606,
+      "anchor": {
+        "x": 93,
+        "y": 234
+      },
+      "set": "dev"
+    },
+    {
+      "file": "dev-waiting.webp",
+      "role": "sprite:waiting",
+      "width": 150,
+      "height": 240,
+      "bytes": 10126,
+      "anchor": {
+        "x": 93,
+        "y": 234
+      },
+      "set": "dev"
+    },
+    {
+      "file": "dev-stalled.webp",
+      "role": "sprite:stalled",
+      "width": 150,
+      "height": 240,
+      "bytes": 9734,
+      "anchor": {
+        "x": 93,
+        "y": 234
+      },
+      "set": "dev"
+    },
+    {
+      "file": "dev-relieved.webp",
+      "role": "sprite:relieved",
+      "width": 150,
+      "height": 240,
+      "bytes": 9882,
+      "anchor": {
+        "x": 93,
+        "y": 234
+      },
+      "set": "dev"
+    },
+    {
+      "file": "dev-confident.webp",
+      "role": "sprite:confident",
+      "width": 150,
+      "height": 240,
+      "bytes": 10538,
+      "anchor": {
+        "x": 93,
+        "y": 234
+      },
+      "set": "dev"
+    },
+    {
+      "file": "fx-spinner.webp",
+      "role": "fx",
+      "width": 120,
+      "height": 120,
+      "bytes": 4942,
+      "anchor": {
+        "x": 60,
+        "y": 60
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-check.webp",
+      "role": "fx",
+      "width": 107,
+      "height": 108,
+      "bytes": 6278,
+      "anchor": {
+        "x": 53,
+        "y": 54
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-bolt.webp",
+      "role": "fx",
+      "width": 67,
+      "height": 99,
+      "bytes": 3210,
+      "anchor": {
+        "x": 33,
+        "y": 49
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "fx-bar-empty.webp",
+      "role": "fx",
+      "width": 517,
+      "height": 83,
+      "bytes": 9970,
+      "anchor": {
+        "x": 258,
+        "y": 41
+      },
+      "notes": "centre anchor; place on contact point"
+    },
+    {
+      "file": "og-hero.webp",
+      "role": "og",
+      "width": 1200,
+      "height": 630,
+      "bytes": 26432,
+      "notes": "hero art for the 1200x630 card; title text goes in the left ~45%"
+    },
+    {
+      "file": "og-hero.jpg",
+      "role": "og-fallback",
+      "width": 1200,
+      "height": 630,
+      "bytes": 44126
+    }
+  ]
+}

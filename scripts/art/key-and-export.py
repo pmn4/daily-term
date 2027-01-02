@@ -302,7 +302,7 @@ def run(spec_path):
             crops = []
             for sub, nm in zip(subs, names):
                 bx0, by0, bx1, by1 = bbox(np.asarray(sub)[..., 3])
-                sub = sub.crop((bx0, by0, bx1, by1))
+                sub = sub.crop((int(bx0), int(by0), int(bx1), int(by1)))
                 if item.get("flipX"): sub = ImageOps.mirror(sub)
                 a = np.asarray(sub)[..., 3].astype(np.float32)
                 ys, xs = np.nonzero(a > 20)
@@ -358,7 +358,7 @@ def run(spec_path):
                         ry0, ry1 = vsegs[min(row_i, len(vsegs) - 1)]
                         sub = sub.crop((0, ry0, sub.size[0], ry1))
                 bx0, by0, bx1, by1 = bbox(np.asarray(sub)[..., 3])
-                sub = sub.crop((bx0, by0, bx1, by1))
+                sub = sub.crop((int(bx0), int(by0), int(bx1), int(by1)))
                 sub = scale(sub, s)
                 if nm in brighten_names:
                     sub = brighten_fx_rim(sub)

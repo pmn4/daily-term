@@ -627,7 +627,7 @@
     "category": "ux-design",
     "difficulty": 1,
     "hook": "Under ~400 ms response, users stay in flow and productivity climbs.",
-    "published": false
+    "published": true
   },
   {
     "slug": "end-to-end-argument",
@@ -1419,6 +1419,24 @@
     "category": "databases",
     "difficulty": 2,
     "hook": "Once you have read a value, later reads in the same session must not return a staler one.",
+    "published": false
+  },
+  {
+    "slug": "grey-failure",
+    "term": "Grey Failure",
+    "field": "distributed",
+    "category": "distributed-systems",
+    "difficulty": 2,
+    "hook": "A service is not fully down — just flaky enough to pass health checks while wrecking callers.",
+    "published": false
+  },
+  {
+    "slug": "straggler-problem",
+    "term": "Straggler Problem",
+    "field": "distributed",
+    "category": "distributed-systems",
+    "difficulty": 2,
+    "hook": "One slow replica or task stretches your p99 because parallel work waits on the tail.",
     "published": false
   }
 ]

@@ -23,15 +23,16 @@ import ExposureBiasOgCard from "../../../../islands/og/ExposureBiasOgCard";
 import DecisionTheoryOgCard from "../../../../islands/og/DecisionTheoryOgCard";
 import LeaderElectionOgCard from "../../../../islands/og/LeaderElectionOgCard";
 import EvolutionaryBiologyOgCard from "../../../../islands/og/EvolutionaryBiologyOgCard";
+import DohertyThresholdOgCard from "../../../../islands/og/DohertyThresholdOgCard";
 import OgCardReady from "../../../../islands/og/OgCardReady";
 
 export function getStaticPaths() {
-  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni", "io-amplification", "psychology", "exposure-bias", "decision-theory", "leader-election", "evolutionary-biology"];
+  const slugs: OgSlug[] = ["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni", "io-amplification", "psychology", "exposure-bias", "decision-theory", "leader-election", "evolutionary-biology", "doherty-threshold"];
   return slugs.filter((slug) => isPublished(slug)).map((slug) => ({ params: { slug } }));
 }
 
 const { slug } = Astro.params;
-const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni", "io-amplification", "psychology", "exposure-bias", "decision-theory", "leader-election", "evolutionary-biology"]);
+const publishedOg = new Set<OgSlug>(["coyote-time", "hitstop", "impact-frame", "cap-theorem", "dark-pattern", "exactly-once", "phantom-read", "fitts-law", "simpsons-paradox", "postels-law", "goodharts-law", "at-least-once", "jakobs-law", "lamport-clocks", "yagni", "io-amplification", "psychology", "exposure-bias", "decision-theory", "leader-election", "evolutionary-biology", "doherty-threshold"]);
 if (!slug || !publishedOg.has(slug as OgSlug) || !isPublished(slug)) {
   return new Response("Not found", { status: 404 });
 }
@@ -77,6 +78,7 @@ const meta = OG_COPY[slug as OgSlug];
         {slug === "decision-theory" && <DecisionTheoryOgCard client:only="react" />}
         {slug === "leader-election" && <LeaderElectionOgCard client:only="react" />}
         {slug === "evolutionary-biology" && <EvolutionaryBiologyOgCard client:only="react" />}
+        {slug === "doherty-threshold" && <DohertyThresholdOgCard client:only="react" />}
         <div class="og-card__scene-fade" aria-hidden="true"></div>
       </div>
     </div>

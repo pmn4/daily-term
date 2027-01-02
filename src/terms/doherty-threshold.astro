@@ -1,0 +1,131 @@
+---
+/**
+ * @termData slug=doherty-threshold term="Doherty Threshold" field=ux difficulty=1
+ */
+import TermLayout from "../layouts/TermLayout.astro";
+import DohertyThresholdDemo from "../islands/DohertyThresholdDemo";
+import RelatedTerms from "../components/RelatedTerms.astro";
+import type { ManifestEntry } from "../lib/manifest";
+
+interface Props {
+  entry: ManifestEntry;
+  prev: ManifestEntry | null;
+  next: ManifestEntry | null;
+}
+
+const { entry, prev, next } = Astro.props;
+
+const agentPrompt =
+  "Audit this codebase for Doherty threshold violations: find user-facing actions (saves, searches, navigation, form submits, optimistic UI, API round-trips) whose perceived or measured response regularly exceeds ~400 ms without a clear in-flight state, skeleton, or progressive result. List each with file and line, the typical latency or blocking pattern, why it breaks flow or multiplies clicks, and a concrete fix (caching, debouncing, prefetch, background jobs, streaming, or honest loading UI).";
+---
+
+<TermLayout
+  entry={entry}
+  prev={prev}
+  next={next}
+  themeClass="theme-doherty-threshold"
+  agentPrompt={agentPrompt}
+>
+  <div class="term-wrap">
+    <header class="term-hero">
+      <div class="term-hero__copy">
+        <p class="kicker mesh">UX design · <span class="kicker-diff">diff 1</span></p>
+        <h1 class="term-hero__title dt-title">Doherty<br />Threshold</h1>
+        <p class="lede">
+          Keep feedback under about 400&nbsp;ms and people stay in flow; cross that line often and every click feels like a
+          commute.
+        </p>
+      </div>
+      <div class="term-hero__stage" id="dt-demo">
+        <DohertyThresholdDemo client:only="react" />
+      </div>
+    </header>
+
+    <div class="term-body">
+      <section id="dt-definition" class="panel">
+        <h2>Definition</h2>
+        <p>
+          The <strong>Doherty threshold</strong> (from a 1980s IBM study on interactive computing) is the response-time band — historically
+          about <strong>400&nbsp;milliseconds</strong> — below which users feel the system is reacting <em>with</em> them instead of
+          making them wait. Above it, attention fragments: people context-switch, double-submit, or assume something broke. It is not a
+          magic SLA; it is a perceptual cliff that shapes how fast your UI must acknowledge work.
+        </p>
+      </section>
+      <section id="dt-origin" class="panel">
+        <h2>Origin</h2>
+        <p>
+          Walter J. Doherty and Ahrvind J. Thadani measured how delay affected throughput and satisfaction on IBM mainframe
+          terminals. Productivity rose sharply when the machine answered within a few tenths of a second. Decades later the absolute
+          number shifts with context (mobile networks, animations, haptics), but the lesson persists: human conversation has a tempo,
+          and software either matches it or taxes it.
+        </p>
+      </section>
+      <section id="dt-example" class="panel">
+        <h2>Everyday example</h2>
+        <p>
+          You hammer “Save” on a form five times in a row. At 150&nbsp;ms per round-trip you stay in rhythm; at 800&nbsp;ms you stare,
+          tab away, and come back unsure whether anything stuck. The demo runs the same five-save sprint in both regimes — same fingers,
+          different flow.
+        </p>
+      </section>
+      <section id="dt-why" class="panel">
+        <h2>Why it matters today</h2>
+        <p>
+          Microservices, cold starts, ORM fan-out, and client-heavy SPAs stack latency that never shows up on a slide deck. Designers
+          hide spinners; engineers measure p50 and ship. The threshold pushes both sides: prefetch and cache hot paths, stream partial
+          results, move heavy work async — but also show immediate acknowledgement so the loop stays closed. When you cannot beat
+          400&nbsp;ms, change the contract (background job + toast) instead of pretending the click was instant.
+        </p>
+      </section>
+      <div id="dt-related">
+        <RelatedTerms
+          items={[
+            { slug: "fitts-law", label: "Fitts's law" },
+            { slug: "jakobs-law", label: "Jakob's Law" },
+            { slug: "tail-latency-amplification", label: "Tail latency amplification" },
+            { slug: "io-amplification", label: "I/O amplification" },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+</TermLayout>
+
+<style>
+  .mesh {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.22em;
+    color: #2dd4bf;
+    text-shadow: 0 0 18px rgba(45, 212, 191, 0.35);
+  }
+  .dt-title {
+    color: #f0fdfa;
+    font-family: var(--dt-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    text-shadow: 0 0 36px rgba(45, 212, 191, 0.22);
+  }
+  .lede {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-width: 28rem;
+  }
+  .term-body {
+    font-family: system-ui, sans-serif;
+    color: #e2e8f0;
+  }
+  :global(body.theme-doherty-threshold) {
+    --dt-cta-accent: #2dd4bf;
+    --dt-cta-accent-dim: rgba(45, 212, 191, 0.14);
+    --dt-cta-border: rgba(148, 163, 184, 0.2);
+  }
+  @media (max-width: 559px) {
+    :global(body.theme-doherty-threshold .term-hero__copy) {
+      order: 1;
+    }
+    :global(body.theme-doherty-threshold .term-hero__stage) {
+      order: 2;
+    }
+  }
+</style>

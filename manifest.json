@@ -187,5 +187,14 @@
     "difficulty": 2,
     "title": "Evolutionary Biology — traits spread when ancestors left more offspring",
     "description": "Populations shift as variants that reproduce better in a given environment become common — cravings and fears often trace to ancestral filters, not modern goals."
+  },
+  {
+    "slug": "doherty-threshold",
+    "term": "Doherty Threshold",
+    "date": "2027-01-02",
+    "field": "ux",
+    "difficulty": 1,
+    "title": "Doherty Threshold — stay under ~400 ms to keep users in flow",
+    "description": "When feedback crosses a few tenths of a second, people stop feeling partnered with the machine — throughput and trust drop even if nothing is technically broken."
   }
 ]

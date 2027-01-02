@@ -126,6 +126,12 @@ export const OG_COPY = {
     accent: "#fbbf24",
     titleClass: "evo-title",
   },
+  "doherty-threshold": {
+    title: "Doherty Threshold",
+    sub: "~400 ms · stay in flow",
+    accent: "#2dd4bf",
+    titleClass: "dt-title",
+  },
 } as const;
 
 export type OgSlug = keyof typeof OG_COPY;

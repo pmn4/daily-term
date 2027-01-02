@@ -126,6 +126,12 @@ export const OG_COPY = {
     accent: "#fbbf24",
     gradientWidth: 0.52,
   },
+  "doherty-threshold": {
+    title: "Doherty Threshold",
+    sub: "~400 ms · stay in flow",
+    accent: "#2dd4bf",
+    gradientWidth: 0.52,
+  },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

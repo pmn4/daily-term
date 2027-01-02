@@ -1,0 +1,46 @@
+{
+  "slug": "doherty-threshold",
+  "style": "editorial flat UX illustration, teal flow vs amber wait",
+  "items": [
+    {
+      "kind": "bg",
+      "src": "backdrop.jpg",
+      "name": "bg-1-desk",
+      "role": "bg-layer-1",
+      "parallax": 0.0,
+      "scale": 0.92,
+      "notes": "opaque desk scene"
+    },
+    {
+      "kind": "sheet",
+      "src": "sheet-dev.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 1,
+      "gap": 14,
+      "split": "components",
+      "minIsland": 80,
+      "scale": 0.72,
+      "set": "dev",
+      "prefix": "dev-",
+      "poses": ["calm", "flow", "waiting", "stalled", "relieved", "confident"]
+    },
+    {
+      "kind": "fx-sheet",
+      "src": "fx-sheet.jpg",
+      "key": "green",
+      "range": [40, 110],
+      "erode": 0,
+      "gap": 40,
+      "scale": 0.82,
+      "names": ["fx-spinner", "fx-check", "fx-bolt", "fx-bar-empty", "fx-bar-fill", "fx-snail"]
+    },
+    {
+      "kind": "og",
+      "src": "og.jpg",
+      "name": "og-hero",
+      "focusX": 0.58,
+      "focusY": 0.45
+    }
+  ]
+}
